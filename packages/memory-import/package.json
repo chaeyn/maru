@@ -1,6 +1,6 @@
 {
   "name": "@chaeyn/maru-memory-import",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Convert a Grok Bot export into OpenClaw USER.md / MEMORY.md candidates, a routine plan and a redaction report.",
   "author": "Geunyoung Chae (chaeyn)",

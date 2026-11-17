@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0](https://github.com/chaeyn/maru/compare/v0.4.0...v0.5.0) (2026-11-17)
+
+
+### Features
+
+* **assistant:** add maru-mail-send skill for approval-gated Gmail send ([a096411](https://github.com/chaeyn/maru/commit/a096411f295f1402b19aacc942c5799ab6b3fcec))
+* **assistant:** send email from a bot only after the user approves the draft ([#161](https://github.com/chaeyn/maru/issues/161)) ([35cd80c](https://github.com/chaeyn/maru/commit/35cd80c21216021dbcd139fe890a3c0f9709b611))
+* **desktop:** treat mail send as destructive in Approvals ([503be66](https://github.com/chaeyn/maru/commit/503be66066c43abd72cd5c34eb5adf18c903a271))
+
+
+### Bug Fixes
+
+* **desktop:** composer input stays one line tall while typing ([#159](https://github.com/chaeyn/maru/issues/159)) ([faf07ea](https://github.com/chaeyn/maru/commit/faf07ea769284ad9cdd1884deb713bf07a9ac3f4))
+* **desktop:** let composer input grow with typed content ([be3fb01](https://github.com/chaeyn/maru/commit/be3fb01b3337fbb782555264cf658f42830ee8f7))
+
 ## [0.4.0](https://github.com/chaeyn/maru/compare/v0.3.0...v0.4.0) (2026-11-17)
 
 
