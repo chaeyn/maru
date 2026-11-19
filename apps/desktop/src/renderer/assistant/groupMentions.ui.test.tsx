@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Agent, AssistantApi, AssistantIndex, Message } from '../../shared/assistant'
@@ -191,6 +193,96 @@ describe('Composer @mention picker', () => {
     typeInto(input, '@')
     expect(screen.queryByRole('listbox')).toBeNull()
     expect(input.getAttribute('aria-haspopup')).toBeNull()
+  })
+
+  it('computes identical text metrics for textarea and mirror under en and html:lang(ko)', () => {
+    const readCss = (rel: string) =>
+      readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
+    // Model Chromium's UA textarea reset so the test fails if explicit tracking is omitted.
+    const uaReset =
+      'textarea { letter-spacing: normal; word-spacing: normal; overflow-wrap: break-word; }'
+    const style = document.createElement('style')
+    style.textContent = [
+      uaReset,
+      readCss('./tokens.css'),
+      readCss('../src/styles.css'),
+      readCss('./panel.css'),
+    ].join('\n')
+    document.head.append(style)
+    const previousLang = document.documentElement.lang
+
+    const metricProps = [
+      'letterSpacing',
+      'wordSpacing',
+      'fontFamily',
+      'fontSize',
+      'fontWeight',
+      'fontStyle',
+      'lineHeight',
+      'fontKerning',
+      'fontFeatureSettings',
+      'fontVariantLigatures',
+      'textRendering',
+      'tabSize',
+      'whiteSpace',
+      'overflowWrap',
+      'wordBreak',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'borderTopWidth',
+      'borderRightWidth',
+      'borderBottomWidth',
+      'borderLeftWidth',
+      'boxSizing',
+    ] as const
+
+    try {
+      const { input } = renderGroupComposer(MEMBERS)
+      input.focus()
+      typeInto(input, '@Scout 안녕하세요 draft')
+      const mirror = document.querySelector<HTMLElement>('.composer-highlight')
+      expect(mirror).not.toBeNull()
+      if (!mirror) throw new Error('expected composer mirror')
+
+      const snapshots: Record<string, string> = {}
+      for (const lang of ['en', 'ko'] as const) {
+        document.documentElement.lang = lang
+        const inputStyle = getComputedStyle(input)
+        const mirrorStyle = getComputedStyle(mirror)
+        for (const prop of metricProps) {
+          expect(inputStyle[prop], `${lang}:${prop}`).toBe(mirrorStyle[prop])
+        }
+        expect(inputStyle.letterSpacing, `${lang}:letterSpacing non-empty`).not.toBe('')
+        snapshots[lang] = inputStyle.letterSpacing
+      }
+      expect(snapshots.en).toBe('var(--tracking-body)')
+      expect(snapshots.ko).toBe('calc(var(--tracking-body) + var(--tracking-hangul-extra))')
+
+      // IME composition hides the mirror without changing textarea metrics or focus.
+      document.documentElement.lang = 'ko'
+      const beforeComposition = getComputedStyle(input).letterSpacing
+      fireEvent.compositionStart(input)
+      expect(document.querySelector('.composer-highlight')).toBeNull()
+      expect(getComputedStyle(input).letterSpacing).toBe(beforeComposition)
+      expect(document.activeElement).toBe(input)
+      fireEvent.compositionEnd(input)
+      expect(document.querySelector('.composer-highlight')).not.toBeNull()
+
+      // 1:1 composer uses the exact same tracking and padding as the group composer.
+      cleanup()
+      const oneToOne = renderGroupComposer(undefined)
+      typeInto(oneToOne.input, '안녕하세요 draft')
+      expect(document.querySelector('.composer-highlight')).toBeNull()
+      for (const lang of ['en', 'ko'] as const) {
+        document.documentElement.lang = lang
+        expect(getComputedStyle(oneToOne.input).letterSpacing).toBe(snapshots[lang])
+      }
+    } finally {
+      document.documentElement.lang = previousLang
+      style.remove()
+    }
   })
 })
 

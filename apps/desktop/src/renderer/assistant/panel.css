@@ -2943,18 +2943,41 @@ html:lang(ko)
   min-width: 0;
 }
 
+.composer-highlight,
+.composer-input {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  font-style: normal;
+  line-height: var(--leading);
+  letter-spacing: var(--tracking-body);
+  word-spacing: normal;
+  font-kerning: normal;
+  font-feature-settings: normal;
+  font-variant-ligatures: normal;
+  text-rendering: auto;
+  tab-size: 8;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+html:lang(ko) .composer-highlight,
+html:lang(ko) .composer-input {
+  letter-spacing: calc(var(--tracking-body) + var(--tracking-hangul-extra));
+}
+
 .composer-highlight {
   position: absolute;
   z-index: 0;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  padding: var(--space-1) var(--space-2);
   color: var(--text-body);
-  font: inherit;
-  font-size: var(--text-base);
-  line-height: var(--leading);
-  white-space: pre-wrap;
 }
 
 .mention-ink {
@@ -2968,16 +2991,10 @@ html:lang(ko)
   flex: none;
   min-width: 0;
   max-height: var(--composer-max-height);
-  padding: var(--space-1) var(--space-2);
   overflow-y: auto;
-  border: 0;
   outline: none;
   background: transparent;
   color: var(--text-body);
-  font: inherit;
-  font-size: var(--text-base);
-  line-height: var(--leading);
-  white-space: pre-wrap;
   resize: none;
 }
 
@@ -3357,6 +3374,10 @@ html:lang(ko)
 }
 
 .child-composer .composer-input {
+  font-size: var(--text-md);
+}
+
+.child-composer .composer-highlight {
   font-size: var(--text-md);
 }
 

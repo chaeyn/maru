@@ -65,6 +65,14 @@ test("every state has a unique id and a known scenario", () => {
   const mention = STATES.find((state) => state.id === "group-mention");
   assert.equal(mention?.scenario, "default");
   assert.deepEqual(mention?.enter, ["group-mention"]);
+  const mentionComposer = STATES.find(
+    (state) => state.id === "group-mention-composer",
+  );
+  assert.equal(mentionComposer?.scenario, "default");
+  assert.deepEqual(mentionComposer?.enter, ["group-mention-composer"]);
+  assert.equal(mentionComposer?.composerStability, "group");
+  const chat = STATES.find((state) => state.id === "chat");
+  assert.equal(chat?.composerStability, "one-to-one");
   const singleImg = STATES.find((state) => state.id === "chat-image-single");
   assert.equal(singleImg?.scenario, "default");
   assert.deepEqual(singleImg?.enter, ["bot-image", 4]);

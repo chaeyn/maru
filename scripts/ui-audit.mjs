@@ -75,7 +75,7 @@ const SETTINGS_TABS = [
  * states never leak into each other.
  */
 export const STATES = [
-  { id: "chat", scenario: "default", enter: null },
+  { id: "chat", scenario: "default", enter: null, composerStability: "one-to-one" },
   { id: "chat-bot2", scenario: "default", enter: ["bot", 2] },
   { id: "chat-bot3", scenario: "default", enter: ["bot", 3] },
   { id: "palette", scenario: "default", enter: ["palette"] },
@@ -100,6 +100,12 @@ export const STATES = [
   { id: "sidebar-pins", scenario: "default", enter: ["roster"] },
   { id: "group-live-reply", scenario: "group", enter: ["group-live"] },
   { id: "group-mention", scenario: "default", enter: ["group-mention"] },
+  {
+    id: "group-mention-composer",
+    scenario: "default",
+    enter: ["group-mention-composer"],
+    composerStability: "group",
+  },
   {
     id: "chat-image-single",
     scenario: "default",
@@ -418,7 +424,7 @@ export async function enterState(action, arg, mac) {
       );
     }, "pinned roster with muted badges hidden").then(() => true);
   }
-  if (action === "group-mention") {
+  if (action === "group-mention" || action === "group-mention-composer") {
     const setReactValue = (el, value) => {
       const proto =
         el instanceof HTMLTextAreaElement
@@ -496,6 +502,18 @@ export async function enterState(action, arg, mac) {
       );
       sendButton.click();
       await wait(() => document.querySelector(".mention-chip"), "mention chip");
+    }
+    if (action === "group-mention-composer") {
+      const draft = "@Research 안녕하세요 draft";
+      composer.focus();
+      setReactValue(composer, draft);
+      await frame();
+      composer.setSelectionRange(draft.length, draft.length);
+      composer.dispatchEvent(new Event("select", { bubbles: true }));
+      return wait(() => {
+        const mark = document.querySelector(".composer-highlight .mention-ink");
+        return mark && mark.textContent === "@Research" ? true : null;
+      }, "composer mention mirror").then(() => true);
     }
     composer.focus();
     setReactValue(composer, "Hey @");
@@ -781,6 +799,216 @@ function inspect() {
   return findings;
 }
 
+/**
+ * Verifies composer text width and caret x stay within 0.5px between mirror
+ * shown and mirror hidden (composition), across Korean and English+@mention
+ * drafts under both en and ko locales.
+ */
+async function inspectComposerStability(expectMirror) {
+  const findings = [];
+  const textarea = document.querySelector("textarea.composer-input");
+  if (!textarea) {
+    findings.push({
+      kind: "composer-text-shift",
+      element: "textarea.composer-input",
+      detail: "composer textarea missing",
+    });
+    return findings;
+  }
+  const frame = () =>
+    new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  const setReactValue = (el, value) => {
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )?.set;
+    if (setter) setter.call(el, value);
+    else el.value = value;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const TEXT_PROPS = [
+    "boxSizing",
+    "width",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "fontStretch",
+    "fontVariant",
+    "fontVariantLigatures",
+    "fontKerning",
+    "fontFeatureSettings",
+    "lineHeight",
+    "letterSpacing",
+    "wordSpacing",
+    "textRendering",
+    "textTransform",
+    "textIndent",
+    "tabSize",
+    "whiteSpace",
+    "overflowWrap",
+    "wordBreak",
+    "direction",
+    "textAlign",
+  ];
+  const measureTextarea = (el, value) => {
+    const style = getComputedStyle(el);
+    const taRect = el.getBoundingClientRect();
+    const probe = document.createElement("div");
+    probe.style.position = "fixed";
+    probe.style.top = "0";
+    probe.style.left = "0";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.style.overflow = "hidden";
+    for (const prop of TEXT_PROPS) probe.style[prop] = style[prop];
+    const textNode = document.createTextNode(value);
+    const caret = document.createElement("span");
+    caret.textContent = "\u200b";
+    probe.append(textNode, caret);
+    document.body.appendChild(probe);
+    const probeRect = probe.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(textNode);
+    const width = [...range.getClientRects()].reduce(
+      (sum, rect) => sum + rect.width,
+      0,
+    );
+    const lastRange = document.createRange();
+    lastRange.setStart(textNode, Math.max(0, value.length - 1));
+    lastRange.setEnd(textNode, value.length);
+    const endX =
+      taRect.left + (lastRange.getBoundingClientRect().right - probeRect.left);
+    const caretX =
+      taRect.left + (caret.getBoundingClientRect().left - probeRect.left);
+    probe.remove();
+    return { width, endX, caretX };
+  };
+  const measureHighlight = (el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let width = 0;
+    let lastNode = null;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent || node.textContent.length === 0) continue;
+      lastNode = node;
+      const nodeRange = document.createRange();
+      nodeRange.selectNodeContents(node);
+      for (const rect of nodeRange.getClientRects()) width += rect.width;
+    }
+    if (!lastNode) return { width, endX: el.getBoundingClientRect().left };
+    const lastRange = document.createRange();
+    lastRange.setStart(lastNode, Math.max(0, lastNode.textContent.length - 1));
+    lastRange.setEnd(lastNode, lastNode.textContent.length);
+    const endX = lastRange.getBoundingClientRect().right;
+    return { width, endX };
+  };
+
+  const originalLang = document.documentElement.lang;
+  const originalValue = textarea.value;
+  const THRESHOLD = 0.5;
+  const cases = [
+    { label: "korean", text: "안녕하세요 한글 입력 테스트" },
+    { label: "english-mention", text: "@Research please check draft" },
+    { label: "mixed-mention", text: "@Research 안녕하세요 draft" },
+  ];
+
+  try {
+    for (const lang of ["en", "ko"]) {
+      document.documentElement.lang = lang;
+      for (const sample of cases) {
+        textarea.focus();
+        setReactValue(textarea, sample.text);
+        textarea.setSelectionRange(sample.text.length, sample.text.length);
+        await frame();
+
+        const mirror = document.querySelector(".composer-highlight");
+        if (expectMirror && !mirror) {
+          findings.push({
+            kind: "composer-text-shift",
+            element: "textarea.composer-input",
+            detail: `${lang}/${sample.label}: expected .composer-highlight mirror while not composing`,
+          });
+          continue;
+        }
+        if (!expectMirror && mirror) {
+          findings.push({
+            kind: "composer-text-shift",
+            element: "div.composer-highlight",
+            detail: `${lang}/${sample.label}: unexpected .composer-highlight mirror in 1:1 chat`,
+          });
+          continue;
+        }
+
+        const taShown = measureTextarea(textarea, sample.text);
+        const hlShown = mirror ? measureHighlight(mirror) : null;
+        const visibleWidthShown = hlShown ? hlShown.width : taShown.width;
+        const visibleEndXShown = hlShown ? hlShown.endX : taShown.endX;
+        const caretXShown = taShown.caretX;
+
+        textarea.dispatchEvent(
+          new CompositionEvent("compositionstart", { bubbles: true, data: "" }),
+        );
+        await frame();
+
+        const mirrorDuring = document.querySelector(".composer-highlight");
+        if (mirrorDuring) {
+          findings.push({
+            kind: "composer-text-shift",
+            element: "div.composer-highlight",
+            detail: `${lang}/${sample.label}: mirror remained mounted during composition`,
+          });
+        }
+
+        const taHidden = measureTextarea(textarea, sample.text);
+        const visibleWidthHidden = taHidden.width;
+        const visibleEndXHidden = taHidden.endX;
+        const caretXHidden = taHidden.caretX;
+
+        textarea.dispatchEvent(
+          new CompositionEvent("compositionend", { bubbles: true, data: "" }),
+        );
+        await frame();
+
+        const widthDelta = Math.abs(visibleWidthShown - visibleWidthHidden);
+        const endXDelta = Math.abs(visibleEndXShown - visibleEndXHidden);
+        const caretDelta = Math.abs(caretXShown - caretXHidden);
+        const caretDrift = hlShown
+          ? Math.abs(hlShown.endX - taShown.caretX)
+          : 0;
+
+        if (
+          widthDelta > THRESHOLD ||
+          endXDelta > THRESHOLD ||
+          caretDelta > THRESHOLD ||
+          caretDrift > THRESHOLD
+        ) {
+          findings.push({
+            kind: "composer-text-shift",
+            element: "textarea.composer-input",
+            detail: `${lang}/${sample.label}: widthΔ=${widthDelta.toFixed(2)}px, endXΔ=${endXDelta.toFixed(2)}px, caretXΔ=${caretDelta.toFixed(2)}px, caretDrift=${caretDrift.toFixed(2)}px (limit ${THRESHOLD}px)`,
+          });
+        }
+      }
+    }
+  } finally {
+    document.documentElement.lang = originalLang;
+    setReactValue(textarea, originalValue);
+    textarea.setSelectionRange(originalValue.length, originalValue.length);
+    await frame();
+  }
+  return findings;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Node side.                                                                */
 /* ------------------------------------------------------------------------ */
@@ -897,6 +1125,13 @@ async function runScenario(name, states, sizes, themes, options, mac) {
           const { data } = await cdp.send("Page.captureScreenshot", {
             format: "png",
           });
+          if (state.composerStability && !enterError) {
+            const stabilityFindings = await cdp.evaluate(
+              inspectComposerStability,
+              state.composerStability === "group",
+            );
+            findings.push(...stabilityFindings);
+          }
           const file = shotName(name, state.id, size.id, theme);
           const png = Buffer.from(data, "base64");
           writeFileSync(path.join(options.out, "shots", file), png);

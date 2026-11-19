@@ -158,7 +158,7 @@ export function Composer({
     if (!element || !highlight) return
     highlight.scrollTop = element.scrollTop
     const gutter = element.offsetWidth - element.clientWidth
-    highlight.style.paddingRight = `calc(var(--space-2) + ${gutter}px)`
+    highlight.style.paddingRight = gutter > 0 ? `calc(var(--space-2) + ${gutter}px)` : ''
   }
 
   useEffect(() => {
