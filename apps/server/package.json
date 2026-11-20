@@ -37,7 +37,7 @@
     "@chaeyn/maru-sign-in": "0.1.0",
     "@modelcontextprotocol/client": "2.4.0",
     "node-pty": "1.1.0",
-    "ws": "8.22.0"
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/server": "2.4.0",
