@@ -70,7 +70,6 @@ import {
 import { noteAccountAdded, refreshModels } from "../models/refresh.js";
 import { listModelAccounts } from "../models/store.js";
 import { Cancelled, safeMessage, type FetchLike } from "../providers/index.js";
-import { closeAgentConversations } from "../providers/agent/index.js";
 import { catalogPlugins, installPlugin, removePlugin } from "../plugins/install.js";
 import { readSettings, updateSettings } from "../settings/settings.js";
 import { backupStatus, setBackupSchedule, type DeviceOf } from "../backup/schedule.js";
@@ -178,7 +177,6 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   "bot.update": ({ db, now }, _caller, params) => {
     const bot = updateBot(db, params, now().toISOString());
     if (params.checkIn !== undefined) noteSchedule(db);
-    void closeAgentConversations({ bot: params.id }, "bot changed");
     return bot;
   },
   "bot.delete": async (services, caller, params) => {
@@ -187,7 +185,6 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
     const forgetHookSecrets = botHookSecrets({ db, secrets }, params.id);
     await stopBotWorkers(services, caller, params.id);
     deleteBot(db, params.id, now().toISOString(), params.key);
-    await closeAgentConversations({ bot: params.id }, "bot deleted");
     await forgetHookSecrets();
     await removeBotFolder(dataDir, params.id);
     return {};
@@ -333,7 +330,6 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   "team.update": ({ db, now }, _caller, params) => updateTeam(db, params, now().toISOString()),
   "team.delete": ({ db }, _caller, params) => {
     deleteTeam(db, params);
-    void closeAgentConversations({ conversation: params.id }, "conversation deleted");
     return {};
   },
   "message.react": ({ db, now }, caller, params) => reactToMessage(db, caller, params, now().toISOString()),

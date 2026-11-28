@@ -88,7 +88,6 @@ export type ProviderCallOptions = {
   readonly fetch?: FetchLike;
   readonly runTool?: (call: AgentToolCall) => Promise<AgentToolResult>;
   readonly cwd?: string;
-  readonly conversation?: { readonly id: string; readonly bot: string };
   readonly onUsage?: (windows: readonly UsageWindow[]) => void;
 };
 

@@ -6,11 +6,11 @@ export type TextBlock = { readonly type: "text"; readonly text: string };
 
 export type { PromptBlock } from "./image-part.js";
 
-export function promptBlocks(request: ModelRequest, images: boolean, from = 0): PromptBlock[] {
+export function promptBlocks(request: ModelRequest, images: boolean): PromptBlock[] {
   const blocks: PromptBlock[] = [];
   const fresh = newTurnFrom(request.messages);
-  if (from === 0 && request.system !== undefined && request.system.length > 0) blocks.push({ type: "text", text: request.system });
-  for (let index = from; index < request.messages.length; index += 1) {
+  if (request.system !== undefined && request.system.length > 0) blocks.push({ type: "text", text: request.system });
+  for (let index = 0; index < request.messages.length; index += 1) {
     const message = request.messages[index];
     if (message === undefined) continue;
     blocks.push({ type: "text", text: blockText(message) });

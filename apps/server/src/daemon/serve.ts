@@ -55,7 +55,6 @@ import { withMacICloud } from "../icloud-mac/route.js";
 import { deviceAsks } from "../join/ask.js";
 import type { Services } from "../protocol/dispatch.js";
 import type { FetchLike } from "../providers/index.js";
-import { closeAgentProcesses, setAgentLog } from "../providers/agent/index.js";
 import { Hub } from "../protocol/hub.js";
 import { stopAdapters, syncAdapters } from "../workers/adapters.js";
 import { loadConfig } from "./config.js";
@@ -186,8 +185,6 @@ export async function startDaemon(options: ServeOptions): Promise<RunningDaemon>
     closeSignIns();
     armExitDeadline(options.exitProcess);
     started.logger.write("info", "stopping");
-    await closeQuietly(() => closeAgentProcesses("daemon stop"));
-    setAgentLog(null);
     await closeQuietly(() => started.sockets.close());
     await closeQuietly(() => closeServer(started.tcp));
     await closeQuietly(() => closeServer(started.unix));
@@ -207,9 +204,6 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
   const sink = options.stderr ?? writeStderr;
   const { listenPort } = await loadConfig(paths.configPath, options.port);
   const logger = await createLogger(paths.logFile, sink);
-  setAgentLog((level, event, fields) => {
-    logger.write(level, event, fields);
-  });
   let secrets: SecretStore;
   try {
     secrets = await openSecretStore({

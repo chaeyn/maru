@@ -17,35 +17,22 @@ import {
 } from "../types.js";
 import { classifyAgent } from "./classify.js";
 import { AgentError, STEP_LIMIT_FAILURE } from "./error.js";
-import { LIVE_IDLE_MS, MAX_LIVE, listAgentModels, readAgentSignIn, runAgentSession, type AgentSession } from "./pool.js";
+import { listAgentModels, readAgentSignIn, runAgentSession, type AgentSession } from "./pool.js";
 
 export { classifyAgent };
-export { closeAgentConversations, closeAgentProcess, closeAgentProcesses, permissionChoice, setAgentLog } from "./pool.js";
+export { closeAgentProcess, closeAgentProcesses, permissionChoice } from "./pool.js";
 
 export type AgentProviderOptions = {
   readonly command?: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
   readonly idleMs?: number;
-  readonly liveIdleMs?: number;
-  readonly maxLive?: number;
 };
 
 type AgentRuntime = {
   readonly command: readonly string[];
   readonly env: Readonly<Record<string, string>>;
   readonly idleMs: number;
-  readonly liveIdleMs: number;
-  readonly maxLive: number;
 };
-
-export const MAX_LIVE_ENV = "MARU_CLAUDE_MAX_PROCESSES";
-
-export function maxLiveFrom(env: NodeJS.ProcessEnv): number {
-  const raw = env[MAX_LIVE_ENV];
-  if (raw === undefined || !/^\d+$/.test(raw.trim())) return MAX_LIVE;
-  const parsed = Number(raw.trim());
-  return parsed >= 1 ? parsed : MAX_LIVE;
-}
 
 let runtimeOverride: AgentProviderOptions | null = null;
 
@@ -88,8 +75,6 @@ function resolveRuntime(options: AgentProviderOptions): AgentRuntime {
     command: picked.command ?? ["npx", "--yes", `${CLAUDE_ADAPTER_PACKAGE}@${CLAUDE_ADAPTER_VERSION}`],
     env: { ...CLAUDE_ENGINE.env, ...picked.env },
     idleMs: picked.idleMs ?? CLAUDE_IDLE_MS,
-    liveIdleMs: picked.liveIdleMs ?? LIVE_IDLE_MS,
-    maxLive: picked.maxLive ?? maxLiveFrom(process.env),
   };
 }
 
@@ -108,7 +93,7 @@ async function* streamAgent(
   request: ModelRequest,
   account: AgentAccount,
   callOptions: ProviderCallOptions | undefined,
-  provider: AgentRuntime,
+  provider: { readonly command: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly idleMs: number },
 ): AsyncGenerator<ModelEvent> {
   const cwd = callOptions?.cwd ?? tmpdir();
   if (callOptions?.cwd !== undefined) {
@@ -132,10 +117,7 @@ async function* streamAgent(
     env: provider.env,
     cwd,
     idleMs: provider.idleMs,
-    liveIdleMs: provider.liveIdleMs,
-    maxLive: provider.maxLive,
     request,
-    ...(callOptions?.conversation === undefined ? {} : { conversation: callOptions.conversation }),
     ...(signal === undefined ? {} : { signal }),
     ...(callOptions?.runTool === undefined ? {} : { runTool: callOptions.runTool }),
     ...(callOptions?.onUsage === undefined ? {} : { onUsage: callOptions.onUsage }),

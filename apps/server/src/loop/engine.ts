@@ -752,9 +752,7 @@ async function collect(
     const agent = account.wire === "agent" && host.dataDir !== undefined ? agentCall(host, active, attempt.signal) : undefined;
     iterator = provider.stream(request, account, {
       fetch: host.fetch,
-      ...(agent === undefined
-        ? {}
-        : { cwd: agent.cwd, runTool: agent.runTool, conversation: { id: active.conversationId, bot: active.botId } }),
+      ...(agent === undefined ? {} : { cwd: agent.cwd, runTool: agent.runTool }),
       onUsage: (windows) => {
         if (recordAccountUsage(host.db, account.id, windows, host.now().toISOString())) host.hub.flush();
       },
