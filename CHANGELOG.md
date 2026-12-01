@@ -8,6 +8,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The public line starts at 0.1.0. History from the previous line is not in this file.
 The steps that publish this version are in [docs/releasing.md](docs/releasing.md).
 
+## [0.3.0](https://github.com/chaeyn/maru/compare/v0.2.1...v0.3.0) (2026-12-01)
+
+
+### Features
+
+* **desktop:** add orange to the bot avatar palette ([a74828f](https://github.com/chaeyn/maru/commit/a74828faa6636aa514b27830b1e3ce9bd95212e6))
+* **desktop:** add orange to the bot avatar palette ([#1270](https://github.com/chaeyn/maru/issues/1270)) ([e228356](https://github.com/chaeyn/maru/commit/e228356f678f881c45e8293a7f31bd2c7a2dfc1e))
+* **desktop:** animate sidebar update download percentages ([bd643fd](https://github.com/chaeyn/maru/commit/bd643fd1c5fb901c7b845c34aeeff6a419f47650))
+* **desktop:** animate sidebar update download percentages ([#1234](https://github.com/chaeyn/maru/issues/1234)) ([ffbf686](https://github.com/chaeyn/maru/commit/ffbf686ffdcc43fbdcfc5d9e74a64051c4a3f53d))
+* **desktop:** animate the bot info avatar with dimensional lighting ([9b37d43](https://github.com/chaeyn/maru/commit/9b37d430b0c821340b0be6fc8d6a9d05a14650ba))
+* **desktop:** give the bot avatar cursor-aware expressions ([17b3412](https://github.com/chaeyn/maru/commit/17b34123f7c9cb9de5fa0ebe884d29530b92f780))
+* **desktop:** move engine CLI status from Setup check to Models ([766fb96](https://github.com/chaeyn/maru/commit/766fb96fe3ad75cc58d0fb2c8ef3a0c9abbeba01))
+* **desktop:** open document search from the title bar ([d6fd4e4](https://github.com/chaeyn/maru/commit/d6fd4e441a80b28c635de211e3cca4efbcfdc3c7))
+* **desktop:** open document search from the title bar ([#1243](https://github.com/chaeyn/maru/issues/1243)) ([4bfb588](https://github.com/chaeyn/maru/commit/4bfb588facce235aba83bc8ab96e6d94e7b1e4b3))
+* **desktop:** reveal bot names on collapsed sidebar hover ([47d0971](https://github.com/chaeyn/maru/commit/47d097141cc20a7d109cfa7622a58b70f4cf9581))
+* **desktop:** show a coming-soon notice for voice input ([667d13c](https://github.com/chaeyn/maru/commit/667d13ce981818ead9b42cb0043523645646b16a))
+* **desktop:** show a coming-soon notice for voice input ([#1211](https://github.com/chaeyn/maru/issues/1211)) ([c70121b](https://github.com/chaeyn/maru/commit/c70121b6c429072b073ccf93fdb0cc8e50819c8c))
+* **desktop:** show bot activity and library in a side panel ([9976e1c](https://github.com/chaeyn/maru/commit/9976e1c40b818efa5e6d37acd5747e6e43d23a05))
+* **desktop:** show bot activity and library in a side panel ([#1264](https://github.com/chaeyn/maru/issues/1264)) ([d2a66b1](https://github.com/chaeyn/maru/commit/d2a66b1799b13d871abf67e07cb23ea6b767f2af))
+* **desktop:** show the last progress note when finished work collapses ([4e276b3](https://github.com/chaeyn/maru/commit/4e276b36ead281025255c5749bc67975e7fb4843)), closes [#1154](https://github.com/chaeyn/maru/issues/1154)
+* **desktop:** show total stored media in Settings → Cleanup ([428a925](https://github.com/chaeyn/maru/commit/428a925180dc5a9492d6bfb50e947a1379bc6749))
+* **desktop:** show total stored media size in Settings ([#1247](https://github.com/chaeyn/maru/issues/1247)) ([38eaef3](https://github.com/chaeyn/maru/commit/38eaef3a8a0c54ebe3ff4d191cfb3e81125167eb))
+* **desktop:** streamline the collapsed sidebar and keep its toggle clickable ([#1253](https://github.com/chaeyn/maru/issues/1253)) ([c984c3c](https://github.com/chaeyn/maru/commit/c984c3c2d3f751acc457d1092a8431712de16cce))
+* **server:** add media.size and maru media size ([47c6f1c](https://github.com/chaeyn/maru/commit/47c6f1cdd1f44240bf6eb1a8e145373d047de368))
+* **server:** hold Workers when the primary is low on memory or at its Worker limit ([8490ed6](https://github.com/chaeyn/maru/commit/8490ed6527b3a063235de6b18aab344e970ac5ce))
+* **server:** hold Workers when the primary is low on memory or at its Worker limit ([#1257](https://github.com/chaeyn/maru/issues/1257)) ([50222d7](https://github.com/chaeyn/maru/commit/50222d7a04a1881a9c90f52ce2a41998945ce30f))
+* **server:** warn in maru doctor when an ssh device piles up processes ([4ef7388](https://github.com/chaeyn/maru/commit/4ef73880f2ba0ad192c74a16651c240711d2ee7b)), closes [#1217](https://github.com/chaeyn/maru/issues/1217)
+
+
+### Bug Fixes
+
+* **assistant:** announce work before the first tool ([#1218](https://github.com/chaeyn/maru/issues/1218)) ([7962fdd](https://github.com/chaeyn/maru/commit/7962fdd8f3287c8eed9272bd580859237bd3911f))
+* **desktop:** back the queue strip with the server queue so Send now always interrupts ([446a561](https://github.com/chaeyn/maru/commit/446a5618416188288b5c622c882a1f27bcacb2b3)), closes [#1186](https://github.com/chaeyn/maru/issues/1186)
+* **desktop:** back the queue strip with the server queue so Send now always interrupts ([#1227](https://github.com/chaeyn/maru/issues/1227)) ([949ae6e](https://github.com/chaeyn/maru/commit/949ae6e9e76a45cce6a5156e34a6a4abca793fab))
+* **desktop:** clarify live chat status and notices ([#1194](https://github.com/chaeyn/maru/issues/1194)) ([c157016](https://github.com/chaeyn/maru/commit/c157016ba075d2c5ba73ef90f250bdd6db01a004))
+* **desktop:** clarify tool disclosure and routine keyboard focus ([ec4644e](https://github.com/chaeyn/maru/commit/ec4644eb6ee377e8716131e4df35eeb8b84fc94f))
+* **desktop:** clarify tool disclosure and routine keyboard focus ([#1222](https://github.com/chaeyn/maru/issues/1222)) ([40a07fc](https://github.com/chaeyn/maru/commit/40a07fce1aed771f822ffc84e2f62589d573e7e8))
+* **desktop:** expose update progress to assistive technology ([da564a6](https://github.com/chaeyn/maru/commit/da564a694ec7b0e86a2cd4cd2fcedaef213a6919))
+* **desktop:** fade the scroll-to-bottom button out while inert ([0a15f95](https://github.com/chaeyn/maru/commit/0a15f950e5bc04cd97e576722e3c2ef8d3ef7299))
+* **desktop:** fade the scroll-to-bottom button out while inert ([#1220](https://github.com/chaeyn/maru/issues/1220)) ([f8be0ba](https://github.com/chaeyn/maru/commit/f8be0ba5772410c6dbe12675d0c06463ecc5a9e8))
+* **desktop:** focus document search after the pane loads ([98564ed](https://github.com/chaeyn/maru/commit/98564ed075e4fd5b05fe4aa1e517895fbf6be8e7))
+* **desktop:** give the bot info panel its own layout ([95aff32](https://github.com/chaeyn/maru/commit/95aff320c3ca594caef0248b36e727b395b69493))
+* **desktop:** improve light and Korean sent message readability ([6cee2f7](https://github.com/chaeyn/maru/commit/6cee2f7830db46095412676ab71cb03c881205fa))
+* **desktop:** improve light and Korean sent message readability ([#1206](https://github.com/chaeyn/maru/issues/1206)) ([fe30663](https://github.com/chaeyn/maru/commit/fe30663866e497e299cd244475f9135b929e711a))
+* **desktop:** introduce tool work when the model skips its report ([af5883e](https://github.com/chaeyn/maru/commit/af5883e87c7fd1b599a4f8b049403c5e1d8bac2d))
+* **desktop:** keep chat highlights on message content ([369ae69](https://github.com/chaeyn/maru/commit/369ae69b550ac8d7f89482ef7655c93ec3e2a0a0))
+* **desktop:** keep chat highlights on message content ([#1268](https://github.com/chaeyn/maru/issues/1268)) ([e1bc968](https://github.com/chaeyn/maru/commit/e1bc968b4c0dc6061599a21f448c4daa47adc6ce))
+* **desktop:** keep elapsed time next to its reply ([937596a](https://github.com/chaeyn/maru/commit/937596a33be53f9187171db935b0c9061bae7f7a))
+* **desktop:** keep following the bottom as live work opens ([21ef097](https://github.com/chaeyn/maru/commit/21ef097e00dd29a47aa178302b9924c0ede27516))
+* **desktop:** keep following the bottom as live work opens ([#1212](https://github.com/chaeyn/maru/issues/1212)) ([53e5426](https://github.com/chaeyn/maru/commit/53e5426cf266ebaa53f318959abdb44171c848d7))
+* **desktop:** keep scroll to latest smooth as replies grow ([#1195](https://github.com/chaeyn/maru/issues/1195)) ([dd9b15e](https://github.com/chaeyn/maru/commit/dd9b15e7ba8a5b6037bee86bed1168e95e235a32))
+* **desktop:** keep the bot info panel closed by default in narrow windows ([46da5e0](https://github.com/chaeyn/maru/commit/46da5e0472f9f77226fc6b995f494e77a92578ef))
+* **desktop:** keep the first bot greeting with its work summary ([#1265](https://github.com/chaeyn/maru/issues/1265)) ([bb74e0b](https://github.com/chaeyn/maru/commit/bb74e0ba6b7498ef155ee25fee214097334da61e))
+* **desktop:** keep the first greeting with its elapsed time ([b958e62](https://github.com/chaeyn/maru/commit/b958e62b9969689a61e0337ae98e476fac2be095))
+* **desktop:** keep the shimmer off the work summary icon slot ([5b94073](https://github.com/chaeyn/maru/commit/5b9407302d2665bdb979e9544f059f71b1774099)), closes [#1187](https://github.com/chaeyn/maru/issues/1187)
+* **desktop:** keep title bar buttons active with the menu open ([ac98698](https://github.com/chaeyn/maru/commit/ac986985268d0eeb6a36f379e2234a0c668950af))
+* **desktop:** keep title bar buttons active with the menu open ([#1251](https://github.com/chaeyn/maru/issues/1251)) ([6c75413](https://github.com/chaeyn/maru/commit/6c7541348f448421059060c279b521747fd3b255))
+* **desktop:** make the composer model menu easier to scan ([a61da44](https://github.com/chaeyn/maru/commit/a61da44b95baecd5dbf5b881e78b0e0665786908))
+* **desktop:** make the composer model menu easier to scan ([#1214](https://github.com/chaeyn/maru/issues/1214)) ([9d42e25](https://github.com/chaeyn/maru/commit/9d42e258568f0843cbd7f381465352576dfc4587))
+* **desktop:** move the title bar with the sidebar ([8e7c284](https://github.com/chaeyn/maru/commit/8e7c284c633f45959ab8a95bf89db7917fe302ef))
+* **desktop:** omit the date divider from a bot’s first greeting ([f786bda](https://github.com/chaeyn/maru/commit/f786bda09217f0740eacb888772764a6048b97b2))
+* **desktop:** preserve focus clearance in the collapsed sidebar ([563f0db](https://github.com/chaeyn/maru/commit/563f0db7dd4a6cab14016d7c6f8b1465355384e2))
+* **desktop:** reclaim the title bar inset in macOS fullscreen ([#1263](https://github.com/chaeyn/maru/issues/1263)) ([1850181](https://github.com/chaeyn/maru/commit/1850181a45550b497e5cc9eea53fab2a52a8ab0f))
+* **desktop:** reclaim window button space in macOS fullscreen ([a3fb72c](https://github.com/chaeyn/maru/commit/a3fb72cdb7e61e8a17d8b128f2cc2522f14992e5))
+* **desktop:** refine the collapsed sidebar and keep its toggle clickable ([d2df357](https://github.com/chaeyn/maru/commit/d2df3574a8c93f697ceb4b880b1b297a5bfacd24))
+* **desktop:** refine the workspace chrome and chat edge fades ([86ab6de](https://github.com/chaeyn/maru/commit/86ab6de3152cf9ae90482d288870c870c1f4af1b))
+* **desktop:** refine the workspace chrome and chat edge fades ([#1205](https://github.com/chaeyn/maru/issues/1205)) ([f3eb338](https://github.com/chaeyn/maru/commit/f3eb3389d8545107db1da1a3e05dff74a7954cb6))
+* **desktop:** restore the expanded sidebar frame ([c2bfb01](https://github.com/chaeyn/maru/commit/c2bfb011d89dc186ea41861a4ce84e456ebfbf30))
+* **desktop:** show chat timestamps only after gaps over an hour ([75ecf61](https://github.com/chaeyn/maru/commit/75ecf61450b1712932b2ba6159a130ec1e8cbfb4))
+* **desktop:** show chat timestamps only after gaps over an hour ([#1207](https://github.com/chaeyn/maru/issues/1207)) ([9948278](https://github.com/chaeyn/maru/commit/99482781d48e4c0bae5bc054d0c4d3cc92375ac7))
+* **desktop:** show the summary icon and last progress note in the work trace header ([#1244](https://github.com/chaeyn/maru/issues/1244)) ([af33cf8](https://github.com/chaeyn/maru/commit/af33cf85314a15eeec6d7aeb59f6369c8bd058a8))
+* **desktop:** use natural Korean in the voice notice ([4f6c025](https://github.com/chaeyn/maru/commit/4f6c025e6a371b045eb5b326e95ae00c7c765d7d))
+* **desktop:** use the accent token for the selected team in the collapsed rail ([f715a39](https://github.com/chaeyn/maru/commit/f715a3960da8fa2c50ee05549eb5cb5224d2d1e8))
+* **i18n:** keep Maru product terms in English in Korean messages ([3ff2222](https://github.com/chaeyn/maru/commit/3ff22221c0ae25e6fc74ffb34b5e6b6bd1e14243)), closes [#1230](https://github.com/chaeyn/maru/issues/1230)
+* **i18n:** keep Maru product terms in English in Korean messages ([#1240](https://github.com/chaeyn/maru/issues/1240)) ([8ac8b86](https://github.com/chaeyn/maru/commit/8ac8b8607fb80fccaf60a7d9f55e5e962b918c57))
+* **runner:** share one ssh runs discovery between lookups ([c4933f5](https://github.com/chaeyn/maru/commit/c4933f5ab171bb79cfa90be0fe89c11e78d601bd)), closes [#1217](https://github.com/chaeyn/maru/issues/1217)
+* **server:** announce work before the first tool call ([de7aae3](https://github.com/chaeyn/maru/commit/de7aae3ac09b5a9680318340bdbd002c72741302))
+* **server:** check finished Workers every 30 seconds and reuse one runs source per ssh device ([8278b7a](https://github.com/chaeyn/maru/commit/8278b7a9338f05d6726dc3a31a7ef6bc46c9b187)), closes [#1217](https://github.com/chaeyn/maru/issues/1217)
+* **server:** check finished Workers less often and share one runs discovery per ssh device ([#1258](https://github.com/chaeyn/maru/issues/1258)) ([cf3281c](https://github.com/chaeyn/maru/commit/cf3281cdcdc61579d59e528d83b14674829f5bc1))
+* **server:** pins ignore the Worker limit ([4aa84c3](https://github.com/chaeyn/maru/commit/4aa84c3e93cd2018bce96c4c9189278a26dfcf1b))
+* **test:** keep the per-run temp folder short so tmux sockets fit ([9c51e95](https://github.com/chaeyn/maru/commit/9c51e9538b0af1995d7c2761bc918a53561abaa7))
+* **test:** kill test processes left behind and report them in CI ([50719dc](https://github.com/chaeyn/maru/commit/50719dc215c1fbb6f7df6769ba943d4df815b5da))
+* **test:** kill test processes left behind and report them in CI ([#1256](https://github.com/chaeyn/maru/issues/1256)) ([a30fbb2](https://github.com/chaeyn/maru/commit/a30fbb26f1a09adbf6c4da6f81ecad209727d03f))
+* **test:** set the per-run temp folder in its own global setup ([ff4c7dc](https://github.com/chaeyn/maru/commit/ff4c7dccc9a2d354d372cef8e539f3bd9f2091e6))
+* use the app language for new bot greetings ([02a3594](https://github.com/chaeyn/maru/commit/02a3594b68531b883e06608cba33a063b2ab204e))
+
+
+### Performance Improvements
+
+* **release:** upload each release file once and copy repeats inside R2 ([d02e653](https://github.com/chaeyn/maru/commit/d02e653aa6f2c11871269b8e959432d1b9a41948)), closes [#1223](https://github.com/chaeyn/maru/issues/1223)
+
 ## [0.2.1](https://github.com/chaeyn/maru/compare/v0.2.0...v0.2.1) (2026-11-30)
 
 
