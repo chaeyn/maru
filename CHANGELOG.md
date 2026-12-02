@@ -8,6 +8,91 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The public line starts at 0.1.0. History from the previous line is not in this file.
 The steps that publish this version are in [docs/releasing.md](docs/releasing.md).
 
+## [0.3.0](https://github.com/chaeyn/maru/compare/v0.2.2...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* **assistant:** ask for a secret with a masked card that bypasses the bot ([#1282](https://github.com/chaeyn/maru/issues/1282)) ([900e94c](https://github.com/chaeyn/maru/commit/900e94c5db1a8b49b5593fc0d321f9ea375b90d9))
+* **connectors:** iCloud Mail and Contacts writes, with send and delete behind approval ([#1167](https://github.com/chaeyn/maru/issues/1167)) ([90bea6f](https://github.com/chaeyn/maru/commit/90bea6f500cbc7c8845a4303b34b0c7e835e9a36))
+* **connectors:** iCloud Mail and Contacts writes, with send and delete behind approval ([#1292](https://github.com/chaeyn/maru/issues/1292)) ([49b99dc](https://github.com/chaeyn/maru/commit/49b99dce55de41c404315056fc6bde8c55a3f299))
+* **connectors:** stream a file over 20 MiB through a declared upload route ([c4ed1ec](https://github.com/chaeyn/maru/commit/c4ed1ec3525d57706b41556317736954be08123c)), closes [#1229](https://github.com/chaeyn/maru/issues/1229)
+* **connectors:** stream a file over 20 MiB through a declared upload route ([#1298](https://github.com/chaeyn/maru/issues/1298)) ([0dc33f3](https://github.com/chaeyn/maru/commit/0dc33f32a87eb9777452523dcd77171afbb049d5))
+* **desktop:** add useServerFeature and check notes before calling ([57e5ca9](https://github.com/chaeyn/maru/commit/57e5ca9fea52e5a9598789b98270ce1e6d937a21))
+* **desktop:** connect an iPhone on this Mac from Connect apps ([3e80fba](https://github.com/chaeyn/maru/commit/3e80fbab5b99e2fe1d604a2049a9e63c00b7f460))
+* **desktop:** draw the secret card with a masked field ([a4ef0f2](https://github.com/chaeyn/maru/commit/a4ef0f279ffa080ecbc1fd96049b58c9d01a0b27))
+* **desktop:** improve the sidebar roster layout and motion ([#1324](https://github.com/chaeyn/maru/issues/1324)) ([4cc612d](https://github.com/chaeyn/maru/commit/4cc612d31e73b3fec705c3c00df6a8c307584eac))
+* **desktop:** move Memory, Notes, and Devices out of Advanced ([303aebb](https://github.com/chaeyn/maru/commit/303aebb827e04c3e2f72ba7da1dac1804e11260d))
+* **desktop:** pick a Claude account for a new Worker and switch a running one ([ce31671](https://github.com/chaeyn/maru/commit/ce31671e57ae6e449058c520497b00e66512d307)), closes [#851](https://github.com/chaeyn/maru/issues/851)
+* **desktop:** refine settings, navigation, and chat presentation ([#1304](https://github.com/chaeyn/maru/issues/1304)) ([1e28f32](https://github.com/chaeyn/maru/commit/1e28f32a5c14fdee4670b1d602a6dbf3bb6edf32))
+* **desktop:** refresh settings, sidebar, and avatar presentation ([7e801e5](https://github.com/chaeyn/maru/commit/7e801e565dc55545dc41da77e4fd24cc75df23ab))
+* **desktop:** show a bot's SOUL in Bot info with history and revert ([637c2f2](https://github.com/chaeyn/maru/commit/637c2f21cec2113345d0819ed83d4fc97f6d9d51))
+* **desktop:** show a message kind from a newer server as a muted row ([692dbbb](https://github.com/chaeyn/maru/commit/692dbbb52d0220a39b52744da136c68ffaf5b260))
+* **desktop:** show pinned bots in a responsive avatar grid ([dfaca37](https://github.com/chaeyn/maru/commit/dfaca3723d6b7039a046cd4ca8e21825618b0ed0))
+* **desktop:** show the hand-off card, Undo, and the hand-off settings ([e3fec62](https://github.com/chaeyn/maru/commit/e3fec625525fdd5db5ce86b83a2e443f136d3956))
+* **desktop:** show which devices wait for an update in the update button hint ([b9b9370](https://github.com/chaeyn/maru/commit/b9b9370943189c60315d275f4b565b96dee642d5))
+* **desktop:** show which devices wait for an update in the update button hint ([#1287](https://github.com/chaeyn/maru/issues/1287)) ([d59dabf](https://github.com/chaeyn/maru/commit/d59dabf4e6a68884539c4cc40de984e0a017eb4e))
+* **desktop:** use native Liquid Glass for the macOS sidebar ([025fb81](https://github.com/chaeyn/maru/commit/025fb81311f15d27fb2dbf43ae271dc358ffe737))
+* **desktop:** use native Liquid Glass for the macOS sidebar ([#1326](https://github.com/chaeyn/maru/issues/1326)) ([1bdfef2](https://github.com/chaeyn/maru/commit/1bdfef293a36889eb8efdf7eca88bbc6686a0734))
+* finish feature negotiation between app, server, and joined devices ([#1291](https://github.com/chaeyn/maru/issues/1291)) ([7aeef60](https://github.com/chaeyn/maru/commit/7aeef60ac5e7bb2550a30a89beaab5857d86a74e))
+* iPhone connector on top of iph, routed to a joined device ([#1295](https://github.com/chaeyn/maru/issues/1295)) ([117ed73](https://github.com/chaeyn/maru/commit/117ed73c9e6f5fde3fc7129259ea65c3a0be6c4d))
+* **protocol:** add the secret card and secret.answer ([c1fbb30](https://github.com/chaeyn/maru/commit/c1fbb30a6fd9224d4f0ae40e3b34aa650e16cef5))
+* **protocol:** describe out-of-scope hand-off routes and their settings ([61cd9ff](https://github.com/chaeyn/maru/commit/61cd9ff53122177c55716589f63dd40e6201e5ca))
+* **protocol:** let the app report the event kinds it reads ([b8f0481](https://github.com/chaeyn/maru/commit/b8f0481e26d16a4f17ee4dbaae7461872ee4ad02))
+* **protocol:** negotiate features so version skew shows an update notice ([0f1e7dd](https://github.com/chaeyn/maru/commit/0f1e7dd1f0a55df5d2ef7b43b68c974bda8ffd99))
+* **protocol:** negotiate features so version skew shows an update notice ([#1285](https://github.com/chaeyn/maru/issues/1285)) ([565fe5a](https://github.com/chaeyn/maru/commit/565fe5af9aeea694bfa965bfa7e31c81774ee4ab))
+* run a Claude Worker on a chosen account and switch it to another ([#1294](https://github.com/chaeyn/maru/issues/1294)) ([8070f3e](https://github.com/chaeyn/maru/commit/8070f3e09b96874ece51d242e62a2a0d5b1a5a8c))
+* **server:** hand out-of-scope requests to the bot whose scope fits ([a483fea](https://github.com/chaeyn/maru/commit/a483feac5294d793d935be20e0c4b0bbd35c2937))
+* **server:** hand out-of-scope requests to the bot whose scope fits ([#1316](https://github.com/chaeyn/maru/issues/1316)) ([18d4be0](https://github.com/chaeyn/maru/commit/18d4be091a4c92d88c8253af2fedafb74b8195cd))
+* **server:** iPhone connector on top of iph, routed to a joined device ([0a68206](https://github.com/chaeyn/maru/commit/0a68206d9303292491b75c3606483a85b6523b51)), closes [#1150](https://github.com/chaeyn/maru/issues/1150)
+* **server:** let bots keep and update their own SOUL ([#1315](https://github.com/chaeyn/maru/issues/1315)) ([f89c342](https://github.com/chaeyn/maru/commit/f89c3423b2677618c7c9adb5c305596c35022f3b))
+* **server:** let bots keep their own SOUL with history and revert ([a8be713](https://github.com/chaeyn/maru/commit/a8be713360aa1a0958a54779798a43a49fa73306))
+* **server:** pass local files to connector tools as $file references ([e59f784](https://github.com/chaeyn/maru/commit/e59f784caa55d517c528af108065eb94fd48a5a2))
+* **server:** pass local files to connector tools as $file references ([#1290](https://github.com/chaeyn/maru/issues/1290)) ([4f4a0fd](https://github.com/chaeyn/maru/commit/4f4a0fd957077e311979306e9a08c14b3bf93f8a))
+* **server:** pick the Claude account with the most usage left and switch a Worker on a usage limit ([73a696b](https://github.com/chaeyn/maru/commit/73a696b7d0b80bd3a6476701c8146b6580b46152)), closes [#851](https://github.com/chaeyn/maru/issues/851)
+* **server:** pick the Claude account with the most usage left and switch a Worker on a usage limit ([#1300](https://github.com/chaeyn/maru/issues/1300)) ([ef8fc0b](https://github.com/chaeyn/maru/commit/ef8fc0bed77cd685a7dbe62da21647e92d3555a4))
+* **server:** post a secret card and store the answer at its target ([4b1736e](https://github.com/chaeyn/maru/commit/4b1736e4d502d9814a4ee8f18d05c7f3742590b7))
+* **server:** resume turns cut off by a server restart ([0b30055](https://github.com/chaeyn/maru/commit/0b30055b3c7b9c3ce7cbec4b90ba0f00d95722bb)), closes [#1196](https://github.com/chaeyn/maru/issues/1196)
+* **server:** resume turns cut off by a server restart ([#1284](https://github.com/chaeyn/maru/issues/1284)) ([2ded482](https://github.com/chaeyn/maru/commit/2ded482f2181999497a78848dd1eb32747e561f6))
+* **server:** run a Claude Worker on a chosen account and switch it to another ([2d57af4](https://github.com/chaeyn/maru/commit/2d57af4a25cc409d0fde45651222cca682212577)), closes [#851](https://github.com/chaeyn/maru/issues/851)
+* **server:** secret card targets for device files and env settings, and --check ([3314352](https://github.com/chaeyn/maru/commit/33143523f76ba2372da2538c4e7ed69a3026889e))
+* **server:** secret card targets for device files and env settings, and --check ([#1288](https://github.com/chaeyn/maru/issues/1288)) ([544c94b](https://github.com/chaeyn/maru/commit/544c94bf68bf9d541875ce302d2f27e239762cff))
+
+
+### Bug Fixes
+
+* **desktop:** align chat controls and preserve model change ordering ([95dec8b](https://github.com/chaeyn/maru/commit/95dec8b23032e329856519c05254f07df6acfb64))
+* **desktop:** animate outgoing chat messages ([e7ee64a](https://github.com/chaeyn/maru/commit/e7ee64af71f92f9e9ee83dcbe48a020257be77b2))
+* **desktop:** keep sidebar styling on shared tokens ([f2474ce](https://github.com/chaeyn/maru/commit/f2474ce75cd744ffa35605e629b34fb55f48190f))
+* **desktop:** polish outgoing messages and chat reading cues ([#1323](https://github.com/chaeyn/maru/issues/1323)) ([86b899f](https://github.com/chaeyn/maru/commit/86b899f757f102c5b3baa2739201b2ab20a6e9d7))
+* **desktop:** remove keyboard focus boxes from chat text ([ef5941d](https://github.com/chaeyn/maru/commit/ef5941d7fc12453bc13211e7dbb5e2df0b752465))
+* **desktop:** show usage as one row per Models account with its devices ([0944006](https://github.com/chaeyn/maru/commit/094400624e7c86cd8dc543886940542ff361fbe8)), closes [#1262](https://github.com/chaeyn/maru/issues/1262)
+* **desktop:** show usage as one row per Models account with its devices ([#1281](https://github.com/chaeyn/maru/issues/1281)) ([197914a](https://github.com/chaeyn/maru/commit/197914a5e1bb139ac3cc12c722f581d1f8acd2b1))
+* **desktop:** wrap routine rows, show model display names, and clear stuck loading and repeated switch rows ([#1307](https://github.com/chaeyn/maru/issues/1307)) ([43da40a](https://github.com/chaeyn/maru/commit/43da40a6657baf4227a96c25b08727253f925583))
+* **desktop:** wrap routine rows, show model display names, and drop stuck loading and repeated switch rows ([09f5824](https://github.com/chaeyn/maru/commit/09f5824758dc8b023af197088a7d6e25f71d18c8)), closes [#1306](https://github.com/chaeyn/maru/issues/1306)
+* **server:** detect Antigravity keyring sign-in through ACP ([#1303](https://github.com/chaeyn/maru/issues/1303)) ([86a364c](https://github.com/chaeyn/maru/commit/86a364c25ceb85746a7368f7dda56c6c8f61bd6f))
+* **server:** detect Antigravity sign-in through ACP ([cef533f](https://github.com/chaeyn/maru/commit/cef533fa83b417454ccb64017e86bb4e243e2bf2))
+* **server:** install the Claude adapter into the data folder and say why a check failed ([cb28fb8](https://github.com/chaeyn/maru/commit/cb28fb8defe8e39eaa2b94d54fe761d4dcee7018)), closes [#1327](https://github.com/chaeyn/maru/issues/1327)
+* **server:** install the Claude adapter into the data folder and say why a check failed ([#1329](https://github.com/chaeyn/maru/issues/1329)) ([efd82c3](https://github.com/chaeyn/maru/commit/efd82c39d75bfdd745a7a060354e009abc0e2c65))
+* **server:** keep following a moved Claude session and refuse a move into the same folder ([74ea5b0](https://github.com/chaeyn/maru/commit/74ea5b0e7d7ca97f376be60560e5ed852a25464c)), closes [#851](https://github.com/chaeyn/maru/issues/851)
+* **server:** keep reading usage when a stored account has an unknown provider ([039f5cc](https://github.com/chaeyn/maru/commit/039f5cc42fcec855014df891b4088713c08f0595))
+* **server:** let a chat reply cancel an interactive terminal wait ([d758bd3](https://github.com/chaeyn/maru/commit/d758bd3c41084f74feef5fe092b4de641ffa27ff)), closes [#1271](https://github.com/chaeyn/maru/issues/1271)
+* **server:** let a chat reply cancel an interactive terminal wait ([#1280](https://github.com/chaeyn/maru/issues/1280)) ([9987cc4](https://github.com/chaeyn/maru/commit/9987cc4dbe6992fe2b79b3ad882aad7e63abc501))
+* **server:** place a queued message below the running turn's reply when its turn starts ([ef1c59c](https://github.com/chaeyn/maru/commit/ef1c59cb823e57b6cfdaa69c5b7f2818df424da2)), closes [#1286](https://github.com/chaeyn/maru/issues/1286)
+* **server:** place a queued message below the running turn's reply when its turn starts ([#1296](https://github.com/chaeyn/maru/issues/1296)) ([9f4cb2a](https://github.com/chaeyn/maru/commit/9f4cb2a6ef6d39068ddefd06420425d941ad2f17))
+* **server:** record a joined device's version without a device event ([8cc94db](https://github.com/chaeyn/maru/commit/8cc94db49df0ec38cacbc37abf6fcb4aecf384ec))
+* **server:** refresh installed catalog plugins and their connector rules after an update ([0537591](https://github.com/chaeyn/maru/commit/05375913ef25e98222d6e5d8f21e9cb56b928300)), closes [#1330](https://github.com/chaeyn/maru/issues/1330)
+* **server:** refresh installed catalog plugins and their connector rules after an update ([#1331](https://github.com/chaeyn/maru/issues/1331)) ([c9088ca](https://github.com/chaeyn/maru/commit/c9088cab3dde863d0c2c70c06b17099776ae41ee))
+* **server:** sign a Claude account back in when its plan reading shows room left ([c33641c](https://github.com/chaeyn/maru/commit/c33641c4a9cdb053bda10d0a0a73a59077da31f7))
+* **server:** sign a Claude account back in when its plan reading shows room left ([#1337](https://github.com/chaeyn/maru/issues/1337)) ([238fd8e](https://github.com/chaeyn/maru/commit/238fd8e24a0a2ebe53fabd39c6d36cd906b37d43))
+
+
+### Performance Improvements
+
+* **desktop:** lay out the workspace once when opening the sidebar ([31ec663](https://github.com/chaeyn/maru/commit/31ec6637c7b2ed5f697d8eeb59f4d42c0e140e4c))
+* **desktop:** reuse roster rows when expanding the sidebar ([a2458f3](https://github.com/chaeyn/maru/commit/a2458f3145f90f6dd3cbeec7af372593ecf0a9d8))
+* **desktop:** stop repainting resting bot avatars ([d687695](https://github.com/chaeyn/maru/commit/d6876959f3042b561406bee0bba168cff8552932))
+
 ## [0.2.2](https://github.com/chaeyn/maru/compare/v0.2.1...v0.2.2) (2026-12-01)
 
 
