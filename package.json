@@ -44,9 +44,9 @@
   "devDependencies": {
     "bun": "^1.4.5",
     "markdownlint-cli2": "^0.24.2",
-    "oxlint": "^1.95.0",
-    "oxlint-tsgolint": "^7.0.2007",
-    "vite": "^8.3.8",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }
