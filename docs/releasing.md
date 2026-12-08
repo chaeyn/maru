@@ -302,11 +302,15 @@ unsigned build for that workflow. Unsigned builds do not update themselves.
 
 After a successful Beta publish, the build runs
 `scripts/prune-desktop-r2.mjs --channel beta`, which keeps the newest three Beta
-version folders and never touches a stable version or a version a feed yml names. It
-only lists what it would delete until the repository variable `R2_PRUNE_APPLY` is
-`true`. Read the dry-run list in the next build log before you set it. To check by
-hand with the R2 secrets in the environment:
-`node scripts/prune-desktop-r2.mjs --channel beta` (add `--apply` to delete).
+version folders and never touches a stable version or a version a feed yml names.
+After a successful stable publish, `desktop-build` runs it with `--channel stable`,
+which keeps the newest three stable version folders the same way. Both runs also
+remove server archives in `desktop/0/latest/` and `desktop/0/beta/` that the
+folder's `support.json` does not name. It only lists what it would delete until the
+repository variable `R2_PRUNE_APPLY` is `true`. Read the dry-run list in the next
+build log before you set it. To check by hand with the R2 secrets in the
+environment: `node scripts/prune-desktop-r2.mjs --channel beta` or `--channel stable`
+(add `--apply` to delete).
 
 ## CI runners and signing
 

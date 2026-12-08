@@ -170,3 +170,18 @@ jobs:
             apps/desktop/release/*.dmg
             apps/desktop/release/latest-mac.yml
           if-no-files-found: error
+      - name: Prune old stable version folders on R2
+        if: steps.r2.outcome == 'success'
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PRUNE_APPLY: ${{ vars.R2_PRUNE_APPLY }}
+        run: |
+          set -euo pipefail
+          if [ "${PRUNE_APPLY}" = "true" ]; then
+            node scripts/prune-desktop-r2.mjs --channel stable --keep 3 --apply
+          else
+            node scripts/prune-desktop-r2.mjs --channel stable --keep 3
+          fi

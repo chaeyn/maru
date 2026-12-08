@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { legacyReason, parseArgs, planLegacy, referencedFolders, selectPrunable } from './prune-desktop-r2.mjs'
+import { legacyReason, parseArgs, planLegacy, referencedFolders, selectPrunable, staleArchives } from './prune-desktop-r2.mjs'
 
 const script = fileURLToPath(new URL('./prune-desktop-r2.mjs', import.meta.url))
 const skip = process.platform === 'win32' ? 'fake aws is a shell script' : false
@@ -33,6 +33,26 @@ test('never selects a folder a feed yml references', () => {
 test('a channel limits the prune to that channel', () => {
   const folders = [...beta(1, 2, 3, 4), 'v0.3.0-nightly.1', 'v0.3.0-nightly.2', 'v0.3.0-nightly.3', 'v0.3.0-nightly.4']
   assert.deepEqual(selectPrunable({ folders, referenced: new Set(), channel: 'nightly' }), ['v0.3.0-nightly.1'])
+})
+
+test('the stable channel keeps the newest stable folders and never a pre-release one', () => {
+  const folders = ['0', 'v0.2.0', 'v0.2.1', 'v0.10.0', 'v20261206.0.0', 'v20261207.1.0', ...beta(1, 2, 3, 4), 'beta']
+  assert.deepEqual(selectPrunable({ folders, referenced: new Set(), channel: 'stable', keep: 2 }), ['v0.10.0', 'v0.2.0', 'v0.2.1'])
+  assert.deepEqual(selectPrunable({ folders, referenced: new Set(['v0.2.0']), channel: 'stable', keep: 2 }), ['v0.10.0', 'v0.2.1'])
+})
+
+test('server archives in a live feed folder that its support.json does not name are stale', () => {
+  const objects = [
+    'desktop/0/latest/support.json',
+    'desktop/0/latest/maru-server-0.3.0.tar.gz',
+    'desktop/0/latest/maru-server-0.2.0.tar.gz',
+    'desktop/0/beta/maru-server-0.3.0-beta.1.tar.gz',
+    'desktop/0/nightly/maru-server-0.1.0-nightly.1.tar.gz',
+    'desktop/v0.2.0/maru-server-0.2.0.tar.gz',
+  ].map((key) => ({ key, size: 1 }))
+  const supports = [{ key: 'desktop/0/latest/support.json', text: JSON.stringify({ serverArchive: 'maru-server-0.3.0.tar.gz' }) }]
+  assert.deepEqual(staleArchives({ objects, supports }).map(({ key }) => key), ['desktop/0/latest/maru-server-0.2.0.tar.gz'])
+  assert.deepEqual(staleArchives({ objects, supports: [{ key: 'desktop/0/latest/support.json', text: '{}' }] }), [])
 })
 
 test('keep must be at least 1', () => {
@@ -162,6 +182,27 @@ test('--apply deletes only the old, unreferenced pre-release folders', { skip },
       ['s3://maru-releases/desktop/v0.3.0-beta.1/', 's3://maru-releases/desktop/v0.3.0-beta.3/'],
     )
     assert.ok(r.removes.every((line) => line.includes(' --recursive ')))
+  } finally {
+    rmSync(box.root, { recursive: true, force: true })
+  }
+})
+
+test('--channel stable --apply deletes old stable folders and stale feed archives only', { skip }, () => {
+  const box = makeBox({
+    ...BUCKET,
+    'desktop/0/latest/support.json': JSON.stringify({ serverArchive: 'maru-server-0.2.0.tar.gz' }),
+    'desktop/0/latest/maru-server-0.2.0.tar.gz': 'server',
+    'desktop/0/latest/maru-server-0.1.0.tar.gz': 'old-server',
+    'desktop/v0.0.8/Maru-mac-arm64.dmg': 'dmg',
+    'desktop/v0.0.9/Maru-mac-arm64.dmg': 'dmg',
+  })
+  try {
+    const r = run(box, ['--channel', 'stable', '--keep', '2', '--apply'])
+    assert.equal(r.status, 0, r.stderr)
+    assert.deepEqual(
+      r.removes.map((line) => line.split(' ')[2]),
+      ['s3://maru-releases/desktop/v0.0.8/', 's3://maru-releases/desktop/v0.0.9/', 's3://maru-releases/desktop/0/latest/maru-server-0.1.0.tar.gz'],
+    )
   } finally {
     rmSync(box.root, { recursive: true, force: true })
   }
