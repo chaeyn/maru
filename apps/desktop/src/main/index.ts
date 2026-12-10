@@ -1054,7 +1054,7 @@ async function runApp(): Promise<void> {
     }),
   })
   app.on('will-quit', stopFeedbackIpc)
-  {
+  void updaterEligibility.then(() => {
     const snap = updater.snapshot()
     const detail =
       snap.status.kind === 'disabled'
@@ -1063,7 +1063,7 @@ async function runApp(): Promise<void> {
           ? 'enabled'
           : 'disabled'
     log.info('updater', detail)
-  }
+  })
   const installMenu = () =>
     installAppMenu({
       platform: process.platform,

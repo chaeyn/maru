@@ -65,7 +65,7 @@ export type OwnServer = {
 }
 
 export type UpdaterServiceDeps = {
-  eligibility: UpdateEligibility
+  eligibility: UpdateEligibility | Promise<UpdateEligibility>
   currentVersion: string
   settings: UpdaterSettingsStore
   createAutoUpdater: () => AutoUpdaterLike
@@ -90,7 +90,7 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   const log = deps.log ?? (() => {})
 
   let settingsCache: UpdaterSettings = { ...UPDATER_DEFAULTS }
-  let status: UpdateStatus = initialStatus(deps.eligibility)
+  let status: UpdateStatus = { kind: 'idle' }
   let gate: UpdateGate = UPDATE_GATE_HIDDEN
   let server: string | null = null
   let devices: readonly UpdateDevice[] = []
@@ -100,7 +100,17 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   let timer: ReturnType<typeof setInterval> | null = null
   let checking = false
 
-  const allowed = updatesAllowed(deps.eligibility)
+  let allowed = false
+  const eligible = (resolved: UpdateEligibility): void => {
+    allowed = updatesAllowed(resolved)
+    status = initialStatus(resolved)
+  }
+  const eligibilityReady: Promise<void> =
+    deps.eligibility instanceof Promise
+      ? deps.eligibility.then(eligible, (error: unknown) => {
+          log('could not read update eligibility', error)
+        })
+      : (eligible(deps.eligibility), Promise.resolve())
 
   function snapshot(): UpdaterSnapshot {
     return {
@@ -372,7 +382,7 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
       else void refreshServer()
     })
     const stopDeviceChange = deps.onDeviceChange?.(() => void refreshServer())
-    void deps.settings.load().then((loaded) => {
+    void Promise.all([deps.settings.load(), eligibilityReady]).then(([loaded]) => {
       if (cancelled) return
       settingsCache = loaded
       for (const listener of listeners) listener(snapshot())

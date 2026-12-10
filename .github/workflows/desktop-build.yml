@@ -14,6 +14,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  startup-bench-mac:
+    name: mac startup bench
+    runs-on: macos-15
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-npm
+      - name: Measure startup on macOS
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench-desktop.mjs --startup-only --json startup-mac.json
+      - name: Keep the number with the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG_NAME}" startup-mac.json --clobber
+      - uses: actions/upload-artifact@v7
+        with:
+          name: startup-mac
+          retention-days: 90
+          path: startup-mac.json
+          if-no-files-found: error
+
   build-mac:
     name: mac arm64
     runs-on: macos-15
