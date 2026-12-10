@@ -97,6 +97,7 @@ import {
 } from '../shared/task-models'
 import { VAULT_CHANNELS, type VaultApi } from '../shared/vault'
 import { SOUL_CHANNELS, type SoulApi } from '../shared/soul'
+import { CATCH_UP_CHANNELS, type CatchUpApi } from '../shared/catch-up'
 import { WEBSEARCH_CHANNELS, type WebSearchApi } from '../shared/websearch'
 import { TYPESAFE_CHANNELS, type TypesafeApi } from '../shared/typesafe'
 import { VOICE_CHANNELS, type VoiceApi, type VoicePartial } from '../shared/voice'
@@ -328,6 +329,12 @@ const soul: SoulApi = {
   revert: (bot, change) => ipcRenderer.invoke(SOUL_CHANNELS.revert, bot, change),
   resolve: (bot, change, decision) =>
     ipcRenderer.invoke(SOUL_CHANNELS.resolve, bot, change, decision),
+}
+
+const catchUp: CatchUpApi = {
+  get: (sessionKey, after, awayMinutes) =>
+    ipcRenderer.invoke(CATCH_UP_CHANNELS.get, sessionKey, after, awayMinutes),
+  dismiss: (sessionKey, after) => ipcRenderer.invoke(CATCH_UP_CHANNELS.dismiss, sessionKey, after),
 }
 
 const websearch: WebSearchApi = {
@@ -726,6 +733,7 @@ const bridge: MaruBridge = {
   taskModels,
   vault,
   soul,
+  catchUp,
   websearch,
   typesafe,
   voice,
