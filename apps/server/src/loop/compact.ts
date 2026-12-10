@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { historyTokens, parse } from "@chaeyn/maru-protocol";
 import { providerAccountFor } from "../accounts/accounts.js";
 import { listStoredMessages, type StoredMessage } from "../conversations/messages.js";
+import { recordTurnUsage } from "../conversations/turn-usage.js";
 import { withTransaction } from "../db/database.js";
 import { text, textOrNull, type Row } from "../db/rows.js";
 import {
@@ -23,16 +24,29 @@ const KEEP_FRACTION = 0.5;
 const HISTORY_KEY = "history.tokens";
 export const HISTORY_TOKENS_DEFAULT = 160_000;
 const SUMMARY_RESERVE_TOKENS = 256;
-const FOLD_CHAR_CAP = 12_000;
-const SUMMARY_CHAR_CAP = 6_000;
-const SUMMARY_MAX_TOKENS = 1024;
-const OMITTED_LINE = "Older text was omitted and remains searchable with history.";
+const CHUNK_TOKENS = 30_000;
+const SUMMARY_FRACTION = 0.2;
+const SUMMARY_MIN_TOKENS = 1024;
+const SUMMARY_MAX_TOKENS = 4096;
+
+export const SUMMARY_SECTIONS = [
+  "Goals",
+  "Constraints and preferences",
+  "Decisions",
+  "Done",
+  "Open work",
+  "Errors and fixes",
+  "Names and ids",
+] as const;
 
 const SUMMARY_SYSTEM = [
   "Summarize this conversation so a different model can continue it.",
-  "Keep facts, decisions, names, and open questions.",
-  "Leave out greetings.",
-  "Write plain prose.",
+  "The input is conversation text, earlier summaries in the template below, or both, oldest first.",
+  "Merge everything into one summary. Keep every fact that is still true; when two parts disagree, the newer one wins.",
+  "Keep exact names, ids, paths, numbers, and dates. Leave out greetings.",
+  "Write these sections in this order, each under its heading. Write None. under a section with nothing to say.",
+  "",
+  ...SUMMARY_SECTIONS.map((section) => `## ${section}`),
 ].join("\n");
 
 type AccountLoader = (
@@ -54,6 +68,7 @@ export interface CompactRequest {
   readonly reason: "near-window" | "too-long";
   readonly extraTokens: number;
   readonly effort?: string | null;
+  readonly now: () => Date;
   readonly onFolded?: (fold: readonly StoredMessage[]) => void;
 }
 
@@ -95,7 +110,7 @@ async function summarize(request: CompactRequest, previous: string, fold: readon
     const load = request.loadProvider ?? providerAccountFor;
     const loaded = await load(request.db, request.secrets, request.account);
     if (isAborted(request.signal)) throw new Cancelled();
-    return await readSummary(loaded.provider, loaded.account, request, sourceText(previous, fold));
+    return await condense(loaded.provider, loaded.account, request, sourceParts(previous, fold));
   } catch (error) {
     if (error instanceof Cancelled) throw error;
     if (isAborted(request.signal)) throw new Cancelled();
@@ -103,11 +118,74 @@ async function summarize(request: CompactRequest, previous: string, fold: readon
   }
 }
 
+async function condense(
+  provider: Provider,
+  account: ProviderAccount,
+  request: CompactRequest,
+  parts: readonly string[],
+): Promise<string | null> {
+  const maxTokens = summaryBudget(parts);
+  let texts = parts;
+  do {
+    const chunks = packChunks(texts);
+    if (texts !== parts && chunks.length >= texts.length) return null;
+    const next: string[] = [];
+    for (const chunk of chunks) {
+      const summary = await readSummary(provider, account, request, chunk, maxTokens);
+      if (summary === null) return null;
+      next.push(summary);
+    }
+    texts = next;
+  } while (texts.length > 1);
+  return texts[0] ?? null;
+}
+
+function summaryBudget(parts: readonly string[]): number {
+  let tokens = 0;
+  for (const part of parts) tokens += estimateTokens(part);
+  return Math.min(SUMMARY_MAX_TOKENS, Math.max(SUMMARY_MIN_TOKENS, Math.ceil(tokens * SUMMARY_FRACTION)));
+}
+
+function packChunks(parts: readonly string[]): string[] {
+  const chunks: string[] = [];
+  let current: string[] = [];
+  let used = 0;
+  for (const piece of parts.flatMap(splitPart)) {
+    const tokens = estimateTokens(piece);
+    if (current.length > 0 && used + tokens > CHUNK_TOKENS) {
+      chunks.push(current.join("\n\n"));
+      current = [];
+      used = 0;
+    }
+    current.push(piece);
+    used += tokens;
+  }
+  if (current.length > 0) chunks.push(current.join("\n\n"));
+  return chunks;
+}
+
+function splitPart(part: string): string[] {
+  const pieces: string[] = [];
+  let start = 0;
+  while (start < part.length) {
+    let end = Math.min(part.length, start + CHUNK_TOKENS * 4);
+    let tokens = estimateTokens(part.slice(start, end));
+    while (tokens > CHUNK_TOKENS) {
+      end = start + Math.max(1, Math.floor(((end - start) * CHUNK_TOKENS) / tokens));
+      tokens = estimateTokens(part.slice(start, end));
+    }
+    pieces.push(part.slice(start, end));
+    start = end;
+  }
+  return pieces;
+}
+
 async function readSummary(
   provider: Provider,
   account: ProviderAccount,
   request: CompactRequest,
   source: string,
+  maxTokens: number,
 ): Promise<string | null> {
   let text = "";
   let stop: Stop | null = null;
@@ -116,7 +194,7 @@ async function readSummary(
       model: request.model,
       system: SUMMARY_SYSTEM,
       messages: [{ role: "user", text: source }],
-      maxTokens: SUMMARY_MAX_TOKENS,
+      maxTokens,
       signal: request.signal,
       ...(request.effort === undefined || request.effort === null || request.effort.length === 0
         ? {}
@@ -136,8 +214,17 @@ async function readSummary(
       case "text_taken":
         text = "";
         break;
-      case "tool_call":
       case "usage":
+        recordTurnUsage(request.db, {
+          turn: request.turnId,
+          account: account.id,
+          model: request.model,
+          wire: account.wire,
+          usage: event,
+          at: request.now().toISOString(),
+        });
+        break;
+      case "tool_call":
       case "activity":
         break;
       default: {
@@ -220,15 +307,8 @@ function sameTurn(left: StoredMessage | undefined, right: StoredMessage | undefi
   return turn !== null && turn === (right?.message.turn ?? null);
 }
 
-function sourceText(previous: string, fold: readonly StoredMessage[]): string {
-  const summary = previous.length <= SUMMARY_CHAR_CAP ? previous : previous.slice(0, SUMMARY_CHAR_CAP);
-  const rendered = toContents(fold).map(renderContent).filter((part) => part.length > 0).join("\n");
-  const clipped = rendered.length > FOLD_CHAR_CAP;
-  const body = clipped ? rendered.slice(rendered.length - FOLD_CHAR_CAP) : rendered;
-  const folded = clipped ? `${OMITTED_LINE}\n${body}` : body;
-  if (summary.length === 0) return folded;
-  if (folded.length === 0) return summary;
-  return `${summary}\n\n${folded}`;
+function sourceParts(previous: string, fold: readonly StoredMessage[]): string[] {
+  return [previous, ...toContents(fold).map(renderContent)].filter((part) => part.length > 0);
 }
 
 function renderContent(content: ModelContent): string {
