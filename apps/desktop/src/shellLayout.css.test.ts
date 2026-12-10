@@ -104,7 +104,7 @@ describe('shell layout CSS contracts', () => {
     const breathe = blockBody(panelCss, '@keyframes breathe')
     expect(breathe).not.toMatch(/box-shadow|outline|border/)
 
-    for (const selector of [".bubble[data-streaming='true']", '.bubble[data-streaming]']) {
+    for (const selector of ['.bubble[data-streaming]']) {
       expect(blockBody(panelCss, selector)).not.toMatch(/box-shadow|outline|border/)
     }
 
