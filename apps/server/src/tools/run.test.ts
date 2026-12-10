@@ -168,6 +168,33 @@ describe("runTool", () => {
     expect(failed.text).toContain("Exit code 1");
   });
 
+  it("keeps the head and the tail of a long shell log, marks the cut, and saves the full output", async () => {
+    const fixture = openFixture("full");
+    const command = "i=1; while [ $i -le 20000 ]; do echo \"line $i of the log\"; i=$((i+1)); done; echo FINAL-ERROR-LINE; exit 2";
+    const result = await callTool(fixture, "shell", { command });
+    expect(result.status).toBe("failed");
+    expect(result.text).toContain("Exit code 2");
+    expect(result.text).toContain("line 1 of the log");
+    expect(result.text).toContain("FINAL-ERROR-LINE");
+    expect(result.text).not.toContain("line 10000 of the log");
+    expect(result.text.length).toBeLessThan(40_000);
+    const marker = /\[… ([\d,]+) bytes cut; full output: (.+?)\]/u.exec(result.text);
+    if (marker === null) throw new Error("no marker");
+    const [, cutText = "", file = ""] = marker;
+    const saved = readFileSync(file, "utf8");
+    expect(saved).toContain("line 10000 of the log");
+    expect(saved.endsWith("FINAL-ERROR-LINE\n")).toBe(true);
+    expect(file.startsWith(fixture.folder)).toBe(true);
+    expect(Number(cutText.replaceAll(",", ""))).toBeGreaterThan(saved.length - 40_000);
+  });
+
+  it("returns short shell output unchanged and writes no file", async () => {
+    const fixture = openFixture("full");
+    const result = await callTool(fixture, "shell", { command: "echo short" });
+    expect(result.text).toBe("short\n");
+    expect(existsSync(join(fixture.folder, ".shell-output"))).toBe(false);
+  });
+
   it("does not run a command that contains maru-mail-send", async () => {
     const fixture = openFixture("full");
     const outcome = await callTool(fixture, "shell", { command: "maru-mail-send; touch ran" });
