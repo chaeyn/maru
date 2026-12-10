@@ -1,9 +1,11 @@
 import { writeAudit } from "./audit.js";
 import { buildDraftPreview } from "./draft.js";
 import { requestApproval } from "./store.js";
-import { assessInstalled } from "../tools/run.js";
+import { assessInstalled, type ToolAssessment } from "../tools/run.js";
 import type { LoopHost, StoredToolCall, ToolOutcome } from "../loop/engine.js";
 import { Cancelled } from "../providers/index.js";
+
+type RuledAssessment = Extract<ToolAssessment, { kind: "ruled" }>;
 
 export async function approveToolCall(
   host: LoopHost,
@@ -13,6 +15,20 @@ export async function approveToolCall(
   const assessed = await assessInstalled(call);
   if (assessed === null) return execute(call);
   if (assessed.kind === "stored") return execute(call);
+  const recheck = async (): Promise<boolean> => {
+    const again = await assessInstalled(call);
+    return again !== null && again.kind !== "stored" && again.decision === "allow";
+  };
+  return approveRuled(host, call, assessed, recheck, execute);
+}
+
+export async function approveRuled(
+  host: LoopHost,
+  call: StoredToolCall,
+  assessed: RuledAssessment,
+  recheck: () => Promise<boolean>,
+  execute: (call: StoredToolCall) => Promise<ToolOutcome>,
+): Promise<ToolOutcome> {
   const now = host.now().toISOString();
   const actor = `bot:${call.botId}`;
   if (assessed.decision === "allow") {
@@ -36,10 +52,6 @@ export async function approveToolCall(
     actor,
     signal: call.signal,
     ...(assessed.binding === undefined ? {} : { binding: assessed.binding }),
-  };
-  const recheck = async (): Promise<boolean> => {
-    const again = await assessInstalled(call);
-    return again !== null && again.kind !== "stored" && again.decision === "allow";
   };
   const answer =
     assessed.draft === undefined
