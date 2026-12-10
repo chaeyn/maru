@@ -589,6 +589,7 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   "adapter.key.set": (services, _caller, params) => setAdapterKey(services, params.name, params.apiKey),
   "approval.list": (services) => ({ approvals: listApprovals(services.db, services.hub, services.now().toISOString()) }),
   "approval.resolve": async (services, caller, params) => {
+    refuseUnlessPerson(services.db, caller, "answer an approval");
     if (params.decision === "allow-once") assertRunBinding(services.db, params.id);
     const result = resolveApprovalResult(
       services.db,

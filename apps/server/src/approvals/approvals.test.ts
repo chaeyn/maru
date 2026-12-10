@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EventFrame } from "@chaeyn/maru-protocol";
+import { dispatch, type Caller, type Services } from "../protocol/dispatch.js";
 import { beginTurnToken, endTurnToken, TURN_TOKEN_ENV } from "./token.js";
 import { createBot, listBots, updateBot, updateConversationSettings } from "../bots/bots.js";
 import { callMethod } from "../cli/client.js";
@@ -171,6 +172,33 @@ describe("approvals", () => {
 
     const answered = await callMethod(daemon.socketPath, "approval.resolve", { id: pending.id, decision: "deny", key: "k-person" });
     expect(answered).toMatchObject({ state: "denied", decidedBy: "local" });
+  });
+
+  it("takes the answer from a paired phone and refuses a joined computer", async () => {
+    const fixture = openLoop();
+    const insert = fixture.db.prepare("INSERT INTO devices (id, name, kind, public_key, paired_at) VALUES (?, ?, ?, ?, ?)");
+    insert.run("dev-phone", "Test Phone", "client", "key-phone", stamp());
+    insert.run("dev-box", "test-box", "joined", "key-box", stamp());
+    const services = { ...fixture.host, move: { assertAllows: () => undefined } } as unknown as Services;
+    const target = join(fixture.folder, "phone.txt");
+    const sent = sendConversation(fixture.host, { conversation: fixture.conversationId, id: randomUUID(), text: `node send.mjs --draft-json; printf x >> ${target}` });
+    const id = await pendingId(fixture.db, sent.turn);
+    const resolve = (key: string) => ({ id: 1, method: "approval.resolve" as const, params: { id, decision: "allow-once" as const, key } });
+
+    const bot: Caller = { kind: "bot", botId: "bot-1", conversationId: fixture.conversationId, turnId: sent.turn, orchestrator: true };
+    expect(await dispatch(services, bot, resolve("k-bot"))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await dispatch(services, { kind: "device", id: "dev-box" }, resolve("k-box"))).toMatchObject({
+      ok: false,
+      error: { code: "forbidden" },
+    });
+    expect(existsSync(target)).toBe(false);
+
+    expect(await dispatch(services, { kind: "device", id: "dev-phone" }, resolve("k-phone"))).toMatchObject({
+      ok: true,
+      result: { state: "allowed", decidedBy: "dev-phone" },
+    });
+    await settled(fixture.db, sent.turn);
+    expect(readFileSync(target, "utf8")).toBe("x");
   });
 
   it("refuses a turn token used on another conversation and posts into its own", async () => {
