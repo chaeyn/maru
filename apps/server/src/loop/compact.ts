@@ -70,7 +70,6 @@ export interface CompactRequest {
   readonly reason: "near-window" | "too-long";
   readonly extraTokens: number;
   readonly effort?: string | null;
-  readonly now: () => Date;
   readonly onFolded?: (fold: readonly StoredMessage[]) => void;
 }
 
@@ -190,7 +189,7 @@ async function readSummary(
   let text = "";
   let stop: Stop | null = null;
   for await (const event of meteredStream(
-    { db: request.db, now: request.now, kind: "compaction", bot: request.botId, conversation: request.conversationId, turn: request.turnId },
+    { db: request.db, now: request.now, kind: "compaction", bot: request.botId, conversation: request.conversationId },
     loaded,
     {
       model: request.model,

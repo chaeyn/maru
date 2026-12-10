@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { isPlainObject } from "@chaeyn/maru-protocol";
 import { createBot, listBots } from "../bots/bots.js";
 import { insertMessage, readConversationPage } from "../conversations/messages.js";
-import { readTurnUsage } from "../conversations/turn-usage.js";
+import { readTurnUsage } from "../usage/model-usage.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { Hub } from "../protocol/hub.js";
