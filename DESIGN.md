@@ -97,6 +97,8 @@ The chat input leaves placeholder text unselectable when empty and keeps typed t
 
 On macOS, native fullscreen clears the title-bar inset while the system window controls are hidden.
 
+A streamed reply does not show its text in the chunks it arrives in. The visible draft follows the received text a word at a time at 90 characters a second or faster, and speeds up when it falls behind so it never trails by much more than 300 ms; the stored reply replaces it at once when the turn ends. Text already there when the draft first shows appears at once, and under reduced motion the text shows as it arrives (`usePacedText`, issue #1668).
+
 Spacing stays on a 4px grid. `--space-quarter` is 1px and `--space-0-75` is 3px. Every in-thread card (choice, draft, secret, connect, run, handoff, and briefing) shares one vertical margin token (`--thread-card-gap`, pointing at `--space-5`) applied by a single `.thread` rule so cards sit evenly between neighbouring messages; adjacent cards keep one `--thread-card-gap` between them without doubling, and a message right after a card drops its extra top margin.
 
 The collapsed sidebar draws on the workspace surface and blends to the expanded sidebar surface with the width transition. On macOS the collapsed title bar limits window dragging to a blank strip clear of the leading controls. The workspace frame uses a low-contrast half-pixel stroke. In the collapsed layout the frame starts below the title bar. The expanded frame meets the top edge with rounded corners. Footer action glyphs use 16px and the account control stays at the bottom.

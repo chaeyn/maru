@@ -87,14 +87,16 @@ beforeEach(() => {
 })
 
 describe('a Worker transcript bubble', () => {
-  it('grows the assistant bubble and then replaces it with the stored row', () => {
+  it('grows the assistant bubble and then replaces it with the stored row', async () => {
     const view = renderItems(worker({ liveDraft: 'Draft' }))
     const live = document.querySelector('[data-streaming="true"]')
     expect(live?.textContent).toContain('Draft')
 
     view.rerenderView(worker({ liveDraft: 'Drafting the notes' }))
-    expect(document.querySelector('[data-streaming="true"]')?.textContent).toContain(
-      'Drafting the notes',
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-streaming="true"]')?.textContent).toContain(
+        'Drafting the notes',
+      ),
     )
 
     view.rerenderView(

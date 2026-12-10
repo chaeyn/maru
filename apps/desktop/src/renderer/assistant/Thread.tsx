@@ -85,6 +85,7 @@ import { useAutoReadAloud } from '../voice/autoReadAloud'
 import { sharedReadAloud } from '../voice/sharedReadAloud'
 import { usageLimitText } from './usageLimit'
 import { runErrorTitle } from './runError'
+import { usePacedText } from './usePacedText'
 
 export type ThreadItem = TimelineItem | BriefingFeedItem
 
@@ -98,6 +99,7 @@ function StreamingRun({ run, statusInWork }: { run: Run; statusInWork?: true }) 
   const { mentionMembers, mentionTeams } = useContext(ThreadContext)
   const marks = mentionMembers.length > 0 || mentionTeams.length > 0
   const hasDraft = run.draft.trim() !== ''
+  const draft = usePacedText(run.draft)
   return (
     <div className="message" data-role="assistant">
       {!statusInWork && !hasDraft && (
@@ -108,9 +110,9 @@ function StreamingRun({ run, statusInWork }: { run: Run; statusInWork?: true }) 
       )}
       {hasDraft && (
         <div className="bubble" data-streaming="true">
-          <Suspense fallback={<p className="plain-text">{run.draft}</p>}>
+          <Suspense fallback={<p className="plain-text">{draft}</p>}>
             <Markdown
-              text={run.draft}
+              text={draft}
               breaks
               mentionMembers={marks ? mentionMembers : undefined}
               mentionTeams={marks ? mentionTeams : undefined}
