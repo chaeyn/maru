@@ -373,6 +373,25 @@ export const METHODS = {
     params: object({ conversation: id }, { before: seq, limit: integer({ min: 1, max: 500 }) }),
     result: object({ eventSeq: seq, messages: array(message), turns: array(turn), more: boolean }),
   },
+  "message.search": {
+    params: object(
+      { query: string({ min: 1, max: 1000 }) },
+      { bot: id, from: timestamp, to: timestamp, limit: integer({ min: 1, max: 50 }) },
+    ),
+    result: object({
+      hits: array(
+        object({
+          message: id,
+          conversation: id,
+          bot: id,
+          seq,
+          createdAt: timestamp,
+          snippet: string({ max: 2000 }),
+        }),
+        { max: 50 },
+      ),
+    }),
+  },
   "artifact.list": {
     params: object(
       {},

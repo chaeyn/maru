@@ -2002,6 +2002,17 @@ export const METHOD_SAMPLES: MethodSamples = {
       { rows: [], groups: null, nextCursor: null },
     ],
   },
+  "message.search": {
+    params: [{ query: "plan" }, { query: "plan", bot: "bot-1", from: at, to: at, limit: 5 }],
+    result: [
+      { hits: [] },
+      {
+        hits: [
+          { message: "m1", conversation: "c1", bot: "bot-1", seq: 3, createdAt: at, snippet: "the «plan» is set" },
+        ],
+      },
+    ],
+  },
   "document.search": {
     params: [{ query: "plan" }, { query: "plan", limit: 5, within: "note-1" }],
     result: [

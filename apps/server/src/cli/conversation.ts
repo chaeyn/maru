@@ -16,6 +16,14 @@ type ChainEntry = { readonly account: string; readonly model: string };
 
 export type ConversationArgs =
   | { readonly action: "read"; readonly id: string; readonly before?: number; readonly limit?: number }
+  | {
+      readonly action: "search";
+      readonly query: string;
+      readonly bot?: string;
+      readonly from?: string;
+      readonly to?: string;
+      readonly limit?: number;
+    }
   | { readonly action: "send"; readonly id: string; readonly text: string }
   | { readonly action: "stop"; readonly id: string }
   | { readonly action: "retry"; readonly id: string; readonly turn: string }
@@ -41,6 +49,8 @@ export type ConversationArgs =
 
 export const CONVERSATION_USAGE = `  conversation read <id> [--before <seq>] [--limit <n>]
                                        print one page of a conversation
+  conversation search <text> [--bot <id>] [--from <time>] [--to <time>] [--limit <n>]
+                                       find past messages by their words
   conversation send <id> <text>        send as the person
   conversation stop <id>               stop the running turn
   conversation retry <id> <turn>       run a turn again
@@ -64,6 +74,7 @@ export const CONVERSATION_USAGE = `  conversation read <id> [--before <seq>] [--
 export function parseConversationArgs(argv: readonly string[]): ConversationArgs {
   const [action, ...rest] = argv;
   if (action === "read") return parseRead(rest);
+  if (action === "search") return parseSearch(rest);
   if (action === "send") return parseSend(rest);
   if (action === "stop") return { action, id: one(rest, "usage: maru conversation stop <id>") };
   if (action === "retry") return parseRetry(rest);
@@ -71,7 +82,7 @@ export function parseConversationArgs(argv: readonly string[]): ConversationArgs
   if (action === "settings") return parseSettings(rest);
   if (action === "mark-read") return parseMarkRead(rest);
   if (action === "queue") return parseQueue(rest);
-  throw new UsageError("usage: maru conversation read | send | stop | retry | edit | settings | mark-read | queue");
+  throw new UsageError("usage: maru conversation read | search | send | stop | retry | edit | settings | mark-read | queue");
 }
 
 export async function runConversation(args: ConversationArgs, socketPath: string, env?: NodeJS.ProcessEnv): Promise<string> {
@@ -90,6 +101,23 @@ export async function runConversation(args: ConversationArgs, socketPath: string
       );
       if (page.messages.length === 0) return "no messages\n";
       return page.messages.map((message) => `${formatMessage(message)}\n`).join("");
+    }
+    case "search": {
+      const found = await callMethod(
+        socketPath,
+        "message.search",
+        {
+          query: args.query,
+          ...(args.bot === undefined ? {} : { bot: args.bot }),
+          ...(args.from === undefined ? {} : { from: args.from }),
+          ...(args.to === undefined ? {} : { to: args.to }),
+          ...(args.limit === undefined ? {} : { limit: args.limit }),
+        },
+        undefined,
+        env,
+      );
+      if (found.hits.length === 0) return "no matches\n";
+      return found.hits.map((hit) => `${hit.createdAt}  ${hit.conversation}  ${hit.message}  ${hit.snippet}\n`).join("");
     }
     case "send": {
       const sent = await callMethod(
@@ -191,6 +219,31 @@ function parseRead(argv: readonly string[]): ConversationArgs {
     ...(before === undefined ? {} : { before }),
     ...(limit === undefined ? {} : { limit }),
   };
+}
+
+function parseSearch(argv: readonly string[]): ConversationArgs {
+  const words: string[] = [];
+  const found: { bot?: string; from?: string; to?: string; limit?: number } = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === undefined) break;
+    const name = (["--bot", "--from", "--to", "--limit"] as const).find(
+      (option) => token === option || token.startsWith(`${option}=`),
+    );
+    if (name === undefined) {
+      if (token.startsWith("-")) throw new UsageError(`unknown option ${token}`);
+      words.push(token);
+      continue;
+    }
+    const key = name.slice(2) as "bot" | "from" | "to" | "limit";
+    if (found[key] !== undefined) throw new UsageError(`${name} was given twice`);
+    const read = readValue(argv, index, name);
+    index = read.index;
+    if (key === "limit") found.limit = integerOf(read.value, "limit");
+    else found[key] = read.value;
+  }
+  if (words.length === 0) throw new UsageError("usage: maru conversation search <text>");
+  return { action: "search", query: words.join(" "), ...found };
 }
 
 function parseSend(argv: readonly string[]): ConversationArgs {
