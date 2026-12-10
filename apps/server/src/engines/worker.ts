@@ -124,7 +124,7 @@ export interface RunResult {
 
 export type Runner = (engine: EngineBinary, args: readonly string[]) => Promise<RunResult>;
 
-const VERSION_TIMEOUT_MS = 2_000;
+const VERSION_TIMEOUT_MS = 6_000;
 
 export function engineRunner(env: NodeJS.ProcessEnv): Runner {
   return async (engine, args) => {
@@ -206,11 +206,13 @@ export interface EngineDetection {
   readonly installed: boolean;
   readonly version: string | null;
   readonly checked?: readonly string[];
+  readonly unanswered?: true;
 }
 
 export async function detectEngine(engine: WorkerEngine, run: Runner = defaultRunner): Promise<EngineDetection> {
   const result = await run(engine, engine.versionArgs);
   if (result.checked !== undefined) return { installed: false, version: null, checked: result.checked };
+  if (result.code === null) return { installed: false, version: null, unanswered: true };
   if (result.code !== 0) return { installed: false, version: null };
   const version = parseVersion(result.stdout);
   if (version === null) return { installed: false, version: null };

@@ -20,9 +20,9 @@ export async function runAgent(args: AgentArgs, socketPath: string, env?: NodeJS
     return formatAgents(agents);
   }
   if (args.action === "report") {
-    const agents = await detectAgents(engineRunner(env ?? process.env));
-    await callMethod(socketPath, "agent.report", { agents }, DETECT_TIMEOUT_MS, env);
-    return formatReports(agents);
+    const { agents, unread } = await detectAgents(engineRunner(env ?? process.env));
+    await callMethod(socketPath, "agent.report", { agents, ...(unread.length === 0 ? {} : { unread }) }, DETECT_TIMEOUT_MS, env);
+    return formatReports(agents, unread);
   }
   if (args.action === "install") {
     const name = args.name as Params<"agent.install">["name"];
@@ -46,9 +46,10 @@ function formatAgent(agent: Agent): string {
   return `${agent.device}  ${agent.name}  ${agent.version}  ${signInOf(agent.signedIn)}  ${connectedOf(agent.connected)}\n`;
 }
 
-function formatReports(reports: readonly AgentReport[]): string {
-  if (reports.length === 0) return "no agents\n";
-  return reports.map((report) => `${report.name}  ${report.version}  ${signInOf(report.signedIn)}\n`).join("");
+function formatReports(reports: readonly AgentReport[], unread: readonly string[]): string {
+  if (reports.length === 0 && unread.length === 0) return "no agents\n";
+  const found = reports.map((report) => `${report.name}  ${report.version}  ${signInOf(report.signedIn)}\n`);
+  return [...found, ...unread.map((name) => `${name}  did not answer, kept as it was\n`)].join("");
 }
 
 function signInOf(signedIn: boolean | null): string {

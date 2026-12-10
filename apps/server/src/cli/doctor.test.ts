@@ -94,7 +94,7 @@ describe("engine checks in maru doctor", () => {
   it("reads the sign-in state only for an installed engine", async () => {
     const { run } = fakeRunner({ "codex --version": { code: 0, stdout: "codex-cli 9.9.9\n" } });
     expect(await readEngineFacts(ENGINES.codex, run)).toEqual({ installed: true, version: "codex-cli 9.9.9", signIn: "unknown" });
-    expect(await readEngineFacts(ENGINES.claude, run)).toEqual({ installed: false, version: null, signIn: "unknown" });
+    expect(await readEngineFacts(ENGINES.claude, run)).toEqual({ installed: false, version: null, unanswered: true, signIn: "unknown" });
   });
 
   it("joins several contract problems", () => {

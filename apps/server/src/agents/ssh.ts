@@ -90,10 +90,10 @@ function refreshOne(host: SshAgentsHost, id: string, alias: string, run: SshScri
   const running = current.get(id);
   if (running !== undefined) return running;
   const next = detectAgents(sshEngineRunner(alias, run))
-    .then((report) => {
+    .then(({ agents, unread }) => {
       const still = host.db.prepare("SELECT id FROM devices WHERE id = ? AND kind = 'ssh' AND revoked_at IS NULL").get(id);
       if (still === undefined) return;
-      applyAgentReport(host.db, id, report, host.now().toISOString());
+      applyAgentReport(host.db, id, agents, host.now().toISOString(), unread);
       host.hub.flush();
     })
     .catch(() => undefined)

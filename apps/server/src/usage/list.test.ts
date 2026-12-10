@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EventFrame, UsageLimit, UsageList, UsageReading } from "@chaeyn/maru-protocol";
-import { applyAgentReport, disconnectAgent, listAgents } from "../agents/agents.js";
+import { applyAgentReport, connectAgent, disconnectAgent, listAgents } from "../agents/agents.js";
 import type { SshScript } from "../agents/ssh.js";
 import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -593,7 +593,9 @@ function report(db: ReturnType<typeof openDatabase>, device: string, name: strin
     .filter((agent) => agent.name !== name)
     .map((agent) => ({ name: agent.name, version: agent.version, signedIn: agent.signedIn, ...(agent.identity === undefined ? {} : { identity: agent.identity }) }));
   const entry = { name, version: "1", signedIn, ...(identity === undefined ? {} : { identity }) };
-  applyAgentReport(db, device, [...before, entry], new Date(START).toISOString(), true);
+  const at = new Date(START).toISOString();
+  applyAgentReport(db, device, [...before, entry], at);
+  connectAgent(db, { device, name, key: `k-${device}-${name}` }, at);
 }
 
 function limit(usedPercent: number): UsageLimit {
