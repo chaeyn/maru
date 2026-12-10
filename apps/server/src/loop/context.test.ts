@@ -23,6 +23,7 @@ const COMMAND_FAMILIES = [
   "maru agent",
   "maru account",
   "maru model",
+  "maru connector call",
   "maru settings",
   "maru import",
   "maru backup",
