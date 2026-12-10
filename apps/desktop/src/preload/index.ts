@@ -129,6 +129,7 @@ import {
   type SetupApi,
   type SetupInstallInput,
 } from '../shared/setup'
+import { FIRST_RUN_CHANNELS, type FirstRunApi } from '../shared/first-run'
 import {
   SUBSCRIPTIONS_CHANNELS,
   type SubscriptionsApi,
@@ -429,6 +430,10 @@ const cleanup: CleanupApi = {
   saveSettings: (settings) => ipcRenderer.invoke(CLEANUP_CHANNEL.saveSettings, settings),
   scan: () => ipcRenderer.invoke(CLEANUP_CHANNEL.scan),
   apply: (confirmToken, ids) => ipcRenderer.invoke(CLEANUP_CHANNEL.apply, confirmToken, ids),
+}
+
+const firstRun: FirstRunApi = {
+  detect: () => ipcRenderer.invoke(FIRST_RUN_CHANNELS.detect),
 }
 
 const setup: SetupApi = {
@@ -757,6 +762,7 @@ const bridge: MaruBridge = {
   serverConnectors,
   cleanup,
   setup,
+  firstRun,
   workspaceLayout,
   paneWindows,
   browser,

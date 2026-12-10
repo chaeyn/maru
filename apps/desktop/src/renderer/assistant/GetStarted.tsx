@@ -30,6 +30,7 @@ type Props = {
   onOpenAccount(): void
   onNewBot(): void
   onSkip(): void
+  offers?: ReactNode
   namePrompt?: ReactNode
 }
 
@@ -171,6 +172,7 @@ export function GetStarted({
   onOpenAccount,
   onNewBot,
   onSkip,
+  offers,
   namePrompt,
 }: Props) {
   const t = useT()
@@ -236,6 +238,7 @@ export function GetStarted({
           </li>
         ))}
       </ol>
+      {offers}
       {namePrompt}
       <button type="button" className="link-button" onClick={onSkip}>
         {t('sidebar.getStarted.skip')}
