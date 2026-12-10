@@ -9,7 +9,7 @@ import { claudeLimitFromUsage, claudeUsageLeft } from "../providers/agent/usage.
 
 export type ClaudeAccount = Extract<Account, { kind: "subscription" }> & { readonly engine: "claude" };
 
-export const ACCOUNT_ON_PRIMARY = "A Worker with an account runs on the primary for now, where the account folders are.";
+export const ACCOUNT_ON_PRIMARY = "A Worker with an account runs on the main device for now, where the account folders are.";
 
 export function workerAccountEnv(worker: Pick<Worker, "account">): Readonly<Record<string, string>> {
   return worker.account === undefined ? {} : claudeAccountEnv(worker.account);

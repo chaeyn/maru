@@ -70,7 +70,7 @@ export const demoWorkers: readonly WorkerView[] = [
     serverTerminal: true,
     deviceId: 'home-primary',
     deviceName: 'Home server',
-    placement: 'the primary device',
+    placement: 'the main device',
     capabilities: ['steer', 'stop', 'rerun', 'takeControl', 'release'],
   },
   {
@@ -105,7 +105,7 @@ export const demoWorkers: readonly WorkerView[] = [
     engine: 'claude',
     deviceId: 'home-primary',
     deviceName: 'Home server',
-    placement: 'the primary device',
+    placement: 'the main device',
     seen: false,
     links: { prUrl: 'https://github.com/example/app/pull/128' },
     capabilities: ['rerun'],

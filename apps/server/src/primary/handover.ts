@@ -23,7 +23,7 @@ export async function handOver(
   move: Move,
 ): Promise<void> {
   const device = readPrimary(source.db);
-  if (device === null) throw new DaemonError("internal", "no primary device");
+  if (device === null) throw new DaemonError("internal", "no main device");
   const privateKey = createPrivateKey(
     await readFile(joinedKeyFile(source.dataDir), "utf8"),
   );

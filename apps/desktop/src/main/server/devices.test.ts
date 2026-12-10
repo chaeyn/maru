@@ -171,7 +171,7 @@ describe('server devices service', () => {
 
     expect(await client.devices.revoke('primary')).toEqual({
       ok: false,
-      error: 'the primary device cannot be revoked',
+      error: 'the main device cannot be revoked',
       problem: null,
     })
   })

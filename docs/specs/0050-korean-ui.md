@@ -57,6 +57,7 @@ Product terms are proper nouns and stay in English in every language. Ordinary w
 
 - Keep in English: Maru, Maru Server, Worker, Routine, Connector, Hook, Models, Task models, the task model tiers (Fast, Standard, Deep, Visual, Default), Send now, Bot computer, and approval card names that docs reference as fixed labels.
 - Translate: 봇, 팀, 메모리, 노트, 설정, 기기, 대화, 첨부, 사용량, 업데이트.
+- The machine that runs Maru Server is the 주 기기 (English: main device), never "메인 서버" or "주 서버" (spec [0038](0038-main-device.md#goal)).
 - Korean sentences use the English term as is, followed by a Korean particle chosen by how the term is read ("Worker를 시작했어요", "Routine이 실행됐어요"). Plural "s" follows the English UI in headings and buttons; sentences use the singular term.
 - `catalog.test.ts` fails when a Korean message contains a translated form of a term ("워커", "루틴", "커넥터", "후크", "훅").
 

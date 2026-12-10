@@ -123,7 +123,7 @@ function requirePrimaryDevice(services: SignInServices, id: string, engine: Work
   if (device === null) throw new MethodError("not_found", `no device ${id}`);
   throw new MethodError(
     "unavailable",
-    `${engine.label} signs in through Maru Server on the primary only; run ${loginCommandText(engine)} on ${device.name}`,
+    `${engine.label} signs in through Maru Server on the main device only; run ${loginCommandText(engine)} on ${device.name}`,
   );
 }
 

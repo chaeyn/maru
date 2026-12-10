@@ -176,7 +176,7 @@ describe("revoking a machine", () => {
     const db = open();
     add(db, "primary-1", "primary", "primary", { machine: MAC });
     add(db, "app-1", "Maru (desktop)", "client", { machine: MAC });
-    expect(() => revokeMachine(db, MAC, "person", NOW)).toThrow(/primary device cannot be revoked/);
+    expect(() => revokeMachine(db, MAC, "person", NOW)).toThrow(/main device cannot be revoked/);
     expect(revokedIds(db)).toEqual([]);
   });
 });
@@ -202,7 +202,7 @@ describe("stopping only the daemon", () => {
     const db = open();
     add(db, "primary-1", "primary", "primary", { machine: MAC });
     add(db, "ssh-1", "box", "ssh", { alias: "test-box" });
-    expect(() => stopMachineDaemon(db, MAC, "person", NOW)).toThrow(/primary/);
+    expect(() => stopMachineDaemon(db, MAC, "person", NOW)).toThrow(/main device/);
     expect(() => stopMachineDaemon(db, "ssh-1", "person", NOW)).toThrow(/ssh device has no daemon/);
   });
 });

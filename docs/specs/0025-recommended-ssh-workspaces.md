@@ -8,7 +8,7 @@
 
 ## Goal
 
-Terminals, Worker terminals, and file panes work across the machines a user already has: this computer, the primary device, and other devices paired with Maru Server. Maru suggests those machines as ssh locations instead of waiting for the user to find Settings → Workspaces and type the right host and runs folder.
+Terminals, Worker terminals, and file panes work across the machines a user already has: this computer, the main device, and other devices paired with Maru Server. Maru suggests those machines as ssh locations instead of waiting for the user to find Settings → Workspaces and type the right host and runs folder.
 
 ## Problem
 

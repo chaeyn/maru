@@ -362,7 +362,7 @@ function botForImport(db: DatabaseSync, source: AgentSource, botId: string | und
 function deviceForImport(db: DatabaseSync, requested: string | undefined): Exclude<ReturnType<typeof readDevice>, null> {
   const primary = readPrimary(db);
   const deviceId = requested ?? primary;
-  if (deviceId === null) throw new MethodError("invalid_params", "no primary device");
+  if (deviceId === null) throw new MethodError("invalid_params", "no main device");
   const device = readDevice(db, deviceId);
   if (device === null) throw new MethodError("invalid_params", `no device ${deviceId}`);
   if (device.revoked) throw new MethodError("invalid_params", `device ${deviceId} is revoked`);

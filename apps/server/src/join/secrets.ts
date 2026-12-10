@@ -1,7 +1,7 @@
 import { DaemonError } from "../daemon/errors.js";
 import type { SecretStore } from "../secrets/store.js";
 
-export const NO_SECRETS = "a joined device stores no secrets; run this on the primary";
+export const NO_SECRETS = "a joined device stores no secrets; run this on the main device";
 
 export function joinedSecretStore(filePath: string): SecretStore {
   const refuse = (): Promise<never> => Promise.reject(new DaemonError("forbidden", NO_SECRETS));

@@ -171,7 +171,7 @@ Removed from Desktop on 2026-11-23 (Workers cover it). The launch script describ
 
 #### State of this device
 
-- The This Mac card in Settings → Workspaces shows whether this computer is a device registered with the primary server (whether agents can act on this Mac). It reads the kind, online state, capacity, installed agent CLIs, and sign-in state from `device.list`. It is read-only and has a link to the add-a-device guide (spec 0027 §2.9).
+- The This Mac card in Settings → Workspaces shows whether this computer is a device registered with the main device (whether agents can act on this Mac). It reads the kind, online state, capacity, installed agent CLIs, and sign-in state from `device.list`. It is read-only and has a link to the add-a-device guide (spec 0027 §2.9).
 
 #### Audit
 

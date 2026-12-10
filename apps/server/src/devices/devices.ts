@@ -132,7 +132,7 @@ export function revokeDevice(db: DatabaseSync, id: string, actor: string, now: s
   withTransaction(db, () => {
     const row = db.prepare("SELECT kind, revoked_at FROM devices WHERE id = ?").get(id);
     if (row === undefined) throw new MethodError("not_found", `no device ${id}`);
-    if (text(row, "kind") === "primary") throw new MethodError("forbidden", "the primary device cannot be revoked");
+    if (text(row, "kind") === "primary") throw new MethodError("forbidden", "the main device cannot be revoked");
     if (textOrNull(row, "revoked_at") !== null) return;
     db.prepare("UPDATE devices SET revoked_at = ? WHERE id = ?").run(now, id);
     appendEvent(db, { type: "device", ref: id, createdAt: now });

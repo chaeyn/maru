@@ -102,7 +102,7 @@ export async function launchSdkWorker(host: WorkerHost, worker: Worker, place: W
     tmux: null,
     ...(place.reason === undefined ? {} : { placement: place.reason }),
   };
-  if (device.kind !== "primary") return fallbackToCli(host, worker, place, cliFallbackReason(device.name, "runs only on the primary for now"), launchCli);
+  if (device.kind !== "primary") return fallbackToCli(host, worker, place, cliFallbackReason(device.name, "runs only on the main device for now"), launchCli);
   const known = worker.account === undefined ? null : readAccount(host.db, worker.account);
   if (known === null || known.kind !== "api-key") return settleFailed(host, worker.id, base, "This Worker needs an Anthropic API key account.");
   let key: string;

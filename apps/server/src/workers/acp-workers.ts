@@ -56,7 +56,7 @@ export function isAcpWorker(worker: Pick<Worker, "engine">): boolean {
   return acpEngineEntry(worker.engine) !== null;
 }
 
-export const NO_MODEL_ON_JOINED = "A model can be chosen only for a Worker on the primary or an ssh device.";
+export const NO_MODEL_ON_JOINED = "A model can be chosen only for a Worker on the main device or an ssh device.";
 
 export function isAcpSession(tmux: string | null): boolean {
   return tmux !== null && tmux.startsWith("acp-");

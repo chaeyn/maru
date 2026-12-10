@@ -50,7 +50,7 @@ export function revokeMachine(db: DatabaseSync, key: string, actor: string, now:
   return withTransaction(db, () => {
     const members = membersOf(db, key);
     if (members.some((row) => text(row, "kind") === "primary")) {
-      throw new MethodError("forbidden", "the primary device cannot be revoked");
+      throw new MethodError("forbidden", "the main device cannot be revoked");
     }
     return revokeRows(db, members, actor, "machine.revoke", now);
   });
@@ -60,7 +60,7 @@ export function stopMachineDaemon(db: DatabaseSync, key: string, actor: string, 
   return withTransaction(db, () => {
     const members = membersOf(db, key);
     if (members.some((row) => text(row, "kind") === "primary")) {
-      throw new MethodError("forbidden", "the primary device cannot be stopped from here");
+      throw new MethodError("forbidden", "the main device cannot be stopped from here");
     }
     const daemons = members.filter((row) => text(row, "kind") === "joined");
     if (daemons.length === 0 && members.some((row) => text(row, "kind") === "ssh")) {

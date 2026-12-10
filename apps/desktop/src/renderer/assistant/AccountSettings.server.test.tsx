@@ -1418,7 +1418,7 @@ describe('Copilot, Kiro and Auggie accounts on Maru Server', () => {
     server.engineSignInErrors.set('copilot', {
       code: 'unavailable',
       message:
-        'GitHub Copilot signs in through Maru Server on the primary only; run copilot login on Home server',
+        'GitHub Copilot signs in through Maru Server on the main device only; run copilot login on Home server',
     })
     const { view } = await settings(server)
     const card = await cardOf(view, 'GitHub Copilot')
@@ -1429,7 +1429,7 @@ describe('Copilot, Kiro and Auggie accounts on Maru Server', () => {
 
     expect(
       await within(card).findByText(
-        /GitHub Copilot signs in through Maru Server on the primary only/,
+        /GitHub Copilot signs in through Maru Server on the main device only/,
       ),
     ).toBeTruthy()
     expect(within(card).getByText(/Sign in on that device/)).toBeTruthy()

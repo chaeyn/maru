@@ -45,7 +45,7 @@ export const system = defineMessages(
     'system.connection.connection': 'Connection',
     'system.connection.needsDesktop': 'Pairing a Maru Server needs the desktop app.',
     'system.connection.browserPreview': 'Browser preview',
-    'system.devices.kind.primary': 'Primary',
+    'system.devices.kind.primary': 'Main device',
     'system.devices.kind.joined': 'Joined',
     'system.devices.kind.client': 'App',
     'system.devices.kind.ssh': 'SSH',

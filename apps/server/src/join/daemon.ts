@@ -362,10 +362,10 @@ async function joinRecord(paths: DataPaths, options: JoinOptions): Promise<JoinR
     return existing;
   }
   if ((await fileExists(secretsFile(paths.root))) || (await fileExists(paths.databasePath))) {
-    throw new DaemonError("refused", "this data directory belongs to a primary; join from a new data directory");
+    throw new DaemonError("refused", "this data directory belongs to a main device; join from a new data directory");
   }
   if (options.code === undefined) {
-    throw new DaemonError("refused", "this data directory has not joined a primary; add --code <code> from maru device pair <name> --joined");
+    throw new DaemonError("refused", "this data directory has not joined a main device; add --code <code> from maru device pair <name> --joined");
   }
   await ensureLayout(paths);
   const paired = await pairJoined({ join: options.join, code: options.code, fetch: options.fetch ?? globalThis.fetch });

@@ -114,7 +114,7 @@ The protocol has no `routine.enable` and no separate `routine.patch` method. On/
 
 | Need | Maru Server feature |
 |---|---|
-| Scheduled briefings, checks | One routine row: bot, name, prompt, schedule, enabled. One timer on the primary server keeps the next run time (spec 0027 §2.5) |
+| Scheduled briefings, checks | One routine row: bot, name, prompt, schedule, enabled. One timer on the main device keeps the next run time (spec 0027 §2.5) |
 | Several time slots | One `weekly { days, times, tz }` holds several times. Separate routines that use the same prompt are also possible. |
 | One-time reminder | `once { at }` |
 | Alert on mail arrival | A 30-minute routine for now. Hooks exist (spec [0033](0033-bot-hooks.md)): a sender that can post a signed request to `/hooks/<id>` starts a run at once, but no mail provider is wired to one yet. |
