@@ -21,7 +21,12 @@ import { serverIndex } from '../server/roster'
 import { createServerUnread } from '../server/unread'
 import type { MaruServerService } from '../server/service'
 import { parseControlsTarget, parseSettingsPatch } from './controls'
-import { parseQueueAction, parseReactInput, parseSendInput } from './inputs'
+import {
+  parseMessageSearchInput,
+  parseQueueAction,
+  parseReactInput,
+  parseSendInput,
+} from './inputs'
 import type { ShownNotice } from './notices'
 import { createNoticeShower } from './osNotices'
 import { registerMemoryIpc } from './memoryIpc'
@@ -172,6 +177,10 @@ export function startAssistant(
   ipcMain.handle(ASSISTANT_CHANNELS.loadOlder, (_event, raw: unknown) => {
     const sessionKey = sessionKeyOf(raw)
     return sessionKey ? chat.loadOlder(sessionKey) : { messages: [], hasMore: false }
+  })
+  ipcMain.handle(ASSISTANT_CHANNELS.searchMessages, (_event, raw: unknown) => {
+    const input = parseMessageSearchInput(raw)
+    return input ? chat.searchMessages(input) : { ok: false, reason: 'unavailable' }
   })
   ipcMain.handle(ASSISTANT_CHANNELS.reading, (_event, raw: unknown, atBottom: unknown) => {
     const sessionKey = sessionKeyOf(raw)

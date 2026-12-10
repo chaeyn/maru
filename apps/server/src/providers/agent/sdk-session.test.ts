@@ -157,9 +157,9 @@ describe("one Claude Agent SDK session per conversation", () => {
 
   it.each([
     [
-      "fails",
+      "fails inside the engine",
       (query: FakeQuery) => {
-        query.push(apiError("API Error: 500 broken", 500));
+        query.push(executionError(["the session file is broken"]));
       },
     ],
     [
@@ -182,6 +182,36 @@ describe("one Claude Agent SDK session per conversation", () => {
     await turn(sdk, THIRD);
     expect(query(sdk, 2).options.resume).toBeUndefined();
     expect(query(sdk, 2).inputs[0]).toContain("second answer");
+  });
+
+  it("keeps the session after the model API fails, so the retry resumes and resends only the failed message", async () => {
+    const sdk = engine((query) => {
+      if (query.options.resume !== undefined && sdk.queries.length === 2) query.push(apiError("API Error: 529 overloaded", 529));
+      else query.push(success());
+    });
+    await turn(sdk, FIRST);
+    const first = query(sdk, 0).options.sessionId ?? "";
+    await expect(turn(sdk, SECOND)).rejects.toThrow(/overloaded/);
+    expect(existsSync(sessionFile(ACCOUNT, first))).toBe(true);
+
+    await turn(sdk, SECOND);
+    expect(query(sdk, 2).options.resume).toBe(first);
+    expect(query(sdk, 2).inputs).toEqual(["second question"]);
+    await turn(sdk, THIRD);
+    expect(query(sdk, 3).options.resume).toBe(first);
+    expect(query(sdk, 3).inputs).toEqual(["third question"]);
+  });
+
+  it("drops a first-turn session when the model API fails, since it holds nothing to resume", async () => {
+    const sdk = engine((query) => {
+      if (sdk.queries.length === 1) query.push(apiError("API Error: 529 overloaded", 529));
+      else query.push(success());
+    });
+    await expect(turn(sdk, FIRST)).rejects.toThrow(/overloaded/);
+    const first = query(sdk, 0).options.sessionId ?? "";
+    expect(existsSync(sessionFile(ACCOUNT, first))).toBe(false);
+    await turn(sdk, FIRST);
+    expect(query(sdk, 1).options.resume).toBeUndefined();
   });
 
   it("drops the session when a resumed turn is stopped", async () => {

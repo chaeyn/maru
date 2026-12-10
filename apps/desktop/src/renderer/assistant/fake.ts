@@ -2725,6 +2725,30 @@ export function createFakeAssistant(options: FakeAssistantOptions = {}): Assista
       pagedCut.delete(sessionKey)
       return { messages: (transcripts[sessionKey] ?? []).slice(0, cut), hasMore: false }
     },
+    async searchMessages({ query, agentId }) {
+      const words = query.toLowerCase().split(/\s+/u).filter(Boolean)
+      const hits = Object.entries(transcripts).flatMap(([sessionKey, rows]) => {
+        const agent = botList.find((candidate) => sessionKey.startsWith(`agent:${candidate.id}:`))
+        if (!agent || (agentId && agent.id !== agentId)) return []
+        return rows.flatMap((row, seq) =>
+          row.text && words.every((word) => row.text.toLowerCase().includes(word))
+            ? [
+                {
+                  id: row.id,
+                  sessionKey,
+                  agentId: agent.id,
+                  seq: seq + 1,
+                  timestamp: row.timestamp,
+                  snippet: row.text
+                    .slice(0, 120)
+                    .replace(new RegExp(`(${words[0] ?? ''})`, 'iu'), '«$1»'),
+                },
+              ]
+            : [],
+        )
+      })
+      return { ok: true as const, hits: hits.slice(0, 20) }
+    },
     async readSession(sessionKey) {
       return transcripts[sessionKey] ?? []
     },

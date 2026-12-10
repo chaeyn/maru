@@ -5479,6 +5479,12 @@ button.library-row:hover {
   font-size: var(--text-sm);
 }
 
+.palette-hit {
+  background: none;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
 .palette-row-hint {
   flex-shrink: 0;
   color: var(--text-quaternary);

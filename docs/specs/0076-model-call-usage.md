@@ -1,4 +1,4 @@
-# 0075. Usage of every model call
+# 0076. Usage of every model call
 
 - Status: accepted (with the implementation PR)
 - Date: 2026-12-11

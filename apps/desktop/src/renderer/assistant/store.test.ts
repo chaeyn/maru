@@ -349,6 +349,22 @@ describe('applyPush', () => {
     expect(counts(notes)).toMatchObject({ research: 7 })
   })
 
+  it('keeps one message to reveal until that message is shown', () => {
+    const key = 'agent:research:notes'
+    const revealing = applyPush(initialState, {
+      type: 'reveal-message',
+      sessionKey: key,
+      messageId: 'm-9',
+    })
+    expect(revealing.reveal).toEqual({ sessionKey: key, messageId: 'm-9' })
+    expect(applyPush(revealing, { type: 'reveal-done', sessionKey: key, messageId: 'other' })).toBe(
+      revealing,
+    )
+    expect(
+      applyPush(revealing, { type: 'reveal-done', sessionKey: key, messageId: 'm-9' }).reveal,
+    ).toBeNull()
+  })
+
   it('counts unread sessions per agent, routines included, ignoring the open session', () => {
     const counts = (state: AssistantState) =>
       Object.fromEntries(selectAgents(state).map((a) => [a.id, a.unread]))

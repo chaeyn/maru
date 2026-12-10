@@ -522,6 +522,10 @@ async function prompt(params: unknown): Promise<unknown> {
       rateLimit: rejected,
     });
   }
+  if (said.includes("MARU_FAKE_OVERLOADED_ONCE") && fakeDir !== undefined && !existsSync(join(fakeDir, "overloaded"))) {
+    record("overloaded", "once\n");
+    throw new RpcError(-32603, "Internal error: Overloaded");
+  }
   if (said.includes("MARU_FAKE_PLAN_OUT")) {
     record("limit-prompts", "limit\n");
     throw new RpcError(-32603, "You've hit your limit · resets 3pm", { errorKind: "rate_limit" });

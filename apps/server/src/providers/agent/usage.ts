@@ -18,6 +18,7 @@ const LIMIT_PREFIXES = [
   "Claude AI usage limit reached",
 ];
 
+const RPC_INTERNAL_ERROR = /^Internal error:\s*/;
 const OVERAGE = new Set(["allowed", "allowed_warning"]);
 const FIVE_HOURS = 300;
 const WEEK = 10_080;
@@ -123,7 +124,7 @@ export function claudeLimitFromUsage(usage: AccountUsage | null, now: Date): Cla
 }
 
 export function isClaudeLimitText(message: string): boolean {
-  const trimmed = message.trim();
+  const trimmed = message.trim().replace(RPC_INTERNAL_ERROR, "");
   return LIMIT_PREFIXES.some((prefix) => trimmed.startsWith(prefix));
 }
 

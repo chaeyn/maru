@@ -35,6 +35,7 @@ import type { InterruptReason, TurnTrigger } from "../db/schema.js";
 import { botFolder } from "../permissions/paths.js";
 import { MethodError } from "../protocol/errors.js";
 import type { Hub } from "../protocol/hub.js";
+import { agentLog } from "../providers/agent/pool.js";
 import { runAgentTool, type ToolBudget } from "../providers/agent/turn.js";
 import {
   BotEndedTurn,
@@ -1048,6 +1049,8 @@ async function collect(
   };
   let iterator: AsyncIterator<ModelEvent> | undefined;
   let finished = false;
+  const asked = performance.now();
+  let answered = false;
   try {
     const agent = account.wire === "agent" && host.dataDir !== undefined ? agentCall(host, active, attempt.signal) : undefined;
     iterator = provider.stream(request, account, {
@@ -1069,6 +1072,10 @@ async function collect(
         return { kind: "ok", collected };
       }
       const event = next.value;
+      if (!answered && (event.type === "text" || event.type === "tool_call")) {
+        answered = true;
+        agentLog("info", "first token", { conversation: active.conversationId, account: account.id, engine: engineOf(account), ms: Math.round(performance.now() - asked) });
+      }
       if (event.type === "text") {
         const piece = appendText(host, active, collected, event.text);
         if (piece === null) continue;
@@ -1117,6 +1124,11 @@ async function collect(
       }
     }
   }
+}
+
+function engineOf(account: ProviderAccount): string {
+  if (account.wire !== "agent") return `${account.provider} ${account.wire}`;
+  return account.sdk === undefined ? account.provider : `${account.provider} sdk`;
 }
 
 function agentCall(

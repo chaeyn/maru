@@ -727,6 +727,8 @@ export function Thread({
   onLoadOlder,
   visible = true,
   header = null,
+  reveal = null,
+  onRevealed,
 }: {
   items: ThreadItem[]
   pinLatestReplyActions?: boolean
@@ -742,6 +744,8 @@ export function Thread({
   onLoadOlder?(): void
   visible?: boolean
   header?: ReactNode
+  reveal?: string | null
+  onRevealed?(id: string): void
 }) {
   useT()
   const items = useStable(latestItems, reuseItems)
@@ -985,6 +989,12 @@ export function Thread({
     mountAll,
     applyStick,
   ])
+
+  useEffect(() => {
+    if (!reveal || !ids.includes(reveal)) return
+    services.jumpTo(reveal)
+    onRevealed?.(reveal)
+  }, [reveal, ids, services, onRevealed])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement

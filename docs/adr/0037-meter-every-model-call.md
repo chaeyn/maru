@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-11
 - Issue: #1658
-- Related: spec [0075](../specs/0075-model-call-usage.md), spec [0064](../specs/0064-prompt-cache-hit.md), [ADR 0030](0030-claude-agent-sdk-for-api-key-accounts.md)
+- Related: spec [0076](../specs/0076-model-call-usage.md), spec [0064](../specs/0064-prompt-cache-hit.md), [ADR 0030](0030-claude-agent-sdk-for-api-key-accounts.md)
 
 ## Context
 

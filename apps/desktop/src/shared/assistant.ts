@@ -419,6 +419,25 @@ export type ReactResult = { ok: true; reactions: ReactionSummary[] } | { ok: fal
 export type SendResult =
   { ok: true; runId: string } | { ok: false; error: string; unconfirmed?: true }
 
+export type MessageSearchInput = {
+  query: string
+  agentId?: string
+  from?: number
+  to?: number
+}
+
+export type MessageSearchHit = {
+  id: string
+  sessionKey: string
+  agentId: string
+  seq: number
+  timestamp: number
+  snippet: string
+}
+
+export type MessageSearchResult =
+  { ok: true; hits: MessageSearchHit[] } | { ok: false; reason: 'unsupported' | 'unavailable' }
+
 export type SessionHistory = {
   messages: Message[]
   hasMore: boolean
@@ -477,6 +496,7 @@ export interface AssistantApi extends Partial<MediaUploadApi> {
   openSession(sessionKey: string | null): Promise<Message[] | SessionHistory>
   readSession(sessionKey: string): Promise<Message[] | SessionHistory>
   loadOlder?(sessionKey: string): Promise<SessionHistory>
+  searchMessages?(input: MessageSearchInput): Promise<MessageSearchResult>
   reading?(sessionKey: string, atBottom: boolean): Promise<void>
   send(input: SendInput): Promise<SendResult>
   abort(sessionKey: string): Promise<void>
@@ -510,6 +530,7 @@ export const ASSISTANT_CHANNELS = {
   openSession: 'assistant:open-session',
   readSession: 'assistant:read-session',
   loadOlder: 'assistant:load-older',
+  searchMessages: 'assistant:search-messages',
   reading: 'assistant:reading',
   send: 'assistant:send',
   abort: 'assistant:abort',

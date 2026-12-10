@@ -1,3 +1,4 @@
+import { searchMessages } from "../conversations/search.js";
 import type { DatabaseSync } from "node:sqlite";
 import { EVENT_NAMES, MIN_DESKTOP_VERSION, type MethodName, type Params, type RequestFrame, type ResponseFrame, type Result } from "@chaeyn/maru-protocol";
 import { resumeQueuedUpdate, updateJoinedDevices } from "../devices/update.js";
@@ -663,6 +664,10 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   },
   "import.run": (services, caller, params) => runImportMethod(services, actorOf(caller), params),
   "import.exportSkill": () => ({ text: grokBotExportSkillText() }),
+  "message.search": ({ db }, caller, params) => {
+    if (caller.kind === "bot") throw new MethodError("forbidden", "only the person searches past conversations");
+    return searchMessages(db, params);
+  },
   "document.list": ({ db, now, hub }) => documentStore(db, now, hub).list(),
   "document.create": ({ db, now, hub }, caller, params) => documentStore(db, now, hub).create(params, caller),
   "document.sync": ({ db, now, hub }, _caller, params) => documentStore(db, now, hub).sync(params),

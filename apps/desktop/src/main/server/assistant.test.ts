@@ -149,6 +149,43 @@ describe('Maru Server chat: draft cards', () => {
   })
 })
 
+describe('Maru Server chat: search', () => {
+  it('finds an old message and names its chat, bot, and place', async () => {
+    const h = await setup()
+    userRows(h.server, 120)
+    h.server.addRow({
+      kind: 'user',
+      id: 'needle',
+      conversation: CONVERSATION,
+      turn: null,
+      text: 'the quarterly zebra budget',
+      attachments: [],
+    })
+
+    const answer = await h.chat.searchMessages({ query: 'zebra' })
+    expect(answer.ok).toBe(true)
+    if (!answer.ok) return
+    expect(answer.hits).toHaveLength(1)
+    expect(answer.hits[0]).toMatchObject({ id: 'needle', sessionKey: KEY, agentId: 'scout' })
+    expect(answer.hits[0]?.timestamp).toBeGreaterThan(0)
+    expect(h.server.requests.some((request) => request.method === 'message.search')).toBe(true)
+  })
+
+  it('sends the bot and the day range to the server and drops a blank query', async () => {
+    const h = await setup()
+    expect(await h.chat.searchMessages({ query: '   ' })).toEqual({ ok: true, hits: [] })
+    await h.chat.searchMessages({ query: 'zebra', agentId: 'scout', from: 0, to: 86_400_000 })
+    const sent = h.server.requests.findLast((request) => request.method === 'message.search')
+    expect(sent?.params).toEqual({
+      query: 'zebra',
+      limit: 20,
+      bot: 'scout',
+      from: '1970-01-01T00:00:00.000Z',
+      to: '1970-01-02T00:00:00.000Z',
+    })
+  })
+})
+
 describe('Maru Server chat: history', () => {
   it('opens on the newest page and reads older pages with before', async () => {
     const h = await setup()

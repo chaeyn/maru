@@ -1,5 +1,5 @@
 import { attachment, parse, type Attachment } from '@chaeyn/maru-protocol'
-import type { QueueAction, ReactInput, SendInput } from '../../shared/assistant'
+import type { MessageSearchInput, QueueAction, ReactInput, SendInput } from '../../shared/assistant'
 
 type Raw = Record<string, unknown>
 
@@ -35,6 +35,31 @@ export function parseSendInput(raw: unknown): SendInput | null {
     ...(replyToId ? { replyToId } : {}),
     ...(replaceId ? { replaceId } : {}),
     ...(clientKey ? { clientKey } : {}),
+  }
+}
+
+const MAX_SEARCH_QUERY = 1000
+
+function time(value: unknown): number | null {
+  return typeof value === 'number' &&
+    Number.isFinite(value) &&
+    !Number.isNaN(new Date(value).getTime())
+    ? value
+    : null
+}
+
+export function parseMessageSearchInput(raw: unknown): MessageSearchInput | null {
+  if (!isRecord(raw) || typeof raw.query !== 'string') return null
+  const query = raw.query.trim().slice(0, MAX_SEARCH_QUERY)
+  if (query === '') return null
+  const agentId = str(raw.agentId)
+  const from = time(raw.from)
+  const to = time(raw.to)
+  return {
+    query,
+    ...(agentId ? { agentId } : {}),
+    ...(from === null ? {} : { from }),
+    ...(to === null ? {} : { to }),
   }
 }
 
