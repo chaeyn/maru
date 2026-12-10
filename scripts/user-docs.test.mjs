@@ -57,3 +57,13 @@ test('the landing page usage sections link to user docs, not specs or pull reque
     assert.ok(!/\/pull\/\d+/.test(part), `${name} links to a pull request`)
   }
 })
+
+test('README.ko.md keeps the section headings of README.md and links both ways', () => {
+  const headings = (text) => [...text.replace(/```[\s\S]*?```/g, '').matchAll(/^## (.+)$/gm)].map((m) => m[1])
+  const en = read('README.md')
+  const ko = read('README.ko.md')
+  assert.deepEqual(headings(ko), headings(en))
+  assert.ok(en.includes('(README.ko.md)'))
+  assert.ok(ko.includes('(README.md)'))
+  assert.equal((en.match(/```mermaid/g) ?? []).length, (ko.match(/```mermaid/g) ?? []).length)
+})

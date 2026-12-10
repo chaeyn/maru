@@ -1,5 +1,7 @@
 # Maru
 
+[한국어](README.ko.md)
+
 > 마루 — the central floor of a hanok that every room opens onto.
 
 **Your own AI bots, on your machines.**
@@ -8,6 +10,10 @@ Chat, terminals, files, and notes, with the subscriptions you already have.
 Maru is an open-source (Apache-2.0) AI workspace with its own server, **Maru Server**, that runs on a computer you own. The desktop app talks to your server; your bots, memory, and keys stay there.
 
 Website: [maru.chaeyn.com](https://maru.chaeyn.com)
+
+## Demo
+
+> **Demo GIF: not recorded yet.** It needs a screen recording of the desktop app running on the fake demo dataset, and the host that prepared this page had no Mac screen. The GIF will show the live work view (Working-for trace, subagents, live terminal) as [docs/PRODUCT.md](docs/PRODUCT.md) requires. Tracked in [#1676](https://github.com/chaeyn/maru/issues/1676).
 
 ## Screenshots
 
@@ -85,6 +91,24 @@ The app updates itself. If it cannot connect, **Settings → Connection → Diag
 - Korean: [Maru는 이렇게 동작해요](docs/ko/how-maru-works.md) and [가이드](docs/ko/guide/README.md).
 
 ## How it's built
+
+```mermaid
+flowchart LR
+  App["Desktop app<br/>Electron, React"]
+  subgraph Host["Computer you own"]
+    Server["Maru Server<br/>Node, SQLite, 127.0.0.1:8787"]
+    Agents["Agent CLIs<br/>over ACP"]
+  end
+  Other["Other devices<br/>Workers, terminals"]
+  Models["Model accounts<br/>subscription or API key"]
+  Apps["Connected apps<br/>Gmail, Slack, and more"]
+
+  App <-->|"WebSocket, after pairing"| Server
+  Server -->|"Maru tools as an MCP server"| Agents
+  Server --> Other
+  Server --> Models
+  Server --> Apps
+```
 
 | Part                                           | Where                                      |
 | ---------------------------------------------- | ------------------------------------------ |
