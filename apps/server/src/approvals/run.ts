@@ -20,7 +20,8 @@ import { requireExecDevice } from "../exec/device-exec.js";
 import { runCardOnDevice, settleRunCard } from "../exec/run-card.js";
 import type { Caller } from "../protocol/dispatch.js";
 import { writeAudit } from "./audit.js";
-import { APPROVAL_TTL_MS, TURN_TOKEN_ENV } from "./constants.js";
+import { TURN_TOKEN_ENV } from "./constants.js";
+import { approvalExpiry } from "./store.js";
 
 type RunApproval = Extract<Approval, { kind: "run" }>;
 
@@ -48,7 +49,7 @@ export function postRun(
       return;
     }
     const now = host.now().toISOString();
-    const expiresAt = new Date(Date.parse(now) + APPROVAL_TTL_MS).toISOString();
+    const expiresAt = approvalExpiry(host.db, caller.botId, now);
     host.db
       .prepare(
         `INSERT INTO approvals (

@@ -6,6 +6,7 @@ import { claudeAdapterCommand, claudeAdapterDir } from "../providers/agent/adapt
 import type { AcpTurn, AcpWorker } from "./acp.js";
 import type { AcpEndSignal } from "./acp-end.js";
 import { modelOf, outcomeOf, scrubSecrets, sessionOf, SdkRows, toolSummary, type SdkMessage, type SdkUsage } from "./claude-sdk-events.js";
+import { APPROVAL_EXPIRED } from "../approvals/constants.js";
 import { CLAUDE_ADAPTER_VERSION } from "./claude.js";
 import { engineGuardActive } from "./resolve.js";
 import type { TranscriptRow } from "./transcript.js";
@@ -161,7 +162,7 @@ export function approvalGate(ask: AskTool | undefined, secrets: readonly string[
     const detail = scrubSecrets(JSON.stringify(input), secrets).slice(0, DETAIL_MAX);
     const answer = await ask({ tool, summary: toolSummary(tool, input, secrets), detail, signal: options.signal });
     if (answer === "allow") return { behavior: "allow", updatedInput: input };
-    return { behavior: "deny", message: answer === "expire" ? "The approval expired." : "This call is not allowed." };
+    return { behavior: "deny", message: answer === "expire" ? APPROVAL_EXPIRED : "This call is not allowed." };
   };
 }
 

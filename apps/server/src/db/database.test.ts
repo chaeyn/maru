@@ -15,8 +15,6 @@ import {
   type Migration,
 } from "../index.js";
 import { USAGE_KINDS } from "@chaeyn/maru-protocol";
-import { createBot } from "../bots/bots.js";
-import { text } from "./rows.js";
 import { MODEL_USAGE_KINDS } from "./schema.js";
 import { removeTempDirs, tempDatabaseFile } from "./temp-database.test-util.js";
 
@@ -186,8 +184,9 @@ describe("migrate from an empty file", () => {
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
         { version: 69, name: "model_usage" },
         { version: 70, name: "routine_precheck_and_skipped_calls" },
+        { version: 71, name: "bot_approval_minutes" },
       ]);
-      expect(SCHEMA_VERSION).toBe(70);
+      expect(SCHEMA_VERSION).toBe(71);
       expect(tableNames(db).has("agent_disconnects")).toBe(true);
       expect(tableNames(db).has("catch_ups")).toBe(true);
       expect(tableNames(db).has("skipped_calls")).toBe(true);
@@ -438,6 +437,7 @@ describe("migrate from an empty file", () => {
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
         { version: 69, name: "model_usage" },
         { version: 70, name: "routine_precheck_and_skipped_calls" },
+        { version: 71, name: "bot_approval_minutes" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -473,8 +473,12 @@ describe("migrate from an empty file", () => {
         db,
         MIGRATIONS.filter((migration) => migration.version <= 68),
       );
-      createBot(db, { id: "bot-1", name: "Test Bot" }, "2026-03-01T00:00:00.000Z");
-      const conversation = text(db.prepare("SELECT id FROM conversations WHERE bot_id = 'bot-1'").get() ?? {}, "id");
+      db.prepare(
+        `INSERT INTO bots (id, name, appearance, fallback_chain, allowlist, created_at)
+         VALUES ('bot-1', 'Test Bot', '{}', '[]', '[]', '2026-03-01T00:00:00.000Z')`,
+      ).run();
+      db.prepare("INSERT INTO conversations (id, bot_id, kind, created_at) VALUES ('conv-1', 'bot-1', 'main', '2026-03-01T00:00:00.000Z')").run();
+      const conversation = "conv-1";
       const turn = db.prepare("INSERT INTO turns (id, conversation_id, trigger, status, started_at) VALUES (?, ?, ?, 'done', '2026-03-01T00:00:00.000Z')");
       turn.run("turn-chat", conversation, "user");
       turn.run("turn-routine", conversation, "routine");
@@ -703,6 +707,7 @@ describe("migrate from an empty file", () => {
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
         { version: 69, name: "model_usage" },
         { version: 70, name: "routine_precheck_and_skipped_calls" },
+        { version: 71, name: "bot_approval_minutes" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

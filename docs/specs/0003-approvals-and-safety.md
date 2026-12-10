@@ -57,10 +57,12 @@ Secrets are kept out of the model's view.
 
 | Situation | Expiry (`timeoutMs`) | On expiry |
 |---|---|---|
-| Request made while the user is in the conversation | 10 minutes | Denied as `expired`, and one line is left in the conversation. |
-| Request from an unattended routine or background run | 10 minutes | Denied as `expired`. A routine does not wait forever (spec 0027 §2.6). |
+| Request made while the user is in the conversation | The bot's window, 10 minutes unless set | Denied as `expired`, and one line is left in the conversation. |
+| Request from an unattended routine or background run | The bot's window, 10 minutes unless set | Denied as `expired`, with the same line. A routine does not wait forever (spec 0027 §2.6). |
 
-- An expired request cannot be reopened. If needed, the agent creates a new request.
+- Each bot's window is 1 to 60 minutes (`maru bot set <id> --approval-minutes`), spec [0079](0079-approvals-away.md).
+- An expired request cannot be reopened. The bot is told nothing ran and asks again once the person replies.
+- Only the person answers: the local CLI or a paired `client` device. A bot and a joined computer are refused (spec 0079).
 
 ### Sending only the approved mail draft (#157)
 

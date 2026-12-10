@@ -744,8 +744,10 @@ export const METHOD_SAMPLES: MethodSamples = {
       { id: "bot-test", key: "k-1c", checkIn: null },
       { id: "bot-test", key: "k-1d", handoff: "auto" },
       { id: "bot-test", key: "k-1e", handoff: null },
+      { id: "bot-test", key: "k-1f", approvalMinutes: 60 },
+      { id: "bot-test", key: "k-1g", approvalMinutes: null },
     ],
-    result: [sampleBot, sampleBotWithCheckIn, { ...sampleBot, checkIn: null }],
+    result: [sampleBot, sampleBotWithCheckIn, { ...sampleBot, checkIn: null }, { ...sampleBot, approvalMinutes: 60 }],
   },
   "bot.delete": { params: [{ id: "bot-test", key: "k-2" }], result: [{}] },
   "bot.message": {
