@@ -1426,6 +1426,7 @@ export function createServerAccountsService(
         })
         state.accounts.set(added.id, added)
         emit()
+        void testWithin(state, added.id).catch(() => undefined)
         return { ok: true, message: 'Saved API key.' }
       } catch (error) {
         return { ok: false, error: errorText(error) }

@@ -182,9 +182,53 @@ function toolFrames(name, input) {
   ];
 }
 
+function chatFrames(reply) {
+  const chunk = (delta, finish) => [
+    "message",
+    {
+      id: "chatcmpl_e2e_0001",
+      object: "chat.completion.chunk",
+      model: "test-model",
+      choices: [{ index: 0, delta, finish_reason: finish }],
+    },
+  ];
+  if (reply.tool) {
+    return [
+      chunk(
+        {
+          role: "assistant",
+          tool_calls: [
+            {
+              index: 0,
+              id: "call_e2e_0001",
+              type: "function",
+              function: { name: reply.tool.name, arguments: JSON.stringify(reply.tool.input) },
+            },
+          ],
+        },
+        null,
+      ),
+      chunk({}, "tool_calls"),
+    ];
+  }
+  return [chunk({ role: "assistant", content: reply.text }, null), chunk({}, "stop")];
+}
+
+function chatSse(reply) {
+  return `${chatFrames(reply)
+    .map(([, data]) => `data: ${JSON.stringify(data)}\n\n`)
+    .join("")}data: [DONE]\n\n`;
+}
+
+function messagesSse(reply) {
+  return sse(reply.tool ? toolFrames(reply.tool.name, reply.tool.input) : replyFrames(reply.text));
+}
+
 function isTitleRequest(body) {
-  const format = JSON.parse(body).output_config?.format;
-  return format?.type === "json_schema" && "title" in (format.schema?.properties ?? {});
+  const request = JSON.parse(body);
+  const format = request.output_config?.format ?? request.response_format?.json_schema;
+  const schema = format?.schema ?? format;
+  return "title" in (schema?.properties ?? {});
 }
 
 export async function startModel() {
@@ -202,7 +246,12 @@ export async function startModel() {
       );
       return;
     }
-    if (req.method === "POST" && url.startsWith("/v1/messages")) {
+    const wire = url.startsWith("/v1/chat/completions")
+      ? chatSse
+      : url.startsWith("/v1/messages")
+        ? messagesSse
+        : null;
+    if (req.method === "POST" && wire) {
       const chunks = [];
       req.on("data", (chunk) => chunks.push(chunk));
       req.on("end", () => {
@@ -212,11 +261,11 @@ export async function startModel() {
           "cache-control": "no-cache",
         });
         if (isTitleRequest(body)) {
-          res.end(sse(replyFrames(JSON.stringify({ title: "Test chat" }))));
+          res.end(wire({ text: JSON.stringify({ title: "Test chat" }) }));
           return;
         }
         requests.push(body);
-        res.end(sse(queued.shift() ?? replyFrames(REPLY)));
+        res.end(wire(queued.shift() ?? { text: REPLY }));
       });
       return;
     }
@@ -235,8 +284,8 @@ export async function startModel() {
   return {
     baseUrl: `http://127.0.0.1:${String(port)}/v1`,
     requests,
-    useTool: (name, input) => queued.push(toolFrames(name, input)),
-    say: (text) => queued.push(replyFrames(text)),
+    useTool: (name, input) => queued.push({ tool: { name, input } }),
+    say: (text) => queued.push({ text }),
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }
@@ -407,6 +456,21 @@ function typeInto(label, value) {
       : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value").set.call(field, value);
   field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+
+function typeIntoPlaceholder(fields) {
+  const inputs = fields.map(([placeholder]) =>
+    document.querySelector(`.models-key-form input[placeholder="${placeholder}"]`),
+  );
+  if (inputs.some((input) => input === null)) return false;
+  fields.forEach(([, value], at) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(
+      inputs[at],
+      value,
+    );
+    inputs[at].dispatchEvent(new Event("input", { bubbles: true }));
+  });
   return true;
 }
 
@@ -592,30 +656,49 @@ async function firstRun(world, options, log, model, daemon) {
     );
     await shot(cdp, options, "3-account-step");
 
-    await maru(
-      world,
-      [
-        "account",
-        "add",
-        "acct-test",
-        "--provider",
-        "anthropic",
-        "--label",
-        "Test model",
-        "--base-url",
-        model.baseUrl,
-      ],
-      "sk-test-0000000000000000\n",
+    await cdp.evaluate(clickButton, "Connect an account");
+    await until(
+      "Settings opens on the model accounts",
+      () => cdp.evaluate(clickButton, "+ Connect"),
+      Boolean,
     );
-    await maru(world, ["account", "test", "acct-test"]);
+    await until(
+      "the provider list opens",
+      () => cdp.evaluate(clickButton, "Add custom provider"),
+      Boolean,
+    );
+    await shot(cdp, options, "3b-connect-provider");
+    await until(
+      "the custom provider form is filled",
+      () =>
+        cdp.evaluate(typeIntoPlaceholder, [
+          ["My provider", "Test model"],
+          ["https://api.example.com/v1", model.baseUrl],
+          ["Paste your API key", "sk-test-0000000000000000"],
+        ]),
+      Boolean,
+    );
+    await cdp.evaluate(clickSelector, ".models-key-form button[type=submit]");
+    await until(
+      "the account is saved in the app",
+      () => cdp.evaluate(pageText),
+      (text) => text.includes("Test model"),
+    );
+    await shot(cdp, options, "3c-account-saved");
+    await cdp.evaluate(clickSelector, ".modal-close");
+    await until(
+      "Settings closes",
+      () => cdp.evaluate(dialogOpen),
+      (open) => !open,
+    );
     const withAccount = await until(
-      "the account step ticks off with no click in the app",
+      "the account step ticks off after signing in through the app",
       () => cdp.evaluate(steps),
       (list) => list[1]?.state === "done",
     );
     check(
       log,
-      "an account added with maru ticks the account step by itself",
+      "an account added in the app ticks the account step",
       states(withAccount).join() === "done,done,current",
       states(withAccount).join(),
     );
