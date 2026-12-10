@@ -185,7 +185,7 @@ type ServerSignIn = {
 }
 
 const ON_DEVICE_ERROR =
-  /has no sign-in that Maru Server can run|signs in through Maru Server on the primary only/i
+  /has no sign-in that Maru Server can run|signs in through Maru Server on the (?:primary|main device) only/i
 
 function isOnDeviceSignInError(error: unknown, spec: SubscriptionEngineSpec): boolean {
   if (codeOf(error) !== 'unavailable') return false
@@ -1021,7 +1021,7 @@ export function createServerAccountsService(
       if (setNotice(input, null)) emit()
       if (isAgentStorageEngine(input.engine)) {
         if (state.primaryId === null) {
-          return { ok: false, error: 'Primary device not found on that server.' }
+          return { ok: false, error: 'Main device not found on that server.' }
         }
         const params = engineSignOutParams(input.engine, state.primaryId, state.agents, newId)
         for (const disconnect of params.disconnects) {
@@ -1092,7 +1092,7 @@ export function createServerAccountsService(
           return { ok: false, error: `${spec.label} signs in with an API key.` }
         }
         if (state.primaryId === null) {
-          return { ok: false, error: 'Primary device not found on that server.' }
+          return { ok: false, error: 'Main device not found on that server.' }
         }
         const noticeInput: SubscriptionActionInput = {
           serverId: input.serverId,
@@ -1219,7 +1219,7 @@ export function createServerAccountsService(
       }
       const deviceId = state.primaryId
       if (deviceId === null) {
-        return { ok: false, error: 'Primary device not found on that server.' }
+        return { ok: false, error: 'Main device not found on that server.' }
       }
       const apiKey = input.apiKey.trim()
       if (apiKey.length === 0) return { ok: false, error: 'Enter an API key.' }
@@ -1267,7 +1267,7 @@ export function createServerAccountsService(
         }
         const deviceId = state.primaryId
         if (deviceId === null) {
-          return { ok: false, error: 'Primary device not found on that server.' }
+          return { ok: false, error: 'Main device not found on that server.' }
         }
         try {
           const result = await withinTimeout(
@@ -1368,7 +1368,7 @@ export function createServerAccountsService(
               }
             }
             if (state.primaryId === null) {
-              return { ok: false, error: 'Primary device not found on that server.' }
+              return { ok: false, error: 'Main device not found on that server.' }
             }
             const deviceId = state.primaryId
             const agentVersion = state.agentVersion

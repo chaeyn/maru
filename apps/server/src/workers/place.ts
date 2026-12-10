@@ -40,7 +40,7 @@ export const PLACEMENT_REASONS = {
   workspaceHere: "the workspace is already there",
   memory: "most free memory",
   default: "the default device",
-  primary: "the primary device",
+  primary: "the main device",
 } as const;
 
 export function placeWorker(input: PlaceInput): Placement {

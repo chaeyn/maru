@@ -57,7 +57,7 @@ Define the procedure for privately importing the memory, user facts, and skills 
 - Reads use `bot.files.list` + `bot.files.read`, writes use `bot.files.write`, and deletes use `bot.files.delete`. They work inside the bot folder only (spec 0027 §2.4, §3.1).
 - `profile.md` and `memory/facts.md` open in a Markdown editor-lite. Edit is a mono textarea, and Preview is the existing Markdown renderer. A confirmation dialog appears before saving.
 - Conflict detection: the `hash` received on load (or `expectedMissing` when there is none) is sent with `bot.files.write`. If the file changed on the server, Maru does not overwrite it; it reads the file again and shows it.
-- When the device cannot reach the primary server, the tab is read-only and shows why saving is not possible ("primary unreachable"). There are no scopes (spec 0027 §1 item 4, §2.9).
+- When the device cannot reach the main device, the tab is read-only and shows why saving is not possible ("primary unreachable"). There are no scopes (spec 0027 §1 item 4, §2.9).
 - Journal date files are read-only in the panel. Deletion goes through the same `bot.files.delete` path and is written to the audit log. (spec 0003; the delete UI is follow-up work)
 - **M2:** Settings → Memory becomes the full control screen, by type. The rail tab stays as a quick editor. The folder map, retention, background cleanup, and speaks-up are spec [0020](0020-memory-and-artifacts.md). Files use the names of spec 0027 §3.1 (`profile.md`, `memory/facts.md`, `memory/episodic/`) and are shown as Maru types (Profile / Facts / Episodic).
 
@@ -89,7 +89,7 @@ Run this procedure privately on the machine that hosts Maru Server. The export f
 
 ## Security and approvals
 
-- Memory files exist only in the primary server's data folder. A client reads them only to show them on screen (spec 0027 §2.9).
+- Memory files exist only in the main device's data folder. A client reads them only to show them on screen (spec 0027 §2.9).
 - Before an import result is applied, grep it for secrets that may have been mixed in.
 
 ## Test plan

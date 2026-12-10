@@ -19,7 +19,7 @@ export const IDLE_MS = 60_000;
 const CLOSE_GOING_AWAY = 1001;
 const CLOSE_UNSUPPORTED = 1003;
 const CLOSE_ABNORMAL = 1006;
-export const UNREADABLE_REASON = "this joined build cannot read the primary; update Maru Server on this device";
+export const UNREADABLE_REASON = "this joined build cannot read the main device; update Maru Server on this device";
 const CLOSE_REFUSED = 4401;
 const CLOSE_REVOKED = 4403;
 const CLOSE_WAIT_MS = 1_000;
@@ -160,7 +160,7 @@ export class PrimaryLink {
     if (this.#idle !== null) clearTimeout(this.#idle);
     const idleMs = this.#options.idleMs ?? IDLE_MS;
     this.#idle = setTimeout(() => {
-      this.#drop(socket, `no frame or ping from the primary for ${String(idleMs)} ms`);
+      this.#drop(socket, `no frame or ping from the main device for ${String(idleMs)} ms`);
     }, idleMs);
     this.#idle.unref();
   }

@@ -454,10 +454,10 @@ describe("maru serve --join", () => {
   it("keeps a primary's data directory and a joined one apart", async () => {
     const primary = await startPrimary();
     const url = `http://127.0.0.1:${String(primary.port)}`;
-    await expect(startJoined(primary.dataDir, tempHome().home, url, { code: await joinCode(primary) })).rejects.toThrow(/belongs to a primary/);
+    await expect(startJoined(primary.dataDir, tempHome().home, url, { code: await joinCode(primary) })).rejects.toThrow(/belongs to a main device/);
 
     const { home, dataDir } = tempHome();
-    await expect(startJoined(dataDir, home, url)).rejects.toThrow(/has not joined a primary/);
+    await expect(startJoined(dataDir, home, url)).rejects.toThrow(/has not joined a main device/);
     const joined = await startJoined(dataDir, home, url, { code: await joinCode(primary) });
     await stop(joined);
 
@@ -570,7 +570,7 @@ describe("a dead link to the primary", () => {
     expect(linkState(joined)).toBe("connected");
     // The logger writes through a stream, so a line may land after the reconnect is already visible.
     await until(
-      async () => (await logOf(dataDir)).includes('"reason":"no frame or ping from the primary for 1000 ms"'),
+      async () => (await logOf(dataDir)).includes('"reason":"no frame or ping from the main device for 1000 ms"'),
       "the idle drop in the joined log",
     );
     await until(async () => (await logOf(primary.dataDir)).includes("no pong within 250 ms"), "the drop in the primary log");

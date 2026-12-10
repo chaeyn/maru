@@ -297,7 +297,7 @@ describe("handing over the main device", () => {
     const day = new Date().toISOString().slice(0, 10);
     await expect(
       connectAs(url, { device: app.device, privateKey: app.key.privateKey }),
-    ).rejects.toThrow(`the primary moved to test-box on ${day}`);
+    ).rejects.toThrow(`the main device moved to test-box on ${day}`);
     const stranger = newDeviceKey();
     await expect(
       connectAs(url, { device: app.device, privateKey: stranger.privateKey }),
@@ -513,7 +513,7 @@ describe("handing over the main device", () => {
         device: app.device,
         privateKey: app.key.privateKey,
       }),
-    ).rejects.toThrow("the primary moved to test-box");
+    ).rejects.toThrow("the main device moved to test-box");
   });
 
   it("deletes the copy and the old sealing key once keepUntil has passed, and moved still answers", async () => {
@@ -544,7 +544,7 @@ describe("handing over the main device", () => {
         device: app.device,
         privateKey: app.key.privateKey,
       }),
-    ).rejects.toThrow("the primary moved to test-box");
+    ).rejects.toThrow("the main device moved to test-box");
   });
 });
 

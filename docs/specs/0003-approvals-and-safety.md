@@ -76,7 +76,7 @@ The read-only path of the briefing and the sending path during a conversation ar
 
 ### Secret isolation
 
-- Tokens, OAuth grants, API keys, webhook URLs and keys, and app passwords are kept only in the primary server's sealed store (`secrets.enc`). The sealing key is a systemd credential, a Keychain item, or the passphrase that `maru unlock` holds in memory (spec 0027 §4).
+- Tokens, OAuth grants, API keys, webhook URLs and keys, and app passwords are kept only in the main device's sealed store (`secrets.enc`). The sealing key is a systemd credential, a Keychain item, or the passphrase that `maru unlock` holds in memory (spec 0027 §4).
 - The protocol does not return secrets. A key that a Worker on another device needs is given only through the process environment for the duration of that task and is not written to disk (spec 0027 §2.9, §4).
 - Every stored tool result and Worker output line passes through Maru's redaction (spec 0027 §4).
 - The repository holds only `.env.example`.

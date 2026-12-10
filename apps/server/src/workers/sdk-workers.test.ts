@@ -178,7 +178,7 @@ describe("Claude Workers on the Agent SDK for an API-key bot", () => {
     const after = await readWorker(world, worker.id);
     expect(after.engine).toBe("claude");
     expect(after.account).toBeUndefined();
-    expect(after.placement ?? "").toContain("The Claude Agent SDK runs only on the primary for now (test-box)");
+    expect(after.placement ?? "").toContain("The Claude Agent SDK runs only on the main device for now (test-box)");
     expect(after.placement ?? "").toContain("never puts the API key on a command line");
   }, 30_000);
 });

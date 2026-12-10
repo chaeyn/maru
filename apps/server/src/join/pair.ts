@@ -23,14 +23,14 @@ export async function pairWithPrimary(input: PairInput): Promise<string> {
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : "no answer";
-    throw new DaemonError("unreachable", `cannot reach the primary at ${input.primary.origin}: ${detail}`, { cause: error });
+    throw new DaemonError("unreachable", `cannot reach the main device at ${input.primary.origin}: ${detail}`, { cause: error });
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new DaemonError("refused", `the primary refused the pairing code: ${errorMessage(body) ?? `HTTP ${String(response.status)}`}`);
+    throw new DaemonError("refused", `the main device refused the pairing code: ${errorMessage(body) ?? `HTTP ${String(response.status)}`}`);
   }
   const parsed = parse(pairResponse, body);
-  if (!parsed.ok) throw new DaemonError("bad-response", "the primary answered the pairing with an unexpected body");
+  if (!parsed.ok) throw new DaemonError("bad-response", "the main device answered the pairing with an unexpected body");
   return parsed.value.device;
 }
 

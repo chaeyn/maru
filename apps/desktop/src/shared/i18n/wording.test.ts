@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { CATALOG } from './catalog'
 import type { Message } from './core'
@@ -47,5 +50,40 @@ describe('bot and team wording', () => {
         ),
     )
     expect(stale).toEqual([])
+  })
+})
+
+const BANNED_DEVICE_WORDS: Record<'en' | 'ko', RegExp> = {
+  en: /\b(?:main server|primary (?:device|server))\b|\bruns? on the primary\b/i,
+  ko: /메인 (?:서버|기기)|주 서버/,
+}
+
+describe('main device wording', () => {
+  it('names the main device one way in every message', () => {
+    const found: string[] = []
+    for (const language of ['en', 'ko'] as const) {
+      for (const [key, message] of Object.entries(CATALOG[language])) {
+        for (const text of texts(message)) {
+          if (BANNED_DEVICE_WORDS[language].test(text)) found.push(`${language} ${key}: ${text}`)
+        }
+      }
+    }
+    expect(found).toEqual([])
+  })
+
+  it('keeps the banned words out of the CLI help, the web page, and the docs', () => {
+    const root = fileURLToPath(new URL('../../../../../', import.meta.url))
+    const files = [
+      'apps/web/index.html',
+      'README.md',
+      'docs/PRODUCT.md',
+      'docs/how-maru-works.md',
+      ...readdirSync(join(root, 'docs/guide')).map((name) => `docs/guide/${name}`),
+      'apps/server/src/cli/primary.ts',
+      'apps/server/src/cli/run.ts',
+    ]
+    const banned = /\b(?:main server|primary (?:device|server))\b/i
+    const found = files.filter((file) => banned.test(readFileSync(join(root, file), 'utf8')))
+    expect(found).toEqual([])
   })
 })

@@ -100,5 +100,5 @@ export async function checkReach(
 }
 
 export function movedText(moved: MovedTo): string {
-  return `the primary moved to ${moved.name} on ${moved.at.slice(0, 10)}`;
+  return `the main device moved to ${moved.name} on ${moved.at.slice(0, 10)}`;
 }

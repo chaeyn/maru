@@ -192,7 +192,7 @@ interface Started {
 export async function startDaemon(options: ServeOptions): Promise<RunningDaemon> {
   if (options.join !== undefined) return startJoinedDaemon({ ...options, join: options.join });
   if (await fileExists(joinFile(options.dataDir))) {
-    throw new DaemonError("refused", "this data directory is joined to a primary; run maru serve --join <primary>");
+    throw new DaemonError("refused", "this data directory is joined to a main device; run maru serve --join <main-device>");
   }
   const host = options.host ?? DEFAULT_HOST;
   assertLoopbackHost(host);

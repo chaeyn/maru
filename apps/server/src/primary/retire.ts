@@ -68,7 +68,7 @@ async function writeJoined(
     db.close();
   }
   if (device === null)
-    throw new DaemonError("internal", "the copy names no primary device");
+    throw new DaemonError("internal", "the copy names no main device");
   await mkdir(dataDir, { recursive: true, mode: DIRECTORY_MODE });
   if (await fileExists(join(copy, CONFIG_FILENAME)))
     await copyFile(join(copy, CONFIG_FILENAME), join(dataDir, CONFIG_FILENAME));

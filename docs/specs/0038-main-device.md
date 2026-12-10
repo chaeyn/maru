@@ -15,7 +15,7 @@ This spec decides three things:
 2. **The move.** Settings → Devices marks the main device, and **Make this the main device…** moves it to another device. `maru primary move <device>` does the same.
 3. **Reach.** The app reaches a main device on another computer over an ssh port forward by default, or at an address the person gives.
 
-**Words.** The app says "main device". The protocol, the CLI, and the code say `primary`. Both mean the same machine. In a move, the **source** is the current main device and the **target** is the device that becomes the main device.
+**Words.** The app, the CLI messages, and the docs say "main device" (Korean "주 기기"). The protocol and code identifiers (`primary`, `maru primary`) keep that word, and the CLI command is `maru primary`. Both mean the same machine. "Main server", "primary device", "primary server", "메인 서버", and "주 서버" are banned in user-facing text. "Primary" alone is kept only for a bot's first model ("Primary model", "주 모델"). `wording.test.ts` fails on a banned variant. In a move, the **source** is the current main device and the **target** is the device that becomes the main device.
 
 ## User stories
 

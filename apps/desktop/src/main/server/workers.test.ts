@@ -79,7 +79,7 @@ function placeMachines(server: FakeMaruServer, app: string) {
 }
 
 describe('Workers from Maru Server', () => {
-  it('marks a Codex Worker that waits for a sign-in on the primary device', () => {
+  it('marks a Codex Worker that waits for a sign-in on the main device', () => {
     const device = (kind: 'primary' | 'joined'): Device =>
       ({
         id: 'dev-primary',
@@ -379,7 +379,7 @@ describe('Workers from Maru Server', () => {
     expect(writer.last().some((row) => row.id === started.worker.id)).toBe(false)
   })
 
-  it('places automatic starts on the primary device and marks blocked pins as waiting with reason', async () => {
+  it('places automatic starts on the main device and marks blocked pins as waiting with reason', async () => {
     const h = await setup()
     h.server.setDevice({
       id: 'dev-primary',
@@ -410,7 +410,7 @@ describe('Workers from Maru Server', () => {
     expect(auto.worker).toMatchObject({
       deviceId: 'dev-primary',
       deviceName: 'Home server',
-      placement: 'the primary device',
+      placement: 'the main device',
       status: 'running',
     })
 

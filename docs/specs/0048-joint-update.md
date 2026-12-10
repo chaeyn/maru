@@ -123,7 +123,7 @@ Issue: #1182. The sidebar button stays one control. Hovering or focusing it show
 | Row | Installed | Offered | Source |
 |---|---|---|---|
 | This app | the app's version | the update the app knows, or the server's version when the server is ahead | the updater snapshot |
-| Main server | `server` in the snapshot | the newest of the app, its update, and the server | `app.version` |
+| Main device | `server` in the snapshot | the newest of the app, its update, and the server | `app.version` |
 | A joined device | the version it reports | the same target | `device.list` |
 
 A joined device sends its version with `features.report` (`version`, optional) after every `hello`. The primary stores it on the device row, so an offline device keeps its last known version and its last `deviceRequests` list, and `device.list` returns it as the optional `version` of a device. A version that differs from the stored one appends a `device` event, so a connected app hears that a device came back on a new version. The main server's own row reports the server's version. A device without a version (built before #1182) is not listed.

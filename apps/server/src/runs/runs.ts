@@ -175,7 +175,7 @@ export function requireRunnable(db: DatabaseSync, deviceId: string): Runnable {
   if (device === null) throw new MethodError("not_found", `no device ${deviceId}`);
   if (device.revoked) throw new MethodError("forbidden", "the device is revoked");
   if (device.kind !== "primary" && device.kind !== "ssh") {
-    throw new MethodError("invalid_params", "runs need a primary or ssh device");
+    throw new MethodError("invalid_params", "runs need a main device or ssh device");
   }
   return device;
 }

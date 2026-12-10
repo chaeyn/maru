@@ -2423,7 +2423,7 @@ export class FakeMaruServer {
             if (device.kind !== 'primary') {
               return fail(
                 'unavailable',
-                `${paste.label} signs in through Maru Server on the primary only; run ${paste.command} on ${device.name}`,
+                `${paste.label} signs in through Maru Server on the main device only; run ${paste.command} on ${device.name}`,
               )
             }
             this.#signInSeq += 1
@@ -2447,7 +2447,7 @@ export class FakeMaruServer {
           if (device.kind !== 'primary') {
             return fail(
               'unavailable',
-              `${meta.label} signs in through Maru Server on the primary only; run ${meta.bin} login on ${device.name}`,
+              `${meta.label} signs in through Maru Server on the main device only; run ${meta.bin} login on ${device.name}`,
             )
           }
           this.#signInSeq += 1
@@ -2494,7 +2494,7 @@ export class FakeMaruServer {
           if (device.kind !== 'primary') {
             return fail(
               'unavailable',
-              `${paste.label} signs in through Maru Server on the primary only; run ${paste.command} on ${device.name}`,
+              `${paste.label} signs in through Maru Server on the main device only; run ${paste.command} on ${device.name}`,
             )
           }
           const key = `${engine}:${device.id}`
@@ -2604,7 +2604,7 @@ export class FakeMaruServer {
         if (device.kind !== 'primary') {
           return fail(
             'unavailable',
-            `${meta.label} signs in through Maru Server on the primary only; run ${meta.bin} login on ${device.name}`,
+            `${meta.label} signs in through Maru Server on the main device only; run ${meta.bin} login on ${device.name}`,
           )
         }
         const key = `${engine}:${device.id}`
@@ -2672,7 +2672,7 @@ export class FakeMaruServer {
         if (device.kind !== 'primary') {
           return fail(
             'unavailable',
-            `${label} signs in through Maru Server on the primary only; run ${command} on ${device.name}`,
+            `${label} signs in through Maru Server on the main device only; run ${command} on ${device.name}`,
           )
         }
         if (engine === 'auggie') {
@@ -3064,7 +3064,7 @@ export class FakeMaruServer {
           if (preferred) {
             deviceId = preferred.id
             placement =
-              preferred.id === this.#settings.device ? 'the default device' : 'the primary device'
+              preferred.id === this.#settings.device ? 'the default device' : 'the main device'
           } else {
             status = 'needs-input'
             placement = 'no device can run this job'
@@ -3222,7 +3222,7 @@ export class FakeMaruServer {
         const existing = this.#devices.get(request.params.id)
         if (!existing) return fail('not_found', `no device ${request.params.id}`)
         if (existing.kind === 'primary') {
-          return fail('forbidden', 'the primary device cannot be revoked')
+          return fail('forbidden', 'the main device cannot be revoked')
         }
         if (!existing.revoked) {
           this.setDevice({ ...existing, revoked: true })
@@ -3251,7 +3251,7 @@ export class FakeMaruServer {
         const members = this.#machineMembers(request.params.id)
         if (members.length === 0) return fail('not_found', `no machine ${request.params.id}`)
         if (members.some((device) => device.kind === 'primary')) {
-          return fail('forbidden', 'the primary device cannot be revoked')
+          return fail('forbidden', 'the main device cannot be revoked')
         }
         const only = request.method === 'machine.daemon.stop' ? 'joined' : null
         for (const device of members) {

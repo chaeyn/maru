@@ -103,7 +103,7 @@ function parseStop(argv: readonly string[]): RunArgs {
 async function primaryDevice(socketPath: string, env: NodeJS.ProcessEnv | undefined): Promise<string> {
   const { devices } = await callMethod(socketPath, "device.list", {}, undefined, env);
   const primary = devices.find((device) => device.kind === "primary" && !device.revoked);
-  if (primary === undefined) throw new Error("no primary device");
+  if (primary === undefined) throw new Error("no main device");
   return primary.id;
 }
 

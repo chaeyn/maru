@@ -98,7 +98,7 @@ export async function carryMove(
       `${move.target.name} cannot seal secrets unattended, and the move was not started without them`,
     );
   const primary = readPrimary(source.db);
-  if (primary === null) throw new DaemonError("internal", "no primary device");
+  if (primary === null) throw new DaemonError("internal", "no main device");
   const file = `${resolve(source.dataDir)}.move.bundle`;
   await writeBundle({
     dataDir: source.dataDir,

@@ -257,7 +257,7 @@ describe('SidebarUpdateButton', () => {
     const button = await screen.findByRole('button', { name: /^Update/ })
     focusByKeyboard(button)
     const tip = (await screen.findByRole('tooltip')).textContent
-    expect(tip).toContain('Main server')
+    expect(tip).toContain('Main device')
     expect(tip).toContain('0.0.9 → 0.1.0')
     fireEvent.click(button)
     await waitFor(() => expect(updateServer).toHaveBeenCalledOnce())
@@ -356,7 +356,7 @@ describe('SidebarUpdateButton', () => {
     const tip = (await screen.findByRole('tooltip')).textContent ?? ''
     for (const part of [
       'This app',
-      'Main server',
+      'Main device',
       'Test Mac (joined device)',
       'Test Box (joined device)',
       '0.0.9 → 0.2.0',

@@ -207,7 +207,7 @@ export const work = defineMessages(
     'work.start.folderPlaceholder': 'Default folder (~)',
     'work.start.account': 'Claude account',
     'work.start.accountShared': 'The login Claude Code already has',
-    'work.start.accountNote': 'Runs on the primary',
+    'work.start.accountNote': 'Runs on the main device',
     'work.start.starting': 'Starting…',
     'work.start.submit': 'Start Worker',
 
@@ -467,7 +467,7 @@ export const work = defineMessages(
     'work.start.folderPlaceholder': '기본 폴더 (~)',
     'work.start.account': 'Claude 계정',
     'work.start.accountShared': 'Claude Code에 이미 로그인된 계정',
-    'work.start.accountNote': '주 서버에서 실행',
+    'work.start.accountNote': '주 기기에서 실행',
     'work.start.starting': '시작하는 중…',
     'work.start.submit': 'Worker 시작',
 
