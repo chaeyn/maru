@@ -4,6 +4,8 @@ export const APP_MENU_CHANNELS = {
   takeInvite: 'app-menu:take-invite',
 } as const
 
+export const GUIDES_URL = 'https://github.com/chaeyn/maru/blob/main/docs/guide/README.md'
+
 export type AppMenuAction =
   | 'new-tab'
   | 'close-tab'

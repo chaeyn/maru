@@ -37,6 +37,8 @@ More detail, with a check and a fix for every step:
 ## Docs
 
 - [README.md](https://github.com/chaeyn/maru/blob/main/README.md): what Maru does today, requirements, status.
+- [docs/how-maru-works.md](https://github.com/chaeyn/maru/blob/main/docs/how-maru-works.md): the server, devices, bots, SOUL and memory, connectors, Workers, teams, routines, and approvals in plain words.
+- [docs/guide/](https://github.com/chaeyn/maru/blob/main/docs/guide/README.md): one short page per task (connect Gmail, make a routine, run a Worker, use a team, Quick chat, web search keys).
 - [docs/PRODUCT.md](https://github.com/chaeyn/maru/blob/main/docs/PRODUCT.md): product definition and milestones.
 - [docs/specs/0027-maru-server.md](https://github.com/chaeyn/maru/blob/main/docs/specs/0027-maru-server.md): Maru Server, its protocol, the `maru` commands, devices, and remote access.
 - [docs/specs/0038-main-device.md](https://github.com/chaeyn/maru/blob/main/docs/specs/0038-main-device.md): where Maru Server lives, first run, and pairing over ssh.

@@ -93,7 +93,7 @@ describe('Help menu', () => {
       const template = buildAppMenuTemplate({ platform, getMainWindow: () => null })
       expect(template.at(-1)?.label).toBe('Help')
       const labels = submenuOf(template, 'Help').map((item) => item.label)
-      expect(labels).toContain('Send Feedback…')
+      expect(labels).toEqual(['Maru Guides', 'Send Feedback…'])
     }
   })
 
