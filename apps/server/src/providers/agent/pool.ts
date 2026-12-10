@@ -19,7 +19,7 @@ import {
 } from "../../engines/resolve.js";
 import type { UsageWindow } from "@chaeyn/maru-protocol";
 import { MODEL_TOOLS } from "../../tools/catalog.js";
-import { PROMPT_CACHE_MS, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelContent, type ModelRequest, type Usage } from "../types.js";
+import { PROMPT_CACHE_MS, endedByBot, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelContent, type ModelRequest, type Usage } from "../types.js";
 import { AUTH_REQUIRED, isAgentAuthError } from "./classify.js";
 import { deltaFrom, digest, messagePrint } from "./delta.js";
 import { CHAT_ENGINES, type AfterReply, type ChatEngine } from "./engines.js";
@@ -613,7 +613,7 @@ async function afterTurn(live: Live, clean: boolean, input: AgentSession): Promi
     await closeLive(live, live.retire);
     return;
   }
-  if (!clean) {
+  if (!clean && !(endedByBot(input.signal) && live.closing === undefined)) {
     await closeLive(live, input.signal?.aborted === true ? "turn stopped" : "turn failed");
     return;
   }

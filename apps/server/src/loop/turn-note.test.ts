@@ -9,9 +9,9 @@ import { soulFile } from "../bots/soul.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { Hub } from "../protocol/hub.js";
-import type { ModelEvent, ModelRequest, Provider, ProviderAccount } from "../providers/index.js";
+import { BotEndedTurn, type ModelEvent, type ModelRequest, type Provider, type ProviderAccount } from "../providers/index.js";
 import type { SecretStore } from "../secrets/store.js";
-import { sendConversation, type LoopHost } from "./engine.js";
+import { hushRoutineTurn, sendConversation, type LoopHost } from "./engine.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
 const dbs: DatabaseSync[] = [];
@@ -47,7 +47,50 @@ describe("the per-turn note", () => {
   });
 });
 
+describe("a turn the bot ends itself", () => {
+  it("stops the model call with a reason that tells the wire the bot ended the turn", async () => {
+    const { host, conversationId } = await setup();
+    const reasons: unknown[] = [];
+    const calls: ModelRequest[] = [];
+    const provider: Provider = {
+      wire: "messages",
+      models: () => Promise.resolve({ models: [], builtIn: false }),
+      stream: (request) => {
+        calls.push(request);
+        return waitForAbort(request, reasons);
+      },
+      classify: () => ({ failure: "cancelled", action: "stop", retryAfterSeconds: null, message: "stopped" }),
+    };
+    const bound = withProvider(host, provider);
+    const sent = sendConversation(bound, { conversation: conversationId, id: "msg-1", text: "hello" });
+    await waitUntil(() => calls.length === 1);
+    hushRoutineTurn(bound, sent.turn);
+    await waitUntil(() => reasons.length === 1);
+    expect(reasons[0]).toBeInstanceOf(BotEndedTurn);
+  });
+});
+
 const ACCOUNT: ProviderAccount = { id: "acct-1", provider: "anthropic", wire: "messages", baseUrl: "https://example.test/v1", apiKey: "test-key" };
+
+function waitForAbort(request: ModelRequest, reasons: unknown[]): AsyncIterable<ModelEvent> {
+  return {
+    [Symbol.asyncIterator]() {
+      return {
+        next(): Promise<IteratorResult<ModelEvent>> {
+          return new Promise((resolve) => {
+            const signal = request.signal;
+            const stop = (): void => {
+              reasons.push(signal?.reason);
+              resolve({ done: false, value: { type: "done", stop: "error", rawStop: "cancelled", refusal: "", output: [], error: undefined } });
+            };
+            if (signal?.aborted === true) stop();
+            else signal?.addEventListener("abort", stop, { once: true });
+          });
+        },
+      };
+    },
+  };
+}
 
 function withProvider(host: LoopHost, provider: Provider): LoopHost {
   return { ...host, loadProvider: () => Promise.resolve({ provider, account: ACCOUNT }) };

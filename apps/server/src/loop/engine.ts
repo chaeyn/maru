@@ -39,6 +39,7 @@ import { MethodError } from "../protocol/errors.js";
 import type { Hub } from "../protocol/hub.js";
 import { runAgentTool, type ToolBudget } from "../providers/agent/turn.js";
 import {
+  BotEndedTurn,
   Cancelled,
   isHttpAccount,
   type AgentToolCall,
@@ -930,7 +931,7 @@ async function pursueOnce(
   const bound: ActiveTurn = { ...active, entry, accountLabel: accountLabel(host.db, entry.account) };
   const attempt = new AbortController();
   const onAbort = (): void => {
-    attempt.abort();
+    attempt.abort(turnSignal.reason);
   };
   turnSignal.addEventListener("abort", onAbort);
   let provider: Provider | undefined;
@@ -1409,12 +1410,12 @@ function replyToSender(host: LoopHost, turnId: string): void {
 
 export function endTurnWithChoice(host: LoopHost, turnId: string, messageId: string): void {
   endTurn(host, turnId, { state: "done", asked: messageId });
-  controllerFor(host.db, turnId)?.abort();
+  controllerFor(host.db, turnId)?.abort(new BotEndedTurn());
 }
 
 export function hushRoutineTurn(host: LoopHost, turnId: string): void {
   endTurn(host, turnId, { state: "done", hush: true });
-  controllerFor(host.db, turnId)?.abort();
+  controllerFor(host.db, turnId)?.abort(new BotEndedTurn());
 }
 
 function endTurnRow(

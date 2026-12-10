@@ -133,6 +133,17 @@ export class Cancelled extends Error {
   }
 }
 
+export class BotEndedTurn extends Error {
+  constructor() {
+    super("the bot ended its turn");
+    this.name = "BotEndedTurn";
+  }
+}
+
+export function endedByBot(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true && signal.reason instanceof BotEndedTurn;
+}
+
 export class ProviderError extends Error {
   readonly wire: Wire;
   readonly status: number | undefined;

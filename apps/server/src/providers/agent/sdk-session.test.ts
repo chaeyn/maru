@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeSdk, apiError, executionError, success, tick, type FakeQuery } from "../../engines/claude-sdk-fake.test-util.js";
-import type { ModelEvent, ModelRequest, ProviderCallOptions } from "../types.js";
+import { BotEndedTurn, type ModelEvent, type ModelRequest, type ProviderCallOptions } from "../types.js";
 import { setAdapterRoot } from "./adapter.js";
 import { closeAgentConversations } from "./index.js";
 import { streamSdk, type SdkTurnAccount } from "./sdk.js";
@@ -196,6 +196,27 @@ describe("one Claude Agent SDK session per conversation", () => {
     expect(query(sdk, 2).options.resume).toBeUndefined();
   });
 
+  it("keeps the session when the bot ends its own turn, so the next turn resumes", async () => {
+    const sdk = engine((query) => {
+      if (query.options.resume === undefined) query.push(success());
+    });
+    await turn(sdk, FIRST);
+    const first = query(sdk, 0).options.sessionId ?? "";
+    const controller = new AbortController();
+    const ended = turn(sdk, { ...SECOND, signal: controller.signal });
+    await tick();
+    controller.abort(new BotEndedTurn());
+    await ended;
+    expect(existsSync(sessionFile(ACCOUNT, first))).toBe(true);
+
+    sdk.onQuery = (next) => {
+      next.push(success());
+    };
+    await turn(sdk, THIRD);
+    expect(query(sdk, 2).options.resume).toBe(first);
+    expect(query(sdk, 2).inputs).toEqual(["third question"]);
+  });
+
   it("resumes when only the turn note changed and sends the new note before the new message", async () => {
     const sdk = engine();
     await turn(sdk, { ...FIRST, note: "Ongoing work: draft the plan." });
@@ -220,7 +241,7 @@ describe("one Claude Agent SDK session per conversation", () => {
     expect(spent[1]).toBeCloseTo(0.15, 10);
   });
 
-  it("never runs two turns of one conversation on one session at once", async () => {
+  it("runs the next turn of a conversation on the same session once the turn before it has ended", async () => {
     const held: FakeQuery[] = [];
     const sdk = engine((query) => {
       if (sdk.queries.length === 1) query.push(success());
@@ -228,16 +249,19 @@ describe("one Claude Agent SDK session per conversation", () => {
     });
     await turn(sdk, FIRST);
     const first = query(sdk, 0).options.sessionId ?? "";
-    const both = Promise.all([turn(sdk, SECOND), turn(sdk, SECOND)]);
+    const second = turn(sdk, SECOND);
+    while (held.length < 1) await tick();
+    const third = turn(sdk, THIRD);
+    for (let wait = 0; wait < 20; wait += 1) await tick();
+    expect(held).toHaveLength(1);
+    held[0]?.push(success());
+    await second;
     while (held.length < 2) await tick();
-    for (const waiting of held) waiting.push(success());
-    await both;
+    held[1]?.push(success());
+    await third;
 
-    const resumed = held.filter((waiting) => waiting.options.resume === first);
-    expect(resumed).toHaveLength(1);
-    const ids = held.map((waiting) => waiting.options.resume ?? waiting.options.sessionId ?? "");
-    expect(new Set(ids).size).toBe(2);
-    expect(ids.filter((id) => existsSync(sessionFile(ACCOUNT, id)))).toHaveLength(1);
+    expect(held.map((waiting) => waiting.options.resume)).toEqual([first, first]);
+    expect(held[1]?.inputs).toEqual(["third question"]);
   });
 
   it("keeps no session for a call without a conversation", async () => {

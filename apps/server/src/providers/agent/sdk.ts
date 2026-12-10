@@ -8,18 +8,19 @@ import { outcomeOf, scrubSecrets, type SdkMessage, type SdkUsage } from "../../e
 import { CLAUDE_ENGINE, CLAUDE_SESSION_OPTIONS } from "../../engines/claude.js";
 import { STEP_LIMIT_NOTE } from "../../loop/step-limit.js";
 import { MODEL_TOOLS } from "../../tools/catalog.js";
-import { Cancelled, type AgentAccount, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelEvent, type ModelRequest, type ProviderCallOptions, type Stop } from "../types.js";
+import { Cancelled, endedByBot, type AgentAccount, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelEvent, type ModelRequest, type ProviderCallOptions, type Stop } from "../types.js";
 import { API_STATUS } from "./api-status.js";
 import { AgentError, STEP_LIMIT_FAILURE } from "./error.js";
 import { field, Peer, RpcError, text } from "./jsonrpc.js";
 import { agentLog, closeServer, listen, scriptPath } from "./pool.js";
 import { promptBlocks } from "./prompt.js";
-import { claimSession, dropSession, freshPlan, keepSession, planSessionId, sdkTurn, type SessionPlan } from "./sdk-sessions.js";
+import { claimSession, freshPlan, planSessionId, sdkTurn, settledWithin, settleSession, type SessionPlan } from "./sdk-sessions.js";
 
 const SOCKET_MODE = 0o600;
 const DIR_MODE = 0o700;
 const CALLS_AFTER_LIMIT = 2;
 const MISSING_SESSION = "No conversation found with session ID";
+const INTERRUPT_WAIT_MS = 2_000;
 
 export type SdkChatRuntime = { readonly sdk?: SdkApi; readonly env?: NodeJS.ProcessEnv };
 
@@ -136,14 +137,18 @@ export async function* streamSdk(
     });
   };
   state.query = start(plan);
+  let interrupted: Promise<void> = Promise.resolve();
   const onAbort = (): void => {
-    void state.query?.interrupt().catch(() => undefined);
+    interrupted = state.query?.interrupt().then(
+      () => undefined,
+      () => undefined,
+    ) ?? Promise.resolve();
     release();
-    state.query?.close();
+    if (!endedByBot(signal)) state.query?.close();
   };
   signal?.addEventListener("abort", onAbort, { once: true });
   if (aborted()) onAbort();
-  const run = { answered: false, compacted: false, cost: 0 };
+  const run = { answered: false, compacted: false, cost: plan?.kind === "resume" ? plan.session.cost : 0 };
   const spend = (usage: SdkUsage): void => {
     run.cost = usage.costUsd;
     callOptions?.onSpend?.({ ...usage, costUsd: costDelta(plan?.kind === "resume" ? plan.session.cost : null, usage.costUsd) });
@@ -198,11 +203,12 @@ export async function* streamSdk(
   } finally {
     signal?.removeEventListener("abort", onAbort);
     release();
+    if (endedByBot(signal)) await settledWithin(interrupted, INTERRUPT_WAIT_MS);
     state.query.close();
     await task;
     if (turn !== null && plan !== null) {
-      if (run.answered && !run.compacted && !aborted()) await keepSession(turn, planSessionId(plan), run.cost, Date.now());
-      else await dropSession(planSessionId(plan));
+      const kept = !run.compacted && (endedByBot(signal) || (run.answered && !aborted()));
+      await settleSession(turn, planSessionId(plan), kept ? run.cost : null, Date.now());
     }
     for (const connection of open) connection.destroy();
     await closeServer(bridge);
