@@ -111,6 +111,32 @@ describe("one Claude Code process per conversation", () => {
     expect(promptsOf(fixture.fakeDir).at(-1)?.texts).toEqual(["still here"]);
   });
 
+  it("keeps the process after the model fails a turn and resends only the failed message", async () => {
+    const fixture = setup({});
+    await turn(fixture.provider, "conv-1", [user("hello")]);
+    const failing = [user("hello"), assistant("ok"), user("MARU_FAKE_OVERLOADED_ONCE")];
+    await expect(turn(fixture.provider, "conv-1", failing)).rejects.toThrow("Overloaded");
+    const retried = await turn(fixture.provider, "conv-1", failing);
+    expect(retried.text).toBe("ok");
+    expect(opened(fixture.fakeDir)).toHaveLength(1);
+    expect(closed(fixture.fakeDir)).toHaveLength(0);
+    expect(promptsOf(fixture.fakeDir).at(-1)?.texts).toEqual(["MARU_FAKE_OVERLOADED_ONCE"]);
+    expect(logged.find((line) => line.event === "claude process keep")?.fields).toMatchObject({ conversation: "conv-1", reason: "turn failed" });
+  });
+
+  it("restarts the process when a kept session fails its next turn too", async () => {
+    const fixture = setup({});
+    await turn(fixture.provider, "conv-1", [user("hello")]);
+    const failing = [user("hello"), assistant("ok"), user("MARU_FAKE_PLAN_OUT")];
+    await expect(turn(fixture.provider, "conv-1", failing)).rejects.toThrow("limit");
+    await expect(turn(fixture.provider, "conv-1", failing)).rejects.toThrow("limit");
+    expect(closed(fixture.fakeDir)).toHaveLength(1);
+    expect(logged.find((line) => line.event === "claude process stop")?.fields).toMatchObject({ reason: "turn failed twice" });
+    await turn(fixture.provider, "conv-1", [...failing, user("go on")]).catch(() => undefined);
+    expect(opened(fixture.fakeDir)).toHaveLength(2);
+    expect(logged.filter((line) => line.event === "claude process start").at(-1)?.fields).toMatchObject({ reason: "restart after turn failed twice" });
+  });
+
   it("stops the process when the turn is stopped and keeps other conversations", async () => {
     const fixture = setup({});
     await turn(fixture.provider, "conv-2", [user("other")]);

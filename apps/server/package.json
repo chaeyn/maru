@@ -33,6 +33,7 @@
     "bench:seed": "node bench/seed.mjs",
     "bench:large": "node bench/large.mjs",
     "bench:tokens": "node bench/tokens.mjs",
+    "bench:ttft": "node bench/ttft.mjs",
     "proof:wire": "node proofs/wire/run.ts",
     "proof:connectors": "node proofs/connectors/run.ts"
   },

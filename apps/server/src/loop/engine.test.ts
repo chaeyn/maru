@@ -32,6 +32,7 @@ import {
 } from "../providers/index.js";
 import type { SecretStore } from "../secrets/store.js";
 import { createTicketStore } from "../terminal/tickets.js";
+import { setAgentLog } from "../providers/agent/pool.js";
 import { PARTIAL_SAVE_MS } from "./partials.js";
 import {
   executeTool,
@@ -84,6 +85,23 @@ describe("turn engine", () => {
     await settle(db, sent.turn);
     expect(called).toBe(true);
     expect(texts(db, conversationId)).toEqual(["hi", "Hello"]);
+  });
+
+  it("logs the time to the first token of each model call with its account and engine", async () => {
+    const logged: { event: string; fields: Readonly<Record<string, string | number>> }[] = [];
+    setAgentLog((_level, event, fields) => {
+      logged.push({ event, fields });
+    });
+    const db = open();
+    const { conversationId } = seed(db);
+    const host = makeHost(db, providerOf({ wire: "messages", stream: () => answer("Hello") }));
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: "hi" });
+    await settle(db, sent.turn);
+    setAgentLog(null);
+    const first = logged.filter((line) => line.event === "first token");
+    expect(first).toHaveLength(1);
+    expect(first[0]?.fields).toMatchObject({ conversation: conversationId, engine: "anthropic messages" });
+    expect(first[0]?.fields["ms"]).toBeGreaterThanOrEqual(0);
   });
 
   it("stores narration on the step and one assistant reply", async () => {

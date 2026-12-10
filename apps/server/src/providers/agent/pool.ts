@@ -154,6 +154,7 @@ type Live = {
   lastUsed: number;
   busy: boolean;
   retire: string | null;
+  failed: boolean;
   sent: readonly string[];
   idle: ReturnType<typeof setTimeout> | undefined;
   closing: Promise<void> | undefined;
@@ -370,6 +371,7 @@ async function runTurn(input: AgentSession): Promise<AgentTurn> {
   entry.busy += 1;
   let live: Live | undefined;
   let clean = false;
+  let agentFailed = false;
   try {
     const picked = await pickLive(entry, input);
     live = picked.live;
@@ -466,8 +468,10 @@ async function runTurn(input: AgentSession): Promise<AgentTurn> {
         if (entry.engine.continueOnStepLimit) throw stepLimitExceededError(entry.engine);
         throw new AgentError(STEP_LIMIT_FAILURE, null, null);
       }
-      if (error instanceof RpcError)
+      if (error instanceof RpcError) {
+        agentFailed = true;
         reportRateLimit(current, field(error.data, "rateLimit"));
+      }
       throw toAgentError(error);
     } finally {
       unlisten();
@@ -475,7 +479,7 @@ async function runTurn(input: AgentSession): Promise<AgentTurn> {
     }
   } finally {
     entry.busy -= 1;
-    if (live !== undefined) await afterTurn(live, clean, input);
+    if (live !== undefined) await afterTurn(live, clean, agentFailed, input);
     await finish(entry);
   }
 }
@@ -602,7 +606,7 @@ function held(live: Live, rule: AfterReply): boolean {
   return rule.usage && !live.usageClosed;
 }
 
-async function afterTurn(live: Live, clean: boolean, input: AgentSession): Promise<void> {
+async function afterTurn(live: Live, clean: boolean, agentFailed: boolean, input: AgentSession): Promise<void> {
   live.busy = false;
   live.lastUsed = nextUse();
   if (live.conversation === null) {
@@ -614,10 +618,30 @@ async function afterTurn(live: Live, clean: boolean, input: AgentSession): Promi
     return;
   }
   if (!clean && !(endedByBot(input.signal) && live.closing === undefined)) {
-    await closeLive(live, input.signal?.aborted === true ? "turn stopped" : "turn failed");
-    return;
+    const broken = brokenAfterFailure(live, agentFailed, input.signal);
+    if (broken !== null) {
+      await closeLive(live, broken);
+      return;
+    }
+    live.failed = true;
+    log("info", `${live.entry.engine.name} process keep`, {
+      conversation: live.conversation.id,
+      bot: live.conversation.bot,
+      session: live.sessionId,
+      reason: "turn failed",
+    });
+  } else {
+    live.failed = false;
   }
   armLiveIdle(live, input.liveIdleMs ?? LIVE_IDLE_MS);
+}
+
+function brokenAfterFailure(live: Live, agentFailed: boolean, signal: AbortSignal | undefined): string | null {
+  if (signal?.aborted === true) return "turn stopped";
+  if (!canContinue(live.entry, live)) return "turn failed, agent stopped";
+  if (!agentFailed) return "turn failed";
+  if (live.failed) return "turn failed twice";
+  return null;
 }
 
 async function pickLive(
@@ -916,6 +940,7 @@ async function openLive(
     lastUsed: nextUse(),
     busy: false,
     retire: null,
+    failed: false,
     sent: [],
     idle: undefined,
     closing: undefined,
