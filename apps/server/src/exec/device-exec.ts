@@ -8,6 +8,7 @@ import {
 } from "@chaeyn/maru-protocol";
 import { shellJoin } from "@chaeyn/maru-runner";
 import { writeAudit } from "../approvals/audit.js";
+import { APPROVAL_EXPIRED } from "../approvals/constants.js";
 import { requestApproval } from "../approvals/store.js";
 import { writeRunOutcome } from "../conversations/run-card.js";
 import { cardOutput, presentOutput } from "../conversations/run-command.js";
@@ -220,7 +221,7 @@ async function allowForBot(services: Services, caller: BotCaller, device: Device
     actor: `bot:${caller.botId}`,
   });
   if (answer === "allow") return;
-  if (answer === "expire") throw new MethodError("forbidden", "the approval expired");
+  if (answer === "expire") throw new MethodError("forbidden", APPROVAL_EXPIRED);
   throw new MethodError("forbidden", "the approval was denied");
 }
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
+  APPROVAL_MINUTES_DEFAULT,
   appearance,
   chain,
   allowlist,
@@ -29,7 +30,7 @@ const settingsKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 const deleteKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 
 const BOT_COLUMNS =
-  "id, name, appearance, orchestrator, fallback_chain, effort, permission_mode, allowlist, device_pin, created_at, check_in_minutes, model_tier, handoff, handoff_countdown";
+  "id, name, appearance, orchestrator, fallback_chain, effort, permission_mode, allowlist, device_pin, created_at, check_in_minutes, model_tier, handoff, handoff_countdown, approval_minutes";
 
 const NEWEST_SHOWN = `FROM messages WHERE conversation_id = conversations.id AND kind != 'step' AND replaced_by IS NULL
   ORDER BY seq DESC LIMIT 1`;
@@ -220,12 +221,13 @@ export function updateBot(db: DatabaseSync, params: Params<"bot.update">, now: s
       ...(placed.tier === null ? {} : { tier: placed.tier }),
       ...handoffField(params.handoff === undefined ? current.handoff ?? null : params.handoff),
       ...countdownField(params.handoffCountdown === undefined ? current.handoffCountdown !== false : params.handoffCountdown),
+      ...approvalField(params.approvalMinutes === undefined ? current.approvalMinutes ?? null : params.approvalMinutes),
     };
     if (!sameBot(current, next)) {
       db.prepare(
         `UPDATE bots
          SET name = ?, appearance = ?, fallback_chain = ?, effort = ?, permission_mode = ?, allowlist = ?, device_pin = ?, model_tier = ?,
-             handoff = ?, handoff_countdown = ?
+             handoff = ?, handoff_countdown = ?, approval_minutes = ?
          WHERE id = ?`,
       ).run(
         next.name,
@@ -238,6 +240,7 @@ export function updateBot(db: DatabaseSync, params: Params<"bot.update">, now: s
         placed.tier,
         next.handoff ?? null,
         next.handoffCountdown === false ? 0 : null,
+        next.approvalMinutes ?? null,
         current.id,
       );
       if ((current.checkIn ?? null) !== next.checkIn) writeCheckIn(db, current.id, next.checkIn ?? null, now);
@@ -319,7 +322,12 @@ function toBot(row: Row): Bot {
     ...tierField(textOrNull(row, "model_tier")),
     ...handoffField(textOrNull(row, "handoff")),
     ...countdownField(intOrNull(row, "handoff_countdown") !== 0),
+    ...approvalField(intOrNull(row, "approval_minutes")),
   };
+}
+
+function approvalField(minutes: number | null): { approvalMinutes: number } | Record<string, never> {
+  return minutes === null || minutes === APPROVAL_MINUTES_DEFAULT ? {} : { approvalMinutes: minutes };
 }
 
 function countdownField(on: boolean): { handoffCountdown: false } | Record<string, never> {
@@ -431,7 +439,8 @@ function sameBot(current: Bot, next: Bot): boolean {
     (current.checkIn ?? null) === (next.checkIn ?? null) &&
     (current.tier ?? null) === (next.tier ?? null) &&
     (current.handoff ?? null) === (next.handoff ?? null) &&
-    (current.handoffCountdown !== false) === (next.handoffCountdown !== false)
+    (current.handoffCountdown !== false) === (next.handoffCountdown !== false) &&
+    (current.approvalMinutes ?? null) === (next.approvalMinutes ?? null)
   );
 }
 

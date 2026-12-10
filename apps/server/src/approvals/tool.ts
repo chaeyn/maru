@@ -1,5 +1,6 @@
 import { writeAudit } from "./audit.js";
 import { buildDraftPreview } from "./draft.js";
+import { APPROVAL_EXPIRED } from "./constants.js";
 import { requestApproval } from "./store.js";
 import { assessInstalled, type ToolAssessment } from "../tools/run.js";
 import type { LoopHost, StoredToolCall, ToolOutcome } from "../loop/engine.js";
@@ -59,7 +60,7 @@ export async function approveRuled(
       : await requestApproval({ ...common, kind: "draft", preview: buildDraftPreview(assessed.draft) });
   if (call.signal.aborted) throw new Cancelled();
   if (answer === "allow") return execute({ ...call, granted: true });
-  if (answer === "expire") return denied("The approval expired.");
+  if (answer === "expire") return denied(APPROVAL_EXPIRED);
   return denied("This call is not allowed.");
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { APPROVAL_EXPIRED } from "../approvals/constants.js";
 import { API_KEY_ENV, NO_APPROVER, SdkUnavailable, loadSdk, setSdkLoader, WORKER_ENDED, startSdkWorker, sdkPermission, sdkRunEnv, type AskTool } from "./claude-sdk.js";
 import { FakeSdk, SESSION, aborted, apiError, assistantText, executionError, init, success, tick, toolResult, toolUse } from "./claude-sdk-fake.test-util.js";
 
@@ -136,7 +137,7 @@ describe("SDK Worker approvals", () => {
     const signal = new AbortController().signal;
     expect(await gate?.("Bash", { command: "npm test" }, { signal })).toEqual({ behavior: "allow", updatedInput: { command: "npm test" } });
     expect(await gate?.("Bash", { command: "rm -rf build" }, { signal })).toEqual({ behavior: "deny", message: "This call is not allowed." });
-    expect(await gate?.("Bash", { command: "slow" }, { signal })).toEqual({ behavior: "deny", message: "The approval expired." });
+    expect(await gate?.("Bash", { command: "slow" }, { signal })).toEqual({ behavior: "deny", message: APPROVAL_EXPIRED });
     expect(asked).toEqual(["Bash: npm test", "Bash: rm -rf build", "Bash: slow"]);
   });
 

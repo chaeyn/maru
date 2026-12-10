@@ -5,8 +5,9 @@ import { join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EventFrame } from "@chaeyn/maru-protocol";
+import { dispatch, type Caller, type Services } from "../protocol/dispatch.js";
 import { beginTurnToken, endTurnToken, TURN_TOKEN_ENV } from "./token.js";
-import { createBot, listBots, updateConversationSettings } from "../bots/bots.js";
+import { createBot, listBots, updateBot, updateConversationSettings } from "../bots/bots.js";
 import { callMethod } from "../cli/client.js";
 import { run } from "../cli/run.js";
 import { readConversationPage } from "../conversations/messages.js";
@@ -21,14 +22,17 @@ import type { FailureClass, ModelEvent, ModelRequest, Provider, ProviderAccount 
 import { Hub, type Subscriber } from "../protocol/hub.js";
 import type { SecretStore } from "../secrets/store.js";
 import { installToolRunner } from "../tools/run.js";
+import { APPROVAL_EXPIRED } from "./constants.js";
 import { allowCleared, resolveApproval, expireDue } from "./store.js";
 
 const turns: string[] = [];
+const toolResults: string[] = [];
 const dbs: DatabaseSync[] = [];
 const running: RunningDaemon[] = [];
 
 afterEach(async () => {
   for (const turnId of turns.splice(0)) endTurnToken(turnId);
+  toolResults.splice(0);
   for (const daemon of running.splice(0)) await daemon.close();
   setToolRunner(unavailableTool);
   for (const db of dbs.splice(0)) db.close();
@@ -106,6 +110,95 @@ describe("approvals", () => {
     if (turn === undefined) throw new Error("missing turn");
     expect(text(turn, "status")).toBe("done");
     expect(turn["status_text"]).toBeNull();
+  });
+
+  it("holds an approval for the bot's own window, then leaves a note and tells the bot how to retry", async () => {
+    const fixture = openLoop();
+    updateBot(fixture.db, { id: "bot-1", key: randomUUID(), approvalMinutes: 30 }, stamp());
+    const target = join(fixture.folder, "window.txt");
+    await askShell(fixture, `node send.mjs --draft-json; printf x >> ${target}`, (id) => {
+      const row = fixture.db.prepare("SELECT created_at, expires_at FROM approvals WHERE id = ?").get(id);
+      if (row === undefined) throw new Error("missing approval");
+      const window = Date.parse(text(row, "expires_at")) - Date.parse(text(row, "created_at"));
+      expect(window).toBe(30 * 60_000);
+      expect(expireDue(fixture.db, fixture.host.hub, new Date(Date.parse(text(row, "expires_at")) - 1).toISOString())).toBe(0);
+      expect(expireDue(fixture.db, fixture.host.hub, text(row, "expires_at"))).toBe(1);
+    });
+    expect(existsSync(target)).toBe(false);
+    expect(toolResults).toContain(APPROVAL_EXPIRED);
+    const notes = fixture.db
+      .prepare("SELECT text, data FROM messages WHERE conversation_id = ? AND kind = 'event'")
+      .all(fixture.conversationId)
+      .map((row) => ({ text: text(row, "text"), type: (JSON.parse(text(row, "data")) as { type: string }).type }));
+    expect(notes.map((note) => note.type)).toEqual(["approval-expired"]);
+    expect(notes[0]?.text).toMatch(/^Approval expired after 30 min with no answer: .+\. Nothing ran\. Reply to Bot to try again\.$/);
+    expect(actions(fixture.db)).toContain("tool.expire");
+
+    updateBot(fixture.db, { id: "bot-1", key: randomUUID(), approvalMinutes: null }, stamp());
+    expect(listBots(fixture.db).bots.find((bot) => bot.id === "bot-1")?.approvalMinutes).toBeUndefined();
+  });
+
+  it("lets only the person answer an approval, never the bot that asked or a joined computer", async () => {
+    const daemon = await serve();
+    await callMethod(daemon.socketPath, "bot.create", { id: "bot-ask", name: "Asker" });
+    const updated = await callMethod(daemon.socketPath, "bot.update", { id: "bot-ask", key: randomUUID(), approvalMinutes: 45 });
+    expect(updated.approvalMinutes).toBe(45);
+    await expect(
+      callMethod(daemon.socketPath, "bot.update", { id: "bot-ask", key: randomUUID(), approvalMinutes: 61 }),
+    ).rejects.toMatchObject({ code: "invalid_params" });
+    const listed = await callMethod(daemon.socketPath, "bot.list", {});
+    const conversation = listed.conversations.find((item) => item.bot === "bot-ask")?.id;
+    if (conversation === undefined) throw new Error("missing conversation");
+    const turnId = trackTurn();
+    insertTurn(daemon.dataDir, turnId, conversation);
+    const token = beginTurnToken({ turnId, botId: "bot-ask", conversationId: conversation });
+    const env = { MARU_HOME: daemon.dataDir, [TURN_TOKEN_ENV]: token };
+    await callMethod(
+      daemon.socketPath,
+      "conversation.post",
+      { id: "run-card", text: "", key: "k-run", post: "run", run: { command: "maru bot ls", reason: "List the bots" } },
+      undefined,
+      env,
+    );
+    const pending = (await callMethod(daemon.socketPath, "approval.list", {})).approvals.find((item) => item.state === "pending");
+    if (pending === undefined) throw new Error("missing approval");
+    expect(Date.parse(pending.expiresAt) - Date.parse(pending.createdAt)).toBe(45 * 60_000);
+
+    await expect(
+      callMethod(daemon.socketPath, "approval.resolve", { id: pending.id, decision: "allow-once", key: "k-bot" }, undefined, env),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    const still = (await callMethod(daemon.socketPath, "approval.list", {})).approvals.find((item) => item.id === pending.id);
+    expect(still?.state).toBe("pending");
+
+    const answered = await callMethod(daemon.socketPath, "approval.resolve", { id: pending.id, decision: "deny", key: "k-person" });
+    expect(answered).toMatchObject({ state: "denied", decidedBy: "local" });
+  });
+
+  it("takes the answer from a paired phone and refuses a joined computer", async () => {
+    const fixture = openLoop();
+    const insert = fixture.db.prepare("INSERT INTO devices (id, name, kind, public_key, paired_at) VALUES (?, ?, ?, ?, ?)");
+    insert.run("dev-phone", "Test Phone", "client", "key-phone", stamp());
+    insert.run("dev-box", "test-box", "joined", "key-box", stamp());
+    const services = { ...fixture.host, move: { assertAllows: () => undefined } } as unknown as Services;
+    const target = join(fixture.folder, "phone.txt");
+    const sent = sendConversation(fixture.host, { conversation: fixture.conversationId, id: randomUUID(), text: `node send.mjs --draft-json; printf x >> ${target}` });
+    const id = await pendingId(fixture.db, sent.turn);
+    const resolve = (key: string) => ({ id: 1, method: "approval.resolve" as const, params: { id, decision: "allow-once" as const, key } });
+
+    const bot: Caller = { kind: "bot", botId: "bot-1", conversationId: fixture.conversationId, turnId: sent.turn, orchestrator: true };
+    expect(await dispatch(services, bot, resolve("k-bot"))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await dispatch(services, { kind: "device", id: "dev-box" }, resolve("k-box"))).toMatchObject({
+      ok: false,
+      error: { code: "forbidden" },
+    });
+    expect(existsSync(target)).toBe(false);
+
+    expect(await dispatch(services, { kind: "device", id: "dev-phone" }, resolve("k-phone"))).toMatchObject({
+      ok: true,
+      result: { state: "allowed", decidedBy: "dev-phone" },
+    });
+    await settled(fixture.db, sent.turn);
+    expect(readFileSync(target, "utf8")).toBe("x");
   });
 
   it("refuses a turn token used on another conversation and posts into its own", async () => {
@@ -318,7 +411,10 @@ function scripted(): Provider {
     models: () => Promise.resolve({ models: [], builtIn: false }),
     stream: (request) => {
       const latest = request.messages.at(-1);
-      if (latest?.role === "tool") return answer("done");
+      if (latest?.role === "tool") {
+        toolResults.push(latest.text);
+        return answer("done");
+      }
       return events([
         {
           type: "tool_call",
@@ -401,6 +497,10 @@ function subscriber(frames: EventFrame[]): Subscriber {
     },
     close: () => undefined,
   };
+}
+
+function stamp(): string {
+  return new Date().toISOString();
 }
 
 function states(frames: readonly EventFrame[]): string[] {

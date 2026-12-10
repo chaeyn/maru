@@ -57,4 +57,20 @@ describe("maru bot check-in and greeting flags", () => {
     expect(parseBotArgs(["add", "bot-1", "Bot"])).toEqual({ action: "add", id: "bot-1", name: "Bot", fields: {} });
     expect(() => parseBotArgs(["add", "bot-1", "Bot", "--check-in", "60"])).toThrow(/--check-in/);
   });
+
+  it("sets the approval window on set only, and resets it with default", () => {
+    expect(parseBotArgs(["set", "bot-1", "--approval-minutes", "45"])).toEqual({
+      action: "set",
+      id: "bot-1",
+      fields: { approvalMinutes: 45 },
+    });
+    expect(parseBotArgs(["set", "bot-1", "--approval-minutes=default"])).toEqual({
+      action: "set",
+      id: "bot-1",
+      fields: { approvalMinutes: null },
+    });
+    expect(() => parseBotArgs(["set", "bot-1", "--approval-minutes", "0"])).toThrow(/1 to 60/);
+    expect(() => parseBotArgs(["set", "bot-1", "--approval-minutes", "61"])).toThrow(/1 to 60/);
+    expect(() => parseBotArgs(["add", "bot-1", "Bot", "--approval-minutes", "30"])).toThrow(/--approval-minutes/);
+  });
 });

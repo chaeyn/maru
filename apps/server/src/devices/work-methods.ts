@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Device, DeviceRequestName, Params, Result } from "@chaeyn/maru-protocol";
 import { writeAudit } from "../approvals/audit.js";
+import { APPROVAL_EXPIRED } from "../approvals/constants.js";
 import { requestApproval } from "../approvals/store.js";
 import { deviceAsks, type DeviceAsks } from "../join/ask.js";
 import type { Caller, Services } from "../protocol/dispatch.js";
@@ -83,7 +84,7 @@ async function allowPush(
     actor: `bot:${caller.botId}`,
   });
   if (answer === "allow") return;
-  if (answer === "expire") throw new MethodError("forbidden", "the approval expired");
+  if (answer === "expire") throw new MethodError("forbidden", APPROVAL_EXPIRED);
   throw new MethodError("forbidden", "the approval was denied");
 }
 

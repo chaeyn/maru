@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { parse, type Approval, type DraftPreview, draftPreview } from "@chaeyn/maru-protocol";
+import { APPROVAL_MINUTES_DEFAULT, parse, type Approval, type DraftPreview, draftPreview } from "@chaeyn/maru-protocol";
 import { appendEvent, withTransaction } from "../db/database.js";
 import { text, textOrNull, type Row } from "../db/rows.js";
+import { readBot } from "../bots/bots.js";
+import { insertMessage } from "../conversations/messages.js";
+import { writeTurnNotice } from "../loop/notice.js";
 import { MethodError } from "../protocol/errors.js";
 import type { Hub } from "../protocol/hub.js";
 import { Cancelled } from "../providers/index.js";
 import { markRunDismissed } from "../conversations/run-card.js";
 import { writeAudit } from "./audit.js";
-import { APPROVAL_TTL_MS, listenTurnEnd } from "./token.js";
+import { listenTurnEnd } from "./token.js";
 
 export const WAITING_STATUS = "Waiting for approval";
 
@@ -52,7 +55,7 @@ export function requestApproval(input: ApprovalRequest): Promise<ApprovalAnswer>
   const signal = input.signal;
   if (isAborted(signal)) return Promise.reject(new Cancelled());
   const id = randomUUID();
-  const expiresAt = new Date(Date.parse(input.now) + APPROVAL_TTL_MS).toISOString();
+  const expiresAt = approvalExpiry(input.db, input.botId, input.now);
   let resolveAnswer: (answer: ApprovalAnswer) => void = () => undefined;
   const promise = new Promise<ApprovalAnswer>((resolve) => {
     resolveAnswer = resolve;
@@ -151,6 +154,11 @@ export function requestApproval(input: ApprovalRequest): Promise<ApprovalAnswer>
     signal?.removeEventListener("abort", onAbort);
     markWaiting(input.db, input.hub, input.turnId, input.now, false);
   });
+}
+
+export function approvalExpiry(db: DatabaseSync, botId: string, now: string): string {
+  const minutes = readBot(db, botId)?.approvalMinutes ?? APPROVAL_MINUTES_DEFAULT;
+  return new Date(Date.parse(now) + minutes * 60_000).toISOString();
 }
 
 export function listApprovals(db: DatabaseSync, hub: Hub, now: string): Approval[] {
@@ -260,6 +268,7 @@ function conclude(
       const tool = target ?? auditTarget(db, id);
       writeAudit(db, now, actor, action, tool);
       if (decision === "deny") markRunDismissed(db, id, now);
+      if (action === "tool.expire") noteExpired(db, id, now);
       return true;
     });
   } catch {
@@ -272,6 +281,32 @@ function conclude(
   else waiter?.deny();
   hub?.flush();
   return true;
+}
+
+function noteExpired(db: DatabaseSync, id: string, now: string): void {
+  const row = db
+    .prepare(
+      `SELECT approvals.conversation_id, approvals.summary, approvals.created_at, approvals.expires_at, bots.name
+       FROM approvals JOIN bots ON bots.id = approvals.bot_id WHERE approvals.id = ?`,
+    )
+    .get(id);
+  if (row === undefined) return;
+  const conversationId = text(row, "conversation_id");
+  const minutes = Math.max(1, Math.round((Date.parse(text(row, "expires_at")) - Date.parse(text(row, "created_at"))) / 60_000));
+  const messageId = randomUUID();
+  insertMessage(db, {
+    id: messageId,
+    conversationId,
+    kind: "event",
+    authorBotId: null,
+    turnId: null,
+    text: `Approval expired after ${String(minutes)} min with no answer: ${text(row, "summary")}. Nothing ran. Reply to ${text(row, "name")} to try again.`,
+    data: { type: "approval-expired" },
+    createdAt: now,
+    unread: true,
+  });
+  appendEvent(db, { type: "message", ref: messageId, createdAt: now });
+  writeTurnNotice(db, conversationId, messageId, now);
 }
 
 function auditTarget(db: DatabaseSync, id: string): string {

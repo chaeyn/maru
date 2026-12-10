@@ -5,6 +5,7 @@ import { MethodError } from "../protocol/errors.js";
 import { isQuickConversation, QUICK_REFUSAL } from "../quick/context.js";
 import type { Caller, Services } from "../protocol/dispatch.js";
 import { writeAudit } from "./audit.js";
+import { APPROVAL_EXPIRED } from "./constants.js";
 import { requestApproval } from "./store.js";
 import { assertTurnConversation, TURN_TOKEN_ENV } from "./token.js";
 
@@ -156,7 +157,7 @@ async function approved(
     actor: `bot:${caller.botId}`,
   });
   if (answer === "allow") return;
-  if (answer === "expire") throw new MethodError("forbidden", "the approval expired");
+  if (answer === "expire") throw new MethodError("forbidden", APPROVAL_EXPIRED);
   throw new MethodError("forbidden", "the approval was denied");
 }
 

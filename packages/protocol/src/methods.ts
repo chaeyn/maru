@@ -87,6 +87,7 @@ import {
   hookEvents,
   hookSecret,
   checkInMinutes,
+  approvalMinutes,
   wake,
   wakeNote,
   HOOK_KINDS,
@@ -298,7 +299,7 @@ export const METHODS = {
     result: object({ templates: array(botTemplate) }),
   },
   "bot.update": {
-    params: object({ id, key }, { name: label, ...botSettings, checkIn: nullable(checkInMinutes), handoff: nullable(handoffMode), handoffCountdown: boolean }),
+    params: object({ id, key }, { name: label, ...botSettings, checkIn: nullable(checkInMinutes), handoff: nullable(handoffMode), handoffCountdown: boolean, approvalMinutes: nullable(approvalMinutes) }),
     result: bot,
   },
   "bot.delete": {

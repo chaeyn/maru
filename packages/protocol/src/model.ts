@@ -123,6 +123,10 @@ export const allowlist = array(string({ min: 1, max: 500 }), { max: 500 });
 
 export const checkInMinutes = integer({ min: 15, max: 1440 });
 
+export const APPROVAL_MINUTES_DEFAULT = 10;
+export const APPROVAL_MINUTES_MAX = 60;
+export const approvalMinutes = integer({ min: 1, max: APPROVAL_MINUTES_MAX });
+
 export const HANDOFF_MODES = ["ask", "auto", "off"] as const;
 export type HandoffMode = (typeof HANDOFF_MODES)[number];
 export const HANDOFF_DEFAULTS = ["ask", "auto"] as const;
@@ -148,7 +152,7 @@ export const bot = object({
   allowlist,
   device: nullable(id),
   createdAt: timestamp,
-}, { checkIn: nullable(checkInMinutes), tier: nullable(taskTierName), handoff: handoffMode, handoffCountdown: boolean });
+}, { checkIn: nullable(checkInMinutes), tier: nullable(taskTierName), handoff: handoffMode, handoffCountdown: boolean, approvalMinutes });
 export type Bot = Infer<typeof bot>;
 
 export const CONVERSATION_KINDS = ["main", "briefing", "team", "worker", "quick", "seat"] as const;

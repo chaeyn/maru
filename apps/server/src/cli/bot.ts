@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { HANDOFF_MODES, PERMISSION_MODES, TASK_TIERS, type Appearance, type HandoffMode, type PermissionMode, type TaskTierName } from "@chaeyn/maru-protocol";
+import { APPROVAL_MINUTES_MAX, HANDOFF_MODES, PERMISSION_MODES, TASK_TIERS, type Appearance, type HandoffMode, type PermissionMode, type TaskTierName } from "@chaeyn/maru-protocol";
 import { formatBotMessageResult } from "../bots/exchange-cap-text.js";
 import { UsageError } from "../daemon/errors.js";
 import { callMethod } from "./client.js";
@@ -18,6 +18,7 @@ export type BotFields = {
   readonly tier?: TaskTierName | null;
   readonly handoff?: HandoffMode | null;
   readonly handoffCountdown?: boolean;
+  readonly approvalMinutes?: number | null;
 };
 
 export type BotArgs =
@@ -48,6 +49,7 @@ export const BOT_USAGE = `  bot ls                               list bots
                [--check-in <minutes> | --no-check-in]
                [--handoff ask|auto|off|default]  hand over out-of-scope requests
                [--handoff-countdown on|off]      hand over after the countdown when nobody answers
+               [--approval-minutes <1-60>|default]  how long an approval waits before it expires
   bot rm <id>                          archive a bot
   bot message [--urgent] <bot> <text>  message another bot; prints started, queued (position N)
                                        or refused. It waits behind that bot's running turn;
@@ -200,7 +202,8 @@ function hasField(fields: BotFields): boolean {
     fields.checkIn !== undefined ||
     fields.tier !== undefined ||
     fields.handoff !== undefined ||
-    fields.handoffCountdown !== undefined
+    fields.handoffCountdown !== undefined ||
+    fields.approvalMinutes !== undefined
   );
 }
 
@@ -229,6 +232,7 @@ function parseFlags(
   let clearTier = false;
   let handoff: HandoffMode | null | undefined;
   let handoffCountdown: boolean | undefined;
+  let approvalMinutes: number | null | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     if (token === undefined) break;
@@ -390,6 +394,14 @@ function parseFlags(
       index = read.index;
       continue;
     }
+    if (token === "--approval-minutes" || token.startsWith("--approval-minutes=")) {
+      if (!allowName) throw new UsageError("unknown option --approval-minutes: set it with maru bot set");
+      if (approvalMinutes !== undefined) throw new UsageError("--approval-minutes was given twice");
+      const read = readValue(argv, index, "--approval-minutes");
+      approvalMinutes = approvalMinutesOf(read.value);
+      index = read.index;
+      continue;
+    }
     if (token === "--greet") {
       if (allowName) throw new UsageError("unknown option --greet");
       greet = true;
@@ -419,6 +431,7 @@ function parseFlags(
       ...(tier !== undefined ? { tier } : clearTier ? { tier: null } : {}),
       ...(handoff === undefined ? {} : { handoff }),
       ...(handoffCountdown === undefined ? {} : { handoffCountdown }),
+      ...(approvalMinutes === undefined ? {} : { approvalMinutes }),
     },
   };
 }
@@ -438,6 +451,15 @@ function checkInOf(value: string): number {
   const minutes = /^[0-9]+$/.test(value) ? Number(value) : Number.NaN;
   if (!Number.isSafeInteger(minutes) || minutes < 15 || minutes > 1440) {
     throw new UsageError("--check-in is 15 to 1440 minutes");
+  }
+  return minutes;
+}
+
+function approvalMinutesOf(value: string): number | null {
+  if (value === "default") return null;
+  const minutes = /^[0-9]+$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > APPROVAL_MINUTES_MAX) {
+    throw new UsageError(`--approval-minutes is 1 to ${String(APPROVAL_MINUTES_MAX)}, or default`);
   }
   return minutes;
 }
