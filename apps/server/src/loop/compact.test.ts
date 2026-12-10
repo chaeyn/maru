@@ -16,6 +16,7 @@ import { provisionBotFolder } from "../bots/files.js";
 import { readSoul } from "../bots/soul.js";
 import { settleSoulWork } from "../bots/soul-fast.js";
 import { applyTaskUpdate } from "../models/tasks.js";
+import { updateSettings } from "../settings/settings.js";
 import { sendConversation, type LoopHost } from "./engine.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
@@ -161,6 +162,59 @@ describe("compaction", () => {
       expect(soul.sections.outputs).toBe("- Reports go in the reports folder.");
     } finally {
       rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  const http = { id: "acct-1", baseUrl: "https://example.test/v1", apiKey: "test-key" } as const;
+  it.each<readonly [string, ProviderAccount]>([
+    ["messages", { ...http, provider: "anthropic", wire: "messages" }],
+    ["responses", { ...http, provider: "openai", wire: "responses" }],
+    ["chat-completions", { ...http, provider: "openai-compatible", wire: "chat-completions" }],
+    ["agent (Claude Agent SDK)", { id: "acct-1", provider: "claude", wire: "agent", sdk: { apiKey: "test-key" } }],
+    ["agent (Antigravity)", { id: "acct-1", provider: "antigravity", wire: "agent" }],
+  ])(
+    "folds a history over the history budget on the %s wire although the model window is far larger",
+    async (_wire, account) => {
+      const db = open();
+      const { conversationId } = seedOne(db);
+      insertModelWindow(db, 1_000_000);
+      updateSettings(db, { key: "budget-1", historyTokens: 10_000 }, NOW);
+      for (let index = 1; index <= 6; index += 1) insertUser(db, conversationId, `exchange-${String(index)} ${"h".repeat(8_000)}`);
+      const requests: ModelRequest[] = [];
+      const summaries = { n: 0 };
+      const host = makeHost(db, pongs(requests, summaries), account);
+
+      const first = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+      await settle(db, first.turn);
+      expect(summaries.n).toBe(1);
+      const chat = requests.filter((request) => !isSummary(request)).at(-1);
+      const sent = JSON.stringify(chat?.messages ?? []);
+      expect(chat?.system ?? "").toContain(SUMMARY);
+      expect(sent).toContain("exchange-6");
+      expect(sent).toContain("exchange-5");
+      expect(sent).not.toContain("exchange-4");
+      expect(sent.length).toBeLessThan(10_000 * 4);
+
+      const second = sendConversation(host, { conversation: conversationId, id: "msg-2", text: "and again" });
+      await settle(db, second.turn);
+      expect(summaries.n).toBe(1);
+    },
+  );
+
+  it("folds at the default history budget of 160,000 tokens on a 1,000,000-token model", async () => {
+    for (const [chars, folds] of [
+      [150_000 * 4, 0],
+      [170_000 * 4, 1],
+    ] as const) {
+      const db = open();
+      const { conversationId } = seedOne(db);
+      insertModelWindow(db, 1_000_000);
+      for (let index = 1; index <= 4; index += 1) insertUser(db, conversationId, `part-${String(index)} ${"h".repeat(chars / 4)}`);
+      const requests: ModelRequest[] = [];
+      const summaries = { n: 0 };
+      const sent = sendConversation(makeHost(db, pongs(requests, summaries)), { conversation: conversationId, id: "msg-1", text: ASK });
+      await settle(db, sent.turn);
+      expect(summaries.n).toBe(folds);
     }
   });
 
@@ -343,14 +397,49 @@ function insertOld(db: DatabaseSync, conversationId: string): number {
   return message.seq;
 }
 
-function makeHost(db: DatabaseSync, provider: Provider): LoopHost {
+function pongs(requests: ModelRequest[], summaries: { n: number }): Provider {
+  return {
+    wire: "messages",
+    models: () => Promise.resolve({ models: [], builtIn: false }),
+    stream: (request) => {
+      requests.push(request);
+      if (!isSummary(request)) return answer("pong");
+      summaries.n += 1;
+      return summaryAnswer();
+    },
+    classify: () => failure("network", "stop", "failed"),
+  };
+}
+
+function insertModelWindow(db: DatabaseSync, size: number): void {
+  db.prepare(
+    `INSERT INTO models (account_id, model_id, name, effort_levels, context_size, fetched_at)
+     VALUES ('acct-1', 'model-a', 'Model A', '[]', ?, ?)`,
+  ).run(size, NOW);
+}
+
+function insertUser(db: DatabaseSync, conversationId: string, text: string): void {
+  insertMessage(db, {
+    id: `old-${text.split(" ")[0] ?? ""}`,
+    conversationId,
+    kind: "user",
+    authorBotId: null,
+    turnId: null,
+    text,
+    data: {},
+    createdAt: NOW,
+    unread: false,
+  });
+}
+
+function makeHost(db: DatabaseSync, provider: Provider, account: ProviderAccount = accountFor()): LoopHost {
   return {
     db,
     hub: new Hub(db),
     secrets: memorySecrets(),
     fetch: () => Promise.reject(new Error("fetch was not used")),
     now: () => new Date(NOW),
-    loadProvider: () => Promise.resolve({ provider, account: accountFor() }),
+    loadProvider: () => Promise.resolve({ provider, account }),
     tools: [{ name: "search", description: "Look things up", parameters: { type: "object" } }],
   };
 }

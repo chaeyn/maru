@@ -14,6 +14,7 @@ import { applyImageModel, applyTaskUpdate, readTaskModels } from "../models/task
 import { MethodError } from "../protocol/errors.js";
 import { soulApplyMode, writeSoulApplyMode } from "../bots/soul.js";
 import { handoffDefaultMode, handoffSecondsSetting, writeHandoffDefault, writeHandoffSeconds } from "../conversations/route.js";
+import { historyTokensSetting, writeHistoryTokens } from "../loop/compact.js";
 
 const KEY_LIMIT = 256;
 const updateKeys = new WeakMap<DatabaseSync, Map<string, true>>();
@@ -31,6 +32,7 @@ export function readSettings(db: DatabaseSync): Settings {
     resume: raw.get("resume") !== false,
     soulApply: soulApplyMode(db),
     handoff: { default: handoffDefaultMode(db), afterSeconds: handoffSecondsSetting(db) },
+    historyTokens: historyTokensSetting(db),
   };
 }
 
@@ -67,6 +69,7 @@ export function updateSettings(db: DatabaseSync, params: Params<"settings.update
     if (params.soulApply !== undefined && writeSoulApplyMode(db, params.soulApply)) changed = true;
     if (params.handoff?.default !== undefined && writeHandoffDefault(db, params.handoff.default)) changed = true;
     if (params.handoff?.afterSeconds !== undefined && writeHandoffSeconds(db, params.handoff.afterSeconds)) changed = true;
+    if (params.historyTokens !== undefined && writeHistoryTokens(db, params.historyTokens)) changed = true;
     if (changed) appendEvent(db, { type: "settings", ref: "defaults", createdAt: now });
     return readSettings(db);
   });
