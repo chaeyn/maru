@@ -1,7 +1,13 @@
 import type { IpcMain } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 import type { EventFrame, Result } from '@chaeyn/maru-protocol'
-import { USAGE_CHANNEL, USAGE_EVENT_CHANNEL, type UsageListResult } from '../shared/usage'
+import {
+  USAGE_CHANNEL,
+  USAGE_EVENT_CHANNEL,
+  USAGE_TOKENS_CHANNEL,
+  type TokenUsageResult,
+  type UsageListResult,
+} from '../shared/usage'
 import { MaruServerCallError } from './server/client'
 import { registerUsageIpc } from './usageIpc'
 
@@ -21,9 +27,16 @@ const LIST: Result<'usage.list'> = {
   ],
 }
 
+const TOKENS: Result<'usage.tokens'> = {
+  since: '2026-03-10T00:00:00.000Z',
+  until: '2026-03-10T09:00:00.000Z',
+  rows: [],
+}
+
 function setup(
   call: UsageIpcDepsCall,
   onEvent?: (listener: (frame: EventFrame) => void) => () => void,
+  tokens: (since: string) => Promise<Result<'usage.tokens'>> = async () => TOKENS,
 ) {
   const handlers = new Map<string, Handler>()
   const ipc = {
@@ -36,6 +49,7 @@ function setup(
     ipc,
     getWindow: () => ({ isDestroyed: () => false, webContents }),
     call,
+    tokens,
     ...(onEvent ? { onEvent } : {}),
   })
   async function invoke(sender: unknown = webContents, raw?: unknown): Promise<UsageListResult> {
@@ -43,7 +57,12 @@ function setup(
     if (!fn) throw new Error('missing usage handler')
     return fn({ sender }, raw) as Promise<UsageListResult>
   }
-  return { stop, invoke, webContents, sent }
+  async function invokeTokens(sender: unknown, raw: unknown): Promise<TokenUsageResult> {
+    const fn = handlers.get(USAGE_TOKENS_CHANNEL)
+    if (!fn) throw new Error('missing usage tokens handler')
+    return fn({ sender }, raw) as Promise<TokenUsageResult>
+  }
+  return { stop, invoke, invokeTokens, webContents, sent, handlers }
 }
 
 type UsageIpcDepsCall = (refresh: boolean) => Promise<Result<'usage.list'>>
@@ -112,6 +131,48 @@ describe('usage ipc', () => {
       await expect(t.invoke(t.webContents, true)).resolves.toEqual({
         ok: false,
         reason: 'unknown method',
+      })
+    } finally {
+      t.stop()
+    }
+  })
+
+  it('reads token usage from a start time for the app window only, and removes the handler on stop', async () => {
+    const tokens = vi.fn(async () => TOKENS)
+    const t = setup(
+      vi.fn(async () => LIST),
+      undefined,
+      tokens,
+    )
+    await expect(t.invokeTokens(t.webContents, TOKENS.since)).resolves.toEqual({
+      ok: true,
+      usage: TOKENS,
+    })
+    await expect(t.invokeTokens({ id: 99 }, TOKENS.since)).resolves.toEqual({
+      ok: false,
+      reason: 'Usage is not available',
+    })
+    await expect(t.invokeTokens(t.webContents, 42)).resolves.toEqual({
+      ok: false,
+      reason: 'Usage is not available',
+    })
+    expect(tokens.mock.calls).toEqual([[TOKENS.since]])
+    t.stop()
+    expect(t.handlers.has(USAGE_TOKENS_CHANNEL)).toBe(false)
+  })
+
+  it('passes the reason of a failed token read', async () => {
+    const t = setup(
+      vi.fn(async () => LIST),
+      undefined,
+      vi.fn(async () => {
+        throw new MaruServerCallError('unknown_method', 'unknown method usage.tokens')
+      }),
+    )
+    try {
+      await expect(t.invokeTokens(t.webContents, TOKENS.since)).resolves.toEqual({
+        ok: false,
+        reason: 'unknown method usage.tokens',
       })
     } finally {
       t.stop()

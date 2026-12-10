@@ -35,6 +35,7 @@ import {
   updatedLabel,
   type UsageSort,
 } from './present'
+import { TokenUsageSection } from './TokenUsage'
 import './usage.css'
 
 export type UsageSource = {
@@ -205,6 +206,7 @@ export function UsageSettings({ source, now = Date.now, onManageAccounts }: Usag
               ))}
             </div>
           )}
+          <TokenUsageSection now={now} />
           <WebSearchUsage />
         </>
       )}

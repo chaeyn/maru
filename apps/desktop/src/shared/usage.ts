@@ -1,5 +1,8 @@
+import type { TokenUsage } from '@chaeyn/maru-protocol'
+
 export const USAGE_CHANNEL = 'usage:list'
 export const USAGE_EVENT_CHANNEL = 'usage:changed'
+export const USAGE_TOKENS_CHANNEL = 'usage:tokens'
 
 export type UsageAgentName = 'claude' | 'codex' | 'grok' | 'antigravity'
 
@@ -34,7 +37,12 @@ export type UsageListResult =
   | { readonly ok: true; readonly list: UsageListView }
   | { readonly ok: false; readonly reason: string }
 
+export type TokenUsageResult =
+  | { readonly ok: true; readonly usage: TokenUsage }
+  | { readonly ok: false; readonly reason: string }
+
 export type UsageApi = {
   list(refresh: boolean): Promise<UsageListResult>
   onList(listener: (list: UsageListView) => void): () => void
+  tokens(since: string): Promise<TokenUsageResult>
 }
