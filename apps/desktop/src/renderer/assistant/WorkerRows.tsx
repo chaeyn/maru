@@ -13,6 +13,7 @@ import {
   isLiveWorker,
   workerEngineLabel,
   workerActivityLine,
+  workerActivityTitle,
   workerElapsedMs,
   workerSessionKey,
   workerStatusLabel,
@@ -80,6 +81,7 @@ function WorkerRow({
       : formatAgo(Date.parse(worker.updatedAt), now)
   const live = isLiveWorker(worker)
   const line = workerActivityLine(worker) ?? (live ? null : workerStatusLabel(worker))
+  const lineTitle = workerActivityTitle(worker)
   const ownerId = showOwner ? (worker.agentId ?? null) : null
   const ownerLabel = ownerId ? (ownerName ?? ownerId) : null
   return (
@@ -107,12 +109,16 @@ function WorkerRow({
                   <span className="worker-row-sep" aria-hidden="true">
                     ·
                   </span>
-                  <span className="worker-row-result">{line}</span>
+                  <span className="worker-row-result" title={lineTitle}>
+                    {line}
+                  </span>
                 </>
               ) : null}
             </span>
           ) : line ? (
-            <span className="worker-row-result">{line}</span>
+            <span className="worker-row-result" title={lineTitle}>
+              {line}
+            </span>
           ) : null}
           <WorkerDeviceChip worker={worker} />
         </span>

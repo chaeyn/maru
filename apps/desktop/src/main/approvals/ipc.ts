@@ -5,16 +5,8 @@ import {
   type ApprovalsSnapshot,
 } from '../../shared/approvals'
 import type { DockBadge } from '../dock-badge'
+import { notificationBody } from './notificationBody'
 import { createServerApprovalsService, type ServerApprovalsSource } from '../server/approvals'
-
-const NOTIFICATION_BODY_LIMIT = 120
-
-function notificationBody(request: ApprovalRequest): string {
-  const body = `${request.agentId ?? 'An agent'}: ${request.action}`
-  return body.length > NOTIFICATION_BODY_LIMIT
-    ? `${body.slice(0, NOTIFICATION_BODY_LIMIT - 1)}…`
-    : body
-}
 
 export function startApprovals(
   mainWindow: () => BrowserWindow | null,

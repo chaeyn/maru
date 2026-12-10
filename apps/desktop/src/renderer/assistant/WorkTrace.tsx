@@ -88,6 +88,11 @@ function CodeBlock({ label, text }: { label: string; text: string }) {
   )
 }
 
+function rawStepId(step: RunStep, label: string): string | undefined {
+  const raw = step.tool.startsWith('mcp__') ? step.tool : step.title.trim()
+  return raw && raw !== label ? raw : undefined
+}
+
 function StepRowView({
   step,
   onExpand,
@@ -117,7 +122,9 @@ function StepRowView({
           aria-description={t(STEP_STATUS_LABEL[step.status])}
         >
           <Icon name={face.icon} size={14} />
-          <span className="step-title">{face.label}</span>
+          <span className="step-title" title={rawStepId(step, face.label)}>
+            {face.label}
+          </span>
           {hasDetail && <Icon name="chevronRight" size={12} />}
         </Collapsible.Trigger>
         <Collapsible.Content className="step-detail" inert={!expanded}>

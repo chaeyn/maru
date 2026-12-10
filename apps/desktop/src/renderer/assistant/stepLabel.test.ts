@@ -12,6 +12,10 @@ const step = (
 ) => presentStep({ tool, title, input, status })
 
 describe('presentStep', () => {
+  it('words a raw connector id used as the title', () => {
+    expect(step('gmail/work', 'gmail/work send_message').label).toBe('Gmail (work): send message')
+  })
+
   it('labels a search from its query and ignores raw output', () => {
     expect(step('web_search', 'https://example.com/issues/1', '{"query":"venue notes"}')).toEqual({
       icon: 'search',

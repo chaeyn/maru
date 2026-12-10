@@ -72,7 +72,7 @@ export function presentStep(step: StepLabelSource): StepFace {
   }
   const title = step.title.trim()
   if (title && !isRawOutput(title)) {
-    return bound({ icon: iconFor(tool), label: title })
+    return bound({ icon: iconFor(tool), label: toolDisplayName(title) })
   }
   return bound({ icon: iconFor(tool), label: t(genericKey(tool)) })
 }
