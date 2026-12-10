@@ -43,6 +43,8 @@ function noticeLine(message: Message): string {
   return line ?? "";
 }
 
+export const REPLAY_LIMIT = 1000;
+
 export type Resume = { readonly kind: "replay"; readonly after: number } | { readonly kind: "reset" };
 
 export function planResume(db: DatabaseSync, lastSeq: number | null): Resume {
@@ -50,6 +52,7 @@ export function planResume(db: DatabaseSync, lastSeq: number | null): Resume {
   if (lastSeq === null) return { kind: "replay", after: newest };
   if (lastSeq > newest) return { kind: "reset" };
   if (lastSeq === newest) return { kind: "replay", after: lastSeq };
+  if (newest - lastSeq > REPLAY_LIMIT) return { kind: "reset" };
   const row = db.prepare("SELECT min(seq) AS oldest FROM events").get();
   const oldest = row?.oldest;
   if (typeof oldest !== "number" || oldest > lastSeq + 1) return { kind: "reset" };
