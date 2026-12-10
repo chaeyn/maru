@@ -14,7 +14,7 @@ import { AgentError, STEP_LIMIT_FAILURE } from "./error.js";
 import { field, Peer, RpcError, text } from "./jsonrpc.js";
 import { agentLog, closeServer, listen, scriptPath } from "./pool.js";
 import { promptBlocks } from "./prompt.js";
-import { claimSession, freshPlan, planSessionId, sdkTurn, settledWithin, settleSession, type SessionPlan } from "./sdk-sessions.js";
+import { claimSession, freshPlan, planSessionId, sdkTurn, settledWithin, settleSession, type SessionPlan, type TurnEnd } from "./sdk-sessions.js";
 
 const SOCKET_MODE = 0o600;
 const DIR_MODE = 0o700;
@@ -148,7 +148,7 @@ export async function* streamSdk(
   };
   signal?.addEventListener("abort", onAbort, { once: true });
   if (aborted()) onAbort();
-  const run = { answered: false, compacted: false, cost: plan?.kind === "resume" ? plan.session.cost : 0 };
+  const run = { answered: false, apiFailed: false, compacted: false, cost: plan?.kind === "resume" ? plan.session.cost : 0 };
   const spend = (usage: SdkUsage): void => {
     run.cost = usage.costUsd;
     callOptions?.onSpend?.({ ...usage, costUsd: costDelta(plan?.kind === "resume" ? plan.session.cost : null, usage.costUsd) });
@@ -168,8 +168,10 @@ export async function* streamSdk(
           if (message.type === "system" && field(message, "subtype") === "compact_boundary") run.compacted = true;
           const handled = handle(message, state, queue, secrets, spend);
           if (handled !== null) {
-            if (handled.kind === "error") failure = handled.error;
-            else {
+            if (handled.kind === "error") {
+              failure = handled.error;
+              run.apiFailed = handled.api;
+            } else {
               run.answered = true;
               queue.push(handled.done);
             }
@@ -206,10 +208,7 @@ export async function* streamSdk(
     if (endedByBot(signal)) await settledWithin(interrupted, INTERRUPT_WAIT_MS);
     state.query.close();
     await task;
-    if (turn !== null && plan !== null) {
-      const kept = !run.compacted && (endedByBot(signal) || (run.answered && !aborted()));
-      await settleSession(turn, planSessionId(plan), kept ? run.cost : null, Date.now());
-    }
+    if (turn !== null && plan !== null) await settleSession(turn, plan, turnEnd(run, signal), run.cost, Date.now());
     for (const connection of open) connection.destroy();
     await closeServer(bridge);
     await rm(dir, { recursive: true, force: true });
@@ -218,7 +217,15 @@ export async function* streamSdk(
   if (failure instanceof Error) throw failure;
 }
 
-type Handled = { readonly kind: "done"; readonly done: ModelEvent } | { readonly kind: "error"; readonly error: Error };
+type Handled = { readonly kind: "done"; readonly done: ModelEvent } | { readonly kind: "error"; readonly error: Error; readonly api: boolean };
+
+function turnEnd(run: { readonly answered: boolean; readonly apiFailed: boolean; readonly compacted: boolean }, signal: AbortSignal | undefined): TurnEnd {
+  if (run.compacted) return "broken";
+  if (endedByBot(signal)) return "answered";
+  if (signal?.aborted === true) return "broken";
+  if (run.answered) return "answered";
+  return run.apiFailed ? "failed" : "broken";
+}
 
 function handle(
   message: SdkMessage,
@@ -248,12 +255,13 @@ function handle(
     return { kind: "done", done: { type: "done", stop: stopOf(message), rawStop: "end_turn", refusal: "", output: [], error: undefined } };
   }
   if (outcome.kind === "interrupted") {
-    return { kind: "error", error: state.limited ? new AgentError(STEP_LIMIT_FAILURE, null, null) : new Cancelled() };
+    return { kind: "error", error: state.limited ? new AgentError(STEP_LIMIT_FAILURE, null, null) : new Cancelled(), api: false };
   }
   const status = field(message, "api_error_status");
   return {
     kind: "error",
     error: new AgentError(outcome.error, null, null, typeof status === "number" ? { [API_STATUS]: status } : undefined, "claude"),
+    api: typeof status === "number",
   };
 }
 

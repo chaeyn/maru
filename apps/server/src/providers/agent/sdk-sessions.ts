@@ -76,21 +76,24 @@ export function planSessionId(plan: SessionPlan): string {
   return plan.kind === "resume" ? plan.session.id : plan.id;
 }
 
-export async function settleSession(turn: SdkTurn, id: string, cost: number | null, now: number): Promise<void> {
+export type TurnEnd = "answered" | "failed" | "broken";
+
+export async function settleSession(turn: SdkTurn, plan: SessionPlan, end: TurnEnd, cost: number, now: number): Promise<void> {
   try {
-    if (cost === null) await dropSession(id);
-    else await keepSession(turn, id, cost, now);
+    if (end === "answered") await keepSession(turn, planSessionId(plan), turn.messages.map(messagePrint), cost, now);
+    else if (end === "failed" && plan.kind === "resume") await keepSession(turn, plan.session.id, plan.session.sent, cost, now);
+    else await dropSession(planSessionId(plan));
   } finally {
     claims.get(turn)?.();
     claims.delete(turn);
   }
 }
 
-async function keepSession(turn: SdkTurn, id: string, cost: number, now: number): Promise<void> {
+async function keepSession(turn: SdkTurn, id: string, sent: readonly string[], cost: number, now: number): Promise<void> {
   const replaced = sessions.get(turn.key);
   sessions.set(turn.key, {
     id,
-    sent: turn.messages.map(messagePrint),
+    sent,
     account: turn.account,
     cwd: turn.cwd,
     model: turn.model,
