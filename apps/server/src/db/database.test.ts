@@ -185,10 +185,12 @@ describe("migrate from an empty file", () => {
         { version: 67, name: "catch_ups" },
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
         { version: 69, name: "model_usage" },
+        { version: 70, name: "routine_precheck_and_skipped_calls" },
       ]);
-      expect(SCHEMA_VERSION).toBe(69);
+      expect(SCHEMA_VERSION).toBe(70);
       expect(tableNames(db).has("agent_disconnects")).toBe(true);
       expect(tableNames(db).has("catch_ups")).toBe(true);
+      expect(tableNames(db).has("skipped_calls")).toBe(true);
       expect(columnNames(db, "connectors")).toEqual(expect.arrayContaining(["icon", "icon_checked_at"]));
       expect(tableNames(db).has("web_search_providers")).toBe(true);
       expect(columnNames(db, "devices")).toEqual(expect.arrayContaining(["update_target", "machine_id", "device_requests"]));
@@ -435,6 +437,7 @@ describe("migrate from an empty file", () => {
         { version: 67, name: "catch_ups" },
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
         { version: 69, name: "model_usage" },
+        { version: 70, name: "routine_precheck_and_skipped_calls" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -699,6 +702,7 @@ describe("migrate from an empty file", () => {
         { version: 67, name: "catch_ups" },
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
         { version: 69, name: "model_usage" },
+        { version: 70, name: "routine_precheck_and_skipped_calls" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

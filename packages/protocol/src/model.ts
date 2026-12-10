@@ -1353,6 +1353,10 @@ export const schedule = tagged("kind", {
 });
 export type Schedule = Infer<typeof schedule>;
 
+export const PRECHECK_MAX = 1000;
+export const PRECHECK_SKIP_EXIT = 3;
+export const precheckCommand = string({ min: 1, max: PRECHECK_MAX });
+
 export const routine = object(
   {
     id,
@@ -1367,6 +1371,7 @@ export const routine = object(
   {
     lastRun: object({ at: timestamp, result: oneOf(["ok", "failed", "quiet"]) }),
     tier: nullable(taskTierName),
+    precheck: nullable(precheckCommand),
   },
 );
 export type Routine = Infer<typeof routine>;
@@ -1808,9 +1813,22 @@ export const tokenUsageRow = object({
 });
 export type TokenUsageRow = Infer<typeof tokenUsageRow>;
 
-export const tokenUsage = object({
-  since: timestamp,
-  until: timestamp,
-  rows: array(tokenUsageRow, { max: MAX_TOKEN_USAGE_ROWS }),
+export const SKIPPED_CALL_KINDS = ["check-in", "routine"] as const;
+
+export const skippedCallRow = object({
+  bot: nullable(id),
+  botName: nullable(label),
+  kind: oneOf(SKIPPED_CALL_KINDS),
+  calls: integer({ min: 1 }),
 });
+export type SkippedCallRow = Infer<typeof skippedCallRow>;
+
+export const tokenUsage = object(
+  {
+    since: timestamp,
+    until: timestamp,
+    rows: array(tokenUsageRow, { max: MAX_TOKEN_USAGE_ROWS }),
+  },
+  { skipped: array(skippedCallRow, { max: MAX_TOKEN_USAGE_ROWS }) },
+);
 export type TokenUsage = Infer<typeof tokenUsage>;

@@ -15,6 +15,7 @@ export type RoutineArgs =
       readonly enabled?: boolean;
       readonly schedule: Schedule;
       readonly tier?: TaskTierName | null;
+      readonly precheck?: string | null;
     }
   | {
       readonly action: "edit";
@@ -24,6 +25,7 @@ export type RoutineArgs =
       readonly enabled?: boolean;
       readonly schedule?: Schedule;
       readonly tier?: TaskTierName | null;
+      readonly precheck?: string | null;
     }
   | { readonly action: "rm"; readonly id: string }
   | { readonly action: "run"; readonly id: string };
@@ -32,7 +34,9 @@ export const ROUTINE_USAGE = `  routine ls [--bot <id>]          list routines
   routine add --bot <id> --name <name> --prompt <text>
                                        (--every <minutes> | --once <iso> | --days <list> --at <HH:MM> [--at <HH:MM>]... --tz <zone>)
                                        [--id <id>] [--enabled true|false] [--tier <tier> | --no-tier]
+                                       [--precheck <shell command> | --no-precheck]
   routine edit <id> [--name <name>] [--prompt <text>] [--enabled true|false] [--tier <tier> | --no-tier]
+                                       [--precheck <shell command> | --no-precheck]
                                        [--every <minutes> | --once <iso> | --days <list> --at <HH:MM> [--at <HH:MM>]... --tz <zone>]
   routine rm <id>                      remove a routine
   routine run <id>                     run a routine now
@@ -57,6 +61,7 @@ type Bag = {
   weekly: boolean;
   positionals: string[];
   tier?: TaskTierName | null;
+  precheck?: string | null;
 };
 
 export function parseRoutineArgs(argv: readonly string[]): RoutineArgs {
@@ -93,6 +98,7 @@ export async function runRoutine(args: RoutineArgs, socketPath: string, options:
           schedule: args.schedule,
           ...(args.enabled === undefined ? {} : { enabled: args.enabled }),
           ...(args.tier === undefined ? {} : { tier: args.tier }),
+          ...(args.precheck === undefined ? {} : { precheck: args.precheck }),
         },
         undefined,
         options.env,
@@ -111,6 +117,7 @@ export async function runRoutine(args: RoutineArgs, socketPath: string, options:
           ...(args.enabled === undefined ? {} : { enabled: args.enabled }),
           ...(args.schedule === undefined ? {} : { schedule: args.schedule }),
           ...(args.tier === undefined ? {} : { tier: args.tier }),
+          ...(args.precheck === undefined ? {} : { precheck: args.precheck }),
         },
         undefined,
         options.env,
@@ -135,6 +142,7 @@ function parseLs(argv: readonly string[]): RoutineArgs {
     bag.id !== undefined ||
     bag.enabled !== undefined ||
     bag.tier !== undefined ||
+    bag.precheck !== undefined ||
     bag.every !== undefined ||
     bag.once !== undefined ||
     bag.weekly;
@@ -158,6 +166,7 @@ function parseAdd(argv: readonly string[]): RoutineArgs {
     ...(bag.id === undefined ? {} : { id: bag.id }),
     ...(bag.enabled === undefined ? {} : { enabled: bag.enabled }),
     ...(bag.tier === undefined ? {} : { tier: bag.tier }),
+    ...(bag.precheck === undefined ? {} : { precheck: bag.precheck }),
   };
 }
 
@@ -176,6 +185,7 @@ function parseEdit(argv: readonly string[]): RoutineArgs {
     ...(bag.enabled === undefined ? {} : { enabled: bag.enabled }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(bag.tier === undefined ? {} : { tier: bag.tier }),
+    ...(bag.precheck === undefined ? {} : { precheck: bag.precheck }),
   };
 }
 
@@ -246,6 +256,18 @@ function parseFlags(argv: readonly string[]): Bag {
     if (token === "--no-tier") {
       if (bag.tier !== undefined) throw new UsageError("--tier and --no-tier cannot be combined");
       bag.tier = null;
+      continue;
+    }
+    if (token === "--precheck" || token.startsWith("--precheck=")) {
+      const read = readOption(argv, index, "--precheck");
+      if (bag.precheck !== undefined) throw new UsageError("repeat --precheck");
+      bag.precheck = read.value;
+      index = read.index;
+      continue;
+    }
+    if (token === "--no-precheck") {
+      if (bag.precheck !== undefined) throw new UsageError("--precheck and --no-precheck cannot be combined");
+      bag.precheck = null;
       continue;
     }
     if (token === "--enabled" || token.startsWith("--enabled=")) {

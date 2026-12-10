@@ -5,6 +5,7 @@ import { createBot, deleteBot } from "../bots/bots.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { recordModelUsage } from "./model-usage.js";
+import { recordSkippedCall } from "./skipped.js";
 import { readTokenUsage } from "./tokens.js";
 
 const NOW = new Date("2026-03-10T18:00:00.000Z");
@@ -51,6 +52,30 @@ describe("token usage by bot, model, and kind", () => {
     expect(usage.rows.map((row) => isBackgroundUsage(row.kind))).toEqual([false, true, false]);
     expect(usage.rows.map(cacheHitRate)).toEqual([20_000 / 22_000, null, 0]);
     expect(parse(METHODS["usage.tokens"].result, usage).ok).toBe(true);
+  });
+
+  it("counts the model calls that were skipped in the period, per bot and kind", () => {
+    const db = open();
+    for (const [kind, bot, at] of [
+      ["check-in", "bot-a", "2026-03-10T08:00:00.000Z"],
+      ["check-in", "bot-a", "2026-03-10T08:15:00.000Z"],
+      ["check-in", "bot-b", "2026-03-10T08:15:00.000Z"],
+      ["check-in", "bot-a", "2026-03-09T23:59:59.000Z"],
+    ] as const) {
+      recordSkippedCall(db, { kind, botId: bot, createdAt: at });
+    }
+    recordSkippedCall(db, { kind: "routine", botId: "bot-b", routineId: "r-1", createdAt: "2026-03-10T09:00:00.000Z" });
+    const usage = readTokenUsage(db, TODAY, NOW);
+    expect(usage.skipped).toEqual([
+      { bot: "bot-a", botName: "Ada", kind: "check-in", calls: 2 },
+      { bot: "bot-b", botName: "Bea", kind: "check-in", calls: 1 },
+      { bot: "bot-b", botName: "Bea", kind: "routine", calls: 1 },
+    ]);
+    expect(parse(METHODS["usage.tokens"].result, usage).ok).toBe(true);
+    expect(parse(METHODS["usage.tokens"].result, { ...usage, skipped: undefined }).ok).toBe(false);
+    const { skipped, ...older } = usage;
+    expect(skipped).toHaveLength(3);
+    expect(parse(METHODS["usage.tokens"].result, older).ok).toBe(true);
   });
 
   it("matches what the provider reported for a test day, in tokens and in cost", () => {

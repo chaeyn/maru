@@ -277,6 +277,55 @@ describe("check-ins", () => {
     expect(countOf(db, "SELECT count(*) AS n FROM turns WHERE trigger = 'wake'")).toBe(2);
   });
 
+  it("counts each skipped check-in, and fires again when a connector the bot can use changed", async () => {
+    const db = open();
+    seed(db);
+    const clock = mutableClock(Date.parse(NOW));
+    const host = hostAt(db, clock, () => answer("ok"));
+    const timer = fakeLater();
+    stops.push(startScheduler(host, timer.later));
+    db.prepare(
+      "INSERT INTO connectors (id, title, transport, url, auth) VALUES ('mail', 'Mail', 'http', 'https://example.com/mcp', 'none')",
+    ).run();
+    db.prepare(
+      "INSERT INTO connections (id, connector_id, label, state, created_at) VALUES ('conn-1', 'mail', 'main', 'connected', ?)",
+    ).run(NOW);
+    updateBot(db, { id: "bot-1", key: "k-1", checkIn: 15 }, NOW);
+    noteSchedule(db);
+    const wakeTurns = () => countOf(db, "SELECT count(*) AS n FROM turns WHERE trigger = 'wake'");
+    const skipped = () => countOf(db, "SELECT count(*) AS n FROM skipped_calls WHERE kind = 'check-in' AND bot_id = 'bot-1'");
+
+    clock.set(Date.parse(NOW) + 15 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(1);
+    expect(skipped()).toBe(0);
+
+    clock.set(Date.parse(NOW) + 30 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(1);
+    expect(skipped()).toBe(1);
+
+    db.prepare("UPDATE connections SET state = 'needs_auth' WHERE id = 'conn-1'").run();
+    clock.set(Date.parse(NOW) + 45 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(2);
+
+    db.prepare("UPDATE connections SET tools = '[{\"name\":\"read_mail\"}]' WHERE id = 'conn-1'").run();
+    clock.set(Date.parse(NOW) + 60 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(3);
+
+    clock.set(Date.parse(NOW) + 75 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(3);
+    expect(skipped()).toBe(2);
+  });
+
   it("skips a check-in missed while the server was off to the next interval", () => {
     const db = open();
     seed(db);

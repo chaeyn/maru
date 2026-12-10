@@ -125,6 +125,26 @@ function serveConnection(features: readonly string[]) {
 }
 
 describe('TokenUsageSection', () => {
+  it('tells how many check-ins and routine runs were skipped without a model call', async () => {
+    const usage: TokenUsage = {
+      ...USAGE,
+      skipped: [
+        { bot: 'bot-a', botName: 'Ada', kind: 'check-in', calls: 12 },
+        { bot: 'bot-b', botName: 'Bea', kind: 'check-in', calls: 3 },
+        { bot: 'bot-a', botName: 'Ada', kind: 'routine', calls: 4 },
+      ],
+    }
+    renderTokens(sourceOf({ kind: 'ok', usage }))
+    const note = await screen.findByTestId('usage-skipped')
+    expect(note.textContent).toBe('Skipped with no model call: 15 check-ins, 4 routine runs')
+  })
+
+  it('shows no skipped line when the server reports none or is older', async () => {
+    renderTokens(sourceOf())
+    await screen.findByRole('table', { name: /chat calls/i })
+    expect(screen.queryByTestId('usage-skipped')).toBeNull()
+  })
+
   it('reads today, sums the period, and lists chat calls by bot apart from background calls', async () => {
     const source = sourceOf()
     renderTokens(source)

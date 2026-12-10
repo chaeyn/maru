@@ -16,7 +16,7 @@ export const MAX_ROUTINES_PER_BOT = 20;
 const updateKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 const deleteKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 
-const COLUMNS = "id, bot_id, name, prompt, schedule, enabled, last_run_at, next_run_at, created_at, model_tier";
+const COLUMNS = "id, bot_id, name, prompt, schedule, enabled, last_run_at, next_run_at, created_at, model_tier, precheck";
 
 export function listRoutinesFor(db: DatabaseSync, caller: Caller, bot: string | undefined): { routines: Routine[] } {
   if (caller.kind === "bot") {
@@ -38,13 +38,14 @@ export function insertRoutineRow(
     readonly createdAt: string;
     readonly now: Date;
     readonly tier?: string | null;
+    readonly precheck?: string | null;
   },
 ): void {
   const schedule = canonicalize(input.schedule);
   db.prepare(
     `INSERT INTO routines (
-      id, bot_id, name, prompt, schedule, enabled, last_run_at, next_run_at, created_at, model_tier
-    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+      id, bot_id, name, prompt, schedule, enabled, last_run_at, next_run_at, created_at, model_tier, precheck
+    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
   ).run(
     input.id,
     input.botId,
@@ -55,6 +56,7 @@ export function insertRoutineRow(
     input.enabled ? nextRun(schedule, input.now) : null,
     input.createdAt,
     input.tier ?? null,
+    input.precheck ?? null,
   );
 }
 
@@ -66,6 +68,7 @@ export function createRoutine(db: DatabaseSync, caller: Caller, params: Params<"
       return existing;
     }
     assertOwn(caller, params.bot);
+    assertPrecheckAllowed(caller, params.precheck);
     if (readBot(db, params.bot) === null) throw new MethodError("not_found", `no bot ${params.bot}`);
     assertEveryInterval(params.schedule);
     const count = db.prepare("SELECT count(*) AS n FROM routines WHERE bot_id = ?").get(params.bot);
@@ -85,6 +88,7 @@ export function createRoutine(db: DatabaseSync, caller: Caller, params: Params<"
       createdAt,
       now,
       tier: params.tier ?? null,
+      precheck: params.precheck ?? null,
     });
     writeNote(db, conversationId, "created", params.name, createdAt);
     appendEvent(db, { type: "routine", ref: params.id, createdAt });
@@ -108,6 +112,7 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
     const current = readRoutine(db, params.id);
     if (current === null) throw new MethodError("not_found", `no routine ${params.id}`);
     assertOwn(caller, current.bot);
+    assertPrecheckAllowed(caller, params.precheck);
     if (params.schedule !== undefined && params.schedule.kind !== current.schedule.kind) {
       throw new MethodError("invalid_params", "an edit keeps the schedule kind");
     }
@@ -117,8 +122,10 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
     const name = params.name ?? current.name;
     const prompt = params.prompt ?? current.prompt;
     const tier = params.tier === undefined ? current.tier ?? null : params.tier;
+    const precheck = params.precheck === undefined ? current.precheck ?? null : params.precheck;
     const same =
       name === current.name &&
+      (current.precheck ?? null) === precheck &&
       prompt === current.prompt &&
       enabled === current.enabled &&
       (current.tier ?? null) === tier &&
@@ -128,7 +135,7 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
       const next =
         params.schedule !== undefined || params.enabled !== undefined ? due(schedule, enabled, now) : current.nextRunAt;
       db.prepare(
-        "UPDATE routines SET name = ?, prompt = ?, schedule = ?, enabled = ?, next_run_at = ?, model_tier = ?, failures = CASE WHEN ? = 1 AND enabled = 0 THEN 0 ELSE failures END WHERE id = ?",
+        "UPDATE routines SET name = ?, prompt = ?, schedule = ?, enabled = ?, next_run_at = ?, model_tier = ?, precheck = ?, failures = CASE WHEN ? = 1 AND enabled = 0 THEN 0 ELSE failures END WHERE id = ?",
       ).run(
         name,
         prompt,
@@ -136,6 +143,7 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
         enabled ? 1 : 0,
         next,
         tier,
+        precheck,
         enabled ? 1 : 0,
         current.id,
       );
@@ -178,6 +186,12 @@ function listRoutines(db: DatabaseSync, botId: string | undefined): Routine[] {
       ? db.prepare(`SELECT ${COLUMNS} FROM routines ORDER BY name, id`).all()
       : db.prepare(`SELECT ${COLUMNS} FROM routines WHERE bot_id = ? ORDER BY name, id`).all(botId);
   return rows.map((row) => toRoutine(db, row));
+}
+
+function assertPrecheckAllowed(caller: Caller, precheck: string | null | undefined): void {
+  if (caller.kind === "bot" && precheck !== undefined) {
+    throw new MethodError("forbidden", "only a person can set a routine's pre-check command");
+  }
 }
 
 function assertEveryInterval(schedule: Schedule): void {
@@ -244,7 +258,12 @@ function toRoutine(db: DatabaseSync, row: Row): Routine {
     nextRunAt: textOrNull(row, "next_run_at"),
     ...(lastRun === null ? {} : { lastRun }),
     ...tierField(textOrNull(row, "model_tier")),
+    ...precheckField(textOrNull(row, "precheck")),
   });
+}
+
+function precheckField(value: string | null): { precheck: string } | Record<string, never> {
+  return value === null ? {} : { precheck: value };
 }
 
 function tierField(value: string | null): { tier: "default" | "fast" | "standard" | "deep" | "visual" } | Record<string, never> {
