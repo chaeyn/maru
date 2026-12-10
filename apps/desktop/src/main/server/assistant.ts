@@ -16,8 +16,10 @@ import type {
   Result,
   Turn,
 } from '@chaeyn/maru-protocol'
-import { featureMissingText, isNewerMessage } from '@chaeyn/maru-protocol'
+import { FeatureMissingError, featureMissingText, isNewerMessage } from '@chaeyn/maru-protocol'
 import {
+  type MessageSearchInput,
+  type MessageSearchResult,
   mainSessionKey,
   type AssistantPush,
   type CreateAgentResult,
@@ -79,11 +81,14 @@ export type CreateServerBotInput = {
   greetingLanguage?: Params<'bot.create'>['greetingLanguage']
 }
 
+const SEARCH_LIMIT = 20
+
 export type ServerAssistant = {
   apply(frame: EventFrame): void
   resume(): void
   openSession(sessionKey: string): Promise<SessionHistory>
   loadOlder(sessionKey: string): Promise<SessionHistory>
+  searchMessages(input: MessageSearchInput): Promise<MessageSearchResult>
   send(input: SendInput): Promise<SendResult>
   abort(sessionKey: string): Promise<void>
   queue(sessionKey: string, action: QueueAction): Promise<QueueResult>
@@ -972,6 +977,41 @@ export function createServerAssistant(deps: ServerAssistantDeps): ServerAssistan
       for (const turn of page.turns) noteTurn(turn)
       loaded.set(id, { oldest: page.messages[0]?.seq ?? paging.oldest, more: page.more })
       return { messages: draw(page.messages, page.turns, !page.more), hasMore: page.more }
+    },
+    async searchMessages(input) {
+      try {
+        const query = input.query.trim()
+        if (query === '') return { ok: true, hits: [] }
+        const found = await deps.call('message.search', {
+          query,
+          limit: SEARCH_LIMIT,
+          ...(input.agentId ? { bot: input.agentId } : {}),
+          ...(input.from === undefined ? {} : { from: new Date(input.from).toISOString() }),
+          ...(input.to === undefined ? {} : { to: new Date(input.to).toISOString() }),
+        })
+        return {
+          ok: true,
+          hits: found.hits.flatMap((hit) => {
+            const sessionKey = sessionKeyOf(hit.conversation)
+            if (!sessionKey) return []
+            return [
+              {
+                id: hit.message,
+                sessionKey,
+                agentId: hit.bot,
+                seq: hit.seq,
+                timestamp: Date.parse(hit.createdAt),
+                snippet: hit.snippet,
+              },
+            ]
+          }),
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          reason: error instanceof FeatureMissingError ? 'unsupported' : 'unavailable',
+        }
+      }
     },
     async send(input) {
       try {

@@ -161,6 +161,7 @@ export const STATES = [
   { id: "chat-bot3", scenario: "default", enter: ["bot", 3] },
   { id: "palette", scenario: "default", enter: ["palette"] },
   { id: "palette-artifacts", scenario: "default", enter: ["palette-artifacts"] },
+  { id: "palette-messages", scenario: "default", enter: ["palette-messages"] },
   { id: "chat-artifacts", scenario: "default", enter: ["chat-artifacts"] },
   { id: "palette-artifacts-mixed", scenario: "default", enter: ["palette-artifacts-mixed"] },
   { id: "feedback", scenario: "default", enter: ["feedback"] },
@@ -2465,6 +2466,18 @@ export async function enterState(action, arg, mac) {
           : null,
       "feedback preview",
     );
+  }
+  if (action === "palette-messages") {
+    await enterState("palette", undefined, mac);
+    const input = await wait(() => document.querySelector(".palette-input"), "palette");
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    if (setter) setter.call(input, "proposal draft");
+    else input.value = "proposal draft";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return wait(
+      () => document.querySelector(".palette [role='group'][aria-label='Messages'] [role='option']"),
+      "message hits",
+    ).then(() => true);
   }
   if (action === "palette-artifacts") {
     const search = document.querySelector(

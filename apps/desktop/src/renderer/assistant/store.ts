@@ -6,6 +6,8 @@ import {
   type SaveModelChainResult,
 } from '../../shared/model-chains'
 import {
+  type MessageSearchInput,
+  type MessageSearchResult,
   firstUnreadAfterSeq,
   isServerMessageId,
   isHistoricalMaruChat,
@@ -177,6 +179,7 @@ export type AssistantState = {
   historyReads: Record<string, { pending: number; live: Message[] }>
   historyPaging: Record<string, { older: 'more' | 'start' | 'loading'; epoch: number }>
   memberMarkerSearch: Record<string, boolean>
+  reveal: { sessionKey: string; messageId: string } | null
   outbox: Record<string, TimelineEntry[]>
   view: View | null
   rail: Rail
@@ -199,6 +202,8 @@ export type LocalEvent =
   | { type: 'select-agent'; agentId: string }
   | { type: 'select-group'; groupId: string; coordinatorId: string; sessionKey: string }
   | { type: 'select-session'; sessionKey: string }
+  | { type: 'reveal-message'; sessionKey: string; messageId: string }
+  | { type: 'reveal-done'; sessionKey: string; messageId: string }
   | { type: 'rail-open'; open: boolean }
   | { type: 'rail-tab'; tab: RailTab }
   | { type: 'select-subagent'; sessionKey: string | null }
@@ -263,6 +268,7 @@ export const initialState: AssistantState = {
   historyReads: {},
   historyPaging: {},
   memberMarkerSearch: {},
+  reveal: null,
   outbox: {},
   view: null,
   rail: { open: true, tab: 'workers', child: null },
@@ -881,6 +887,13 @@ export function applyPush(state: AssistantState, event: StoreEvent): AssistantSt
     case 'open-session':
     case 'select-session':
       return withView(state, sessionView(state, event.sessionKey))
+    case 'reveal-message':
+      return { ...state, reveal: { sessionKey: event.sessionKey, messageId: event.messageId } }
+    case 'reveal-done':
+      return state.reveal?.sessionKey === event.sessionKey &&
+        state.reveal.messageId === event.messageId
+        ? { ...state, reveal: null }
+        : state
     case 'select-agent':
       return withView(state, agentView(state, event.agentId))
     case 'select-group':
@@ -1628,6 +1641,8 @@ export type AssistantStore = {
   queue(sessionKey: string, action: QueueAction): Promise<void>
   loadTranscript(sessionKey: string): void
   loadOlder(sessionKey: string): void
+  searchMessages(input: MessageSearchInput): Promise<MessageSearchResult>
+  revealMessage(sessionKey: string, messageId: string): void
   reading(sessionKey: string, atBottom: boolean): void
   setRoutineEnabled(id: string, enabled: boolean): Promise<RoutineActionResult>
   updateRoutineSchedule(id: string, schedule: RoutineScheduleInput): Promise<RoutineActionResult>
@@ -2540,6 +2555,16 @@ export function createAssistantStore(
       }
       if (!ok || !createdId) return { ok: false as const, error }
       return { ok: true as const, agentId: createdId }
+    },
+    async searchMessages(input) {
+      if (!api.searchMessages) return { ok: false as const, reason: 'unsupported' as const }
+      return api
+        .searchMessages(input)
+        .catch(() => ({ ok: false as const, reason: 'unavailable' as const }))
+    },
+    revealMessage(sessionKey, messageId) {
+      dispatch({ type: 'select-session', sessionKey })
+      dispatch({ type: 'reveal-message', sessionKey, messageId })
     },
     async newBotModels() {
       if (!api.newBotModels) return NO_NEW_BOT_MODELS

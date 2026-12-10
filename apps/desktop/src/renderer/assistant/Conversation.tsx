@@ -640,6 +640,21 @@ export function Conversation({
   const onLoadOlder = useCallback(() => {
     if (threadKey) store.loadOlder(threadKey)
   }, [store, threadKey])
+  const reveal = state.reveal?.sessionKey === threadKey ? state.reveal.messageId : null
+  const revealIds = useMemo(() => new Set(messages?.map((message) => message.id)), [messages])
+  useEffect(() => {
+    if (!reveal || !threadKey || transcript?.status !== 'ready') return
+    if (revealIds.has(reveal)) return
+    if (older === 'more') onLoadOlder()
+    else if (older === 'start')
+      store.dispatch({ type: 'reveal-done', sessionKey: threadKey, messageId: reveal })
+  }, [reveal, threadKey, transcript?.status, revealIds, older, onLoadOlder, store])
+  const onRevealed = useCallback(
+    (messageId: string) => {
+      if (threadKey) store.dispatch({ type: 'reveal-done', sessionKey: threadKey, messageId })
+    },
+    [store, threadKey],
+  )
   const reportFollowing = useCallback(
     (following: boolean) => {
       if (threadKey) store.reading(threadKey, following)
@@ -777,6 +792,8 @@ export function Conversation({
         onOpenMention={openMention}
         older={older}
         onLoadOlder={onLoadOlder}
+        reveal={reveal}
+        onRevealed={onRevealed}
         onFollowingChange={reportFollowing}
         visible={visible}
         header={

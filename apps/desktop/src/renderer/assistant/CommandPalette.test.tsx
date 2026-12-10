@@ -59,7 +59,7 @@ const index: AssistantIndex = {
   routines: [],
 }
 
-function stubApi(): AssistantApi {
+function stubApi(extra: Partial<AssistantApi> = {}): AssistantApi {
   return {
     snapshot: vi.fn(async () => ({ index, runs: [], subagents: [] })),
     openSession: vi.fn(async () => []),
@@ -76,13 +76,14 @@ function stubApi(): AssistantApi {
     deleteAgent: vi.fn(async () => ({ ok: false as const, error: 'unavailable' })),
     openRoutineSession: vi.fn(async () => ({ ok: false as const, error: 'No session yet' })),
     subscribe: vi.fn(() => () => undefined),
+    ...extra,
   }
 }
 
-async function renderPanel() {
+async function renderPanel(api: AssistantApi = stubApi()) {
   render(
     <AssistantApp
-      api={stubApi()}
+      api={api}
       platform="linux"
       versions={null}
       hasApprovals={false}
@@ -113,6 +114,50 @@ describe('CommandPalette', () => {
 
     fireEvent.change(input, { target: { value: 'zzz' } })
     expect(screen.queryAllByRole('option')).toHaveLength(0)
+  })
+
+  it('finds message text, shows bot, date and snippet, and opens the message', async () => {
+    const searchMessages = vi.fn(async () => ({
+      ok: true as const,
+      hits: [
+        {
+          id: 'm-old',
+          sessionKey: 'agent:writing:main',
+          agentId: 'writing',
+          seq: 4,
+          timestamp: Date.UTC(2026, 10, 10, 12),
+          snippet: 'agreed the «launch» budget',
+        },
+      ],
+    }))
+    await renderPanel(stubApi({ searchMessages }))
+    press('k')
+    const input = screen.getByRole('combobox', { name: 'Search bots, chats, actions' })
+    fireEvent.change(input, { target: { value: 'launch bot:writ from:2026-11-01' } })
+
+    const option = await screen.findByRole('option', { name: /agreed the launch budget/u })
+    expect(option.textContent).toContain('Writing')
+    expect(option.querySelector('mark')?.textContent).toBe('launch')
+    expect(searchMessages).toHaveBeenCalledWith({
+      query: 'launch',
+      agentId: 'writing',
+      from: new Date(2026, 10, 1).getTime(),
+    })
+
+    fireEvent.click(option)
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
+    expect(screen.getByLabelText('Writing', { selector: '.context-chip' })).toBeTruthy()
+  })
+
+  it('does not search for one character or in the actions-only list', async () => {
+    const searchMessages = vi.fn(async () => ({ ok: true as const, hits: [] }))
+    await renderPanel(stubApi({ searchMessages }))
+    press('k')
+    const input = screen.getByRole('combobox', { name: 'Search bots, chats, actions' })
+    fireEvent.change(input, { target: { value: 'a' } })
+    fireEvent.change(input, { target: { value: '>split' } })
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(searchMessages).not.toHaveBeenCalled()
   })
 
   it('opens the highlighted result on Enter and closes', async () => {
