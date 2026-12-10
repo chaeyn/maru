@@ -54,7 +54,7 @@ import {
   type ToolCall,
 } from "../providers/index.js";
 import type { SecretStore } from "../secrets/store.js";
-import { meteredStream, recordModelUsage, turnUsageKind } from "../usage/model-usage.js";
+import { meteredStream, recordModelUsage, turnCacheTtl, turnUsageKind } from "../usage/model-usage.js";
 import { MODEL_TOOLS } from "../tools/catalog.js";
 import { isQuickConversation, QUICK_COMMANDS_TEXT, quickSystemExtra, quickTools } from "../quick/context.js";
 import { connectionLines } from "../tools/connector.js";
@@ -1042,6 +1042,7 @@ async function collect(
     }),
     signal: attempt.signal,
     cacheKey: promptCacheKey(active.conversationId, active.botId),
+    cacheTtl: turnCacheTtl(active.trigger),
     ...(system.length === 0 ? {} : { system }),
     ...(note.length === 0 ? {} : { note }),
     ...(tools === undefined ? {} : { tools }),

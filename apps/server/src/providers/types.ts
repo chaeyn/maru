@@ -3,7 +3,9 @@ import type { ModelEvent, Stop, ToolCall, Usage, Wire } from "./reduce.js";
 
 export type { ModelEvent, Stop, ToolCall, Usage, Wire };
 
-export const PROMPT_CACHE_MS = 5 * 60_000;
+export type CacheTtl = "5m" | "1h";
+
+export const CACHE_TTL_MS: Readonly<Record<CacheTtl, number>> = { "5m": 5 * 60_000, "1h": 60 * 60_000 };
 
 export type HttpAccount = {
   readonly id: string;
@@ -72,6 +74,7 @@ export type ModelRequest = {
   readonly signal?: AbortSignal;
   readonly effort?: string;
   readonly cacheKey?: string;
+  readonly cacheTtl?: CacheTtl;
 };
 
 export type FetchLike = typeof fetch;

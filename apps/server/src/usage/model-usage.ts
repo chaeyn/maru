@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { TurnUsage, UsageKind } from "@chaeyn/maru-protocol";
 import { int } from "../db/rows.js";
 import type { TurnTrigger } from "../db/schema.js";
-import type { ModelEvent, ModelRequest, Provider, ProviderAccount, ProviderCallOptions, Usage } from "../providers/types.js";
+import type { CacheTtl, ModelEvent, ModelRequest, Provider, ProviderAccount, ProviderCallOptions, Usage } from "../providers/types.js";
 
 export type ModelCall = {
   readonly kind: UsageKind;
@@ -29,6 +29,10 @@ export function turnUsageKind(trigger: TurnTrigger): UsageKind {
   if (trigger === "routine") return "routine";
   if (trigger === "wake") return "check-in";
   return "chat";
+}
+
+export function turnCacheTtl(trigger: TurnTrigger): CacheTtl {
+  return turnUsageKind(trigger) === "chat" ? "1h" : "5m";
 }
 
 export function recordModelUsage(db: DatabaseSync, report: UsageReport, usage: ModelUsage): void {

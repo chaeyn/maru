@@ -8,7 +8,7 @@ import { outcomeOf, scrubSecrets, type SdkMessage, type SdkUsage } from "../../e
 import { CLAUDE_ENGINE, CLAUDE_SESSION_OPTIONS } from "../../engines/claude.js";
 import { STEP_LIMIT_NOTE } from "../../loop/step-limit.js";
 import { MODEL_TOOLS } from "../../tools/catalog.js";
-import { Cancelled, endedByBot, type AgentAccount, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelEvent, type ModelRequest, type ProviderCallOptions, type Stop } from "../types.js";
+import { Cancelled, endedByBot, type AgentAccount, type AgentToolCall, type AgentToolResult, type CacheTtl, type ContentBlock, type ModelEvent, type ModelRequest, type ProviderCallOptions, type Stop } from "../types.js";
 import { API_STATUS } from "./api-status.js";
 import { AgentError, STEP_LIMIT_FAILURE } from "./error.js";
 import { field, Peer, RpcError, text } from "./jsonrpc.js";
@@ -30,9 +30,9 @@ export function isSdkAccount(account: AgentAccount): account is SdkTurnAccount {
   return account.sdk !== undefined;
 }
 
-export function sdkTurnEnv(account: SdkTurnAccount, base: NodeJS.ProcessEnv): Record<string, string> {
+export function sdkTurnEnv(account: SdkTurnAccount, base: NodeJS.ProcessEnv, ttl: CacheTtl = "5m"): Record<string, string> {
   const config = sdkConfigDir(account.id);
-  const extra: Record<string, string> = { ...CLAUDE_ENGINE.env, ...(config === null ? {} : { CLAUDE_CONFIG_DIR: config }) };
+  const extra: Record<string, string> = { ...CLAUDE_ENGINE.env, CLAUDE_CODE_PROMPT_CACHE_TTL: ttl, ...(config === null ? {} : { CLAUDE_CONFIG_DIR: config }) };
   if (account.sdk.baseUrl !== undefined) extra["ANTHROPIC_BASE_URL"] = account.sdk.baseUrl.replace(/\/v1\/?$/, "");
   const env = sdkRunEnv(base, account.sdk.apiKey, extra);
   if (account.sdk.baseUrl === undefined) delete env["ANTHROPIC_BASE_URL"];
@@ -120,7 +120,7 @@ export async function* streamSdk(
       prompt: promptInput(request, released, current?.kind === "resume" ? current.from : 0),
       options: {
         cwd,
-        env: runtime.env === undefined ? sdkTurnEnv(account, process.env) : sdkTurnEnv(account, runtime.env),
+        env: sdkTurnEnv(account, runtime.env ?? process.env, request.cacheTtl),
         ...(request.model.length === 0 ? {} : { model: request.model }),
         permissionMode: "default",
         mcpServers: {
