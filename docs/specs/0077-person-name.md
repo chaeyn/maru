@@ -24,7 +24,7 @@ The app shows, in this order: the name on the server, the macOS account's full n
 ### Where it shows and is set
 
 - The sidebar account chip and its initial, and the account menu header. The menu header has a muted second line "on <device name>"; devices keep their names in Settings → Devices.
-- Settings → Account (Models) has a **Name** row with a field and Save. An empty field clears the name. On a server without the setting the row shows the update-needed notice and no field.
+- Settings → General has a **Name** row, first in the section, with a field and Save. An empty field clears the name. On a server without the setting the row shows the update-needed notice and no field.
 - Get started has one field, "What should your bots call you?", prefilled with the macOS full name, with Save and Not now. It shows only while the server supports the setting and no name is set.
 
 ### Bots
@@ -38,5 +38,5 @@ The sender label of the person's messages in team chats and bot-to-bot exchanges
 ## Test plan
 
 - Server: the setting stores, reports, clears, and emits one event per change; the CLI parses `--name` and `--no-name` and refuses a bad name; the prompt carries the name line only when a name is set.
-- Desktop: the chip shows the server name on two clients, then the macOS name, then "You", never the device; a server without the setting keeps the macOS name; the Account row saves and clears the name, refuses 41 characters, and shows the notice on an old server; the first-run field prefills, saves, and skips; a second device sees a name saved on the first.
-- `npm run ui:audit` states `settings-account-name` and `sidebar-account-chip`, in en and ko.
+- Desktop: the chip shows the server name on two clients, then the macOS name, then "You", never the device; a server without the setting keeps the macOS name; the General row saves and clears the name, refuses 41 characters, and shows the notice on an old server; the first-run field prefills, saves, and skips; a second device sees a name saved on the first.
+- `npm run ui:audit` states `settings-general-name` and `sidebar-account-chip`, in en and ko.

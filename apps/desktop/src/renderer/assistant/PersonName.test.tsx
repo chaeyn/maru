@@ -49,7 +49,7 @@ function withoutName(): ServerSettingsApi {
   }
 }
 
-describe('Account name row', () => {
+describe('General name row', () => {
   it('saves the typed name on the server and clears it when emptied', async () => {
     const settings = createFakeServerSettings()
     const update = vi.spyOn(settings, 'update')
