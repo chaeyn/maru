@@ -76,6 +76,7 @@ export type CreateServerBotInput = {
   emoji?: string | null
   title?: string | null
   instructions?: string | null
+  template?: string
   chain?: { account: string; model: string } | null
   greet?: boolean
   greetingLanguage?: Params<'bot.create'>['greetingLanguage']
@@ -1123,6 +1124,7 @@ export function createServerAssistant(deps: ServerAssistantDeps): ServerAssistan
         appearance,
         ...(input.chain ? { chain: [input.chain] } : {}),
         ...(input.instructions ? { instructions: input.instructions } : {}),
+        ...(input.template ? { template: input.template } : {}),
         ...(input.greet === true ? { greet: true } : {}),
       }
       const greetingLanguage = input.greet === true ? input.greetingLanguage : undefined

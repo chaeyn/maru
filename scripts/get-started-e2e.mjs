@@ -28,9 +28,6 @@ const rendererIndex = path.join(
 );
 
 const REPLY = "Hello from the model the test runs.";
-const GREETING = "Hi, I am your new assistant. What do you need?";
-const GREETING_PROMPT = "The user just created you and has not written yet.";
-const QUESTION = "What can you do for me?";
 const ARTIFACT_PAGE = [
   "<!doctype html>",
   "<title>loading</title>",
@@ -630,35 +627,24 @@ async function firstRun(world, options, log, model, daemon) {
     check(log, "New bot opens with an empty name", before === "", before);
     await shot(cdp, options, "5-new-bot");
     const beforeCreate = model.requests.length;
-    model.say(GREETING);
     await cdp.evaluate(clickButton, "Create");
-    await until(
-      "the bot's chat opens",
-      () => cdp.evaluate(typeInto, "Message Assistant", QUESTION),
-      Boolean,
-    );
-    check(log, "Create opens the new bot's chat", true);
-
-    const greeted = await until(
-      "the greeting arrives before anyone writes",
-      () => cdp.evaluate(pageText),
-      (text) => text.includes(GREETING),
+    const chips = await until(
+      "the new bot's empty chat shows its starter tasks",
+      () =>
+        cdp.evaluate(() =>
+          [...document.querySelectorAll(".starter-task")].map((el) => el.textContent ?? ""),
+        ),
+      (list) => list.length > 0,
       30_000,
     );
+    check(log, "the first chat offers four starter tasks as chips", chips.length === 4, chips.join(" | "));
     check(
       log,
-      "the new bot says hello first, before the question is sent",
-      !greeted.includes(QUESTION),
-    );
-    const greetingRequest = model.requests[beforeCreate] ?? "";
-    check(
-      log,
-      "the first model request is the greeting",
-      model.requests.length === beforeCreate + 1 &&
-        greetingRequest.includes(GREETING_PROMPT),
+      "a template bot does not send a greeting by itself",
+      model.requests.length === beforeCreate,
       String(model.requests.length - beforeCreate),
     );
-    await shot(cdp, options, "5b-greeting");
+    await shot(cdp, options, "5b-starter-tasks");
 
     const bots = (await maru(world, ["bot", "ls"])).trim().split("\n");
     check(log, "the server has one bot", bots.length === 1, bots.join(" | "));
@@ -672,37 +658,25 @@ async function firstRun(world, options, log, model, daemon) {
     ]);
     check(
       log,
-      "a new bot starts blank: its instructions are only its name",
-      instructions === "# Assistant\n",
+      "a new bot starts from the assistant template: its name, then the template text",
+      instructions.startsWith("# Assistant\n") && instructions.includes("personal assistant"),
       JSON.stringify(instructions),
     );
 
+    await cdp.evaluate(() => document.querySelector(".starter-task")?.click());
     await until(
-      "Send is clickable",
-      () => cdp.evaluate(clickButton, "Send"),
-      Boolean,
-    );
-    await until(
-      "the reply arrives in the chat",
+      "the reply to the chosen task arrives in the chat",
       () => cdp.evaluate(pageText),
       (text) => text.includes(REPLY),
       30_000,
     );
-    check(log, "a message gets the model's reply in the app", true);
-    const chat = await cdp.evaluate(
-      () => document.querySelector('.thread[role="log"]')?.innerText ?? "",
-    );
-    check(
-      log,
-      "the greeting stays the bot's first message, above the question",
-      chat.indexOf(GREETING) !== -1 && chat.indexOf(GREETING) < chat.indexOf(QUESTION),
-    );
+    check(log, "pressing a starter task starts a turn and the reply shows in the app", true);
     const sent = model.requests.at(-1) ?? "";
+    check(log, "the model request carries the chosen task", sent.includes(chips[0]));
     check(
       log,
-      "the model request carries the greeting and the question",
-      sent.includes(QUESTION) &&
-        sent.includes(GREETING),
+      "the chips are gone once the chat has a message",
+      (await cdp.evaluate(() => document.querySelectorAll(".starter-task").length)) === 0,
     );
     await shot(cdp, options, "6-first-reply");
 

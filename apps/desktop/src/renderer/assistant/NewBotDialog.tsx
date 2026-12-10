@@ -6,6 +6,9 @@ import { BotFormDialog } from './BotFormDialog'
 import { ChoiceMenu } from './ChatControls'
 import { useAssistant } from './context'
 import { useT } from '../i18n'
+import { DEFAULT_STARTER_TEMPLATE, STARTER_TEMPLATES } from '../../shared/starter-tasks'
+
+const BLANK = ''
 
 export function NewBotDialog({ onClose }: { onClose(): void }) {
   const t = useT()
@@ -18,6 +21,8 @@ export function NewBotDialog({ onClose }: { onClose(): void }) {
   const [models, setModels] = useState<NewBotModels>(NO_NEW_BOT_MODELS)
   const [model, setModel] = useState<string | null>(null)
   const modelPickedRef = useRef(false)
+  const [templateId, setTemplateId] = useState<string>(DEFAULT_STARTER_TEMPLATE)
+  const template = STARTER_TEMPLATES.find((row) => row.id === templateId) ?? null
 
   useEffect(() => {
     let live = true
@@ -46,7 +51,8 @@ export function NewBotDialog({ onClose }: { onClose(): void }) {
     const input = {
       name: trimmedName,
       ...(model ? { model } : {}),
-      greet: true,
+      ...(template ? { template: template.id, title: template.role } : {}),
+      greet: template === null,
     }
     void store.createAgent(input).then(async (result) => {
       if (!result.ok) return
@@ -72,6 +78,22 @@ export function NewBotDialog({ onClose }: { onClose(): void }) {
       onSubmit={submit}
       onClose={onClose}
     >
+      <div className="new-bot-model">
+        <span className="new-bot-model-label">{t('sidebar.newBot.template')}</span>
+        <ChoiceMenu
+          name={t('sidebar.newBot.templateFor')}
+          availability={{ ok: true }}
+          text={template ? t(template.name) : t('sidebar.newBot.templateBlank')}
+          items={[
+            ...STARTER_TEMPLATES.map((row) => ({ id: row.id, label: t(row.name) })),
+            { id: BLANK, label: t('sidebar.newBot.templateBlank') },
+          ]}
+          value={templateId}
+          align="end"
+          side="bottom"
+          onSelect={setTemplateId}
+        />
+      </div>
       {models.options.length > 0 ? (
         <div className="new-bot-model">
           <span className="new-bot-model-label">{t('sidebar.newBot.model')}</span>

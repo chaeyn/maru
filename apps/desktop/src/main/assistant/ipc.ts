@@ -232,6 +232,9 @@ export function startAssistant(
         typeof value.instructions === 'string' && value.instructions.trim() !== ''
           ? value.instructions
           : null,
+      ...(typeof value.template === 'string' && value.template !== ''
+        ? { template: value.template }
+        : {}),
       greet: value.greet === true,
       ...(value.greet === true ? { greetingLanguage: currentLanguage() } : {}),
     })

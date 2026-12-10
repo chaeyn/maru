@@ -58,6 +58,7 @@ import { MessageQueue } from './MessageQueue'
 import { TerminalWaitNotice } from './TerminalWaitNotice'
 import { waitingOnTerminal } from './terminalWait'
 import { directMentionMembers } from './directMentions'
+import { starterForRole } from '../../shared/starter-tasks'
 import { EMPTY_MENTION_MEMBERS, type MentionTarget, type MessageActions } from './thread-context'
 import { messageTargets, replyQuote, replyRef } from './messages'
 import {
@@ -290,9 +291,18 @@ function ChatComposer({
   )
 }
 
-function EmptyConversation({ agent }: { agent: Agent | null }) {
+function EmptyConversation({
+  agent,
+  disabled,
+  onPick,
+}: {
+  agent: Agent | null
+  disabled: boolean
+  onPick(text: string): void
+}) {
   const t = useT()
   const appearance = useResolvedAppearance(agent?.id ?? '', agent?.name ?? '')
+  const starter = starterForRole(agent?.title)
   return (
     <div className="conversation-empty">
       {agent && (
@@ -300,6 +310,27 @@ function EmptyConversation({ agent }: { agent: Agent | null }) {
       )}
       <h1 className="page-title">{agent ? appearance.displayName : t('chat.empty.newChat')}</h1>
       <p className="page-subtitle">{t('chat.empty.newChatSubtitle')}</p>
+      {starter ? (
+        <section className="starter-tasks" aria-label={t('chat.starter.title')}>
+          <p className="starter-tasks-needs">
+            {t('chat.starter.needs', { needs: t(starter.needs) })}
+          </p>
+          <ul className="starter-tasks-list">
+            {starter.tasks.map((key) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  className="starter-task"
+                  disabled={disabled}
+                  onClick={() => onPick(t(key))}
+                >
+                  {t(key)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -775,7 +806,14 @@ export function Conversation({
         </p>
       </div>
     ) : (
-      <EmptyConversation agent={agent} />
+      <EmptyConversation
+        agent={agent}
+        disabled={!connected}
+        onPick={(text) => {
+          markDockSeen()
+          void store.send(text, [], undefined, sendOptions(compose))
+        }}
+      />
     )
   } else if (transcript?.status === 'ready') {
     body = (

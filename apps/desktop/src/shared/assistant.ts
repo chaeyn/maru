@@ -484,6 +484,7 @@ export type CreateAgentInput = {
   model?: string | null
   instructions?: string | null
   emoji?: string | null
+  template?: string
   greet?: boolean
 }
 

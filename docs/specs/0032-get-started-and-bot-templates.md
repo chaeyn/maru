@@ -109,5 +109,5 @@ Two things in that app were looked at and left out. It reads subscription usage 
 ## Open questions
 
 1. Should a template be able to turn on built-in skills or propose a routine (off by default), as a Maru Bot package would (spec 0006)?
-2. Should the bot's first chat show the template's `starter` as a suggestion? The field is in the protocol and no client shows it yet.
+2. ~~Should the bot's first chat show the template's `starter` as a suggestion?~~ Yes, as chips. A bot made from a template shows what it needs and four starter tasks in its empty chat, and pressing one sends it. The desktop holds the task texts per template (`apps/desktop/src/shared/starter-tasks.ts`, English and Korean) so they can be translated. The protocol's `starter` field stays unused by the app.
 3. ~~Should the server step install and pair in place, without opening Setup check?~~ Yes. Spec 0038 (First run) replaced the step with "Choose where Maru lives", which does both in its own dialog.
