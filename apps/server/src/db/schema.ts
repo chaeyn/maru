@@ -1877,6 +1877,21 @@ ALTER TABLE routines ADD COLUMN failures INTEGER NOT NULL DEFAULT 0 CHECK (failu
     name: "model_usage",
     sql: MODEL_USAGE_SQL,
   },
+  {
+    version: 70,
+    name: "routine_precheck_and_skipped_calls",
+    sql: `
+ALTER TABLE routines ADD COLUMN precheck TEXT CHECK (precheck IS NULL OR length(precheck) BETWEEN 1 AND 1000);
+CREATE TABLE skipped_calls (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('check-in', 'routine')),
+  bot_id TEXT NOT NULL,
+  routine_id TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX skipped_calls_created ON skipped_calls (created_at);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);

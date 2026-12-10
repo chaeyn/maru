@@ -59,6 +59,46 @@ describe("routine bounds", () => {
   });
 });
 
+describe("routine pre-check", () => {
+  const now = new Date("2026-01-07T01:00:00.000Z");
+
+  it("stores, changes, and clears a pre-check command", () => {
+    const db = openDb();
+    addBot(db, "bot-a", "conv-a");
+    const created = createRoutine(
+      db,
+      local,
+      { id: "r-pre", bot: "bot-a", name: "Mail", prompt: "p", schedule: every, precheck: "test -s inbox" },
+      now,
+    );
+    expect(created.precheck).toBe("test -s inbox");
+    const plain = createRoutine(db, local, { id: "r-plain", bot: "bot-a", name: "Plain", prompt: "p", schedule: every }, now);
+    expect("precheck" in plain).toBe(false);
+    const renamed = updateRoutine(db, local, { id: "r-pre", key: "k-1", name: "Mail 2" }, now);
+    expect(renamed.precheck).toBe("test -s inbox");
+    const changed = updateRoutine(db, local, { id: "r-pre", key: "k-2", precheck: "test -s other" }, now);
+    expect(changed.precheck).toBe("test -s other");
+    const cleared = updateRoutine(db, local, { id: "r-pre", key: "k-3", precheck: null }, now);
+    expect("precheck" in cleared).toBe(false);
+    expect(listRoutinesFor(db, local, "bot-a").routines.find((item) => item.id === "r-pre")?.precheck).toBeUndefined();
+  });
+
+  it("lets only a person set a pre-check, never the bot itself", () => {
+    const db = openDb();
+    addBot(db, "bot-a", "conv-a");
+    const bot = asBot("bot-a");
+    const refused = refusal(() =>
+      createRoutine(db, bot, { id: "r-bot", bot: "bot-a", name: "Bot", prompt: "p", schedule: every, precheck: "true" }, now),
+    );
+    expect(refused.code).toBe("forbidden");
+    createRoutine(db, bot, { id: "r-ok", bot: "bot-a", name: "Ok", prompt: "p", schedule: every }, now);
+    const edit = refusal(() => updateRoutine(db, bot, { id: "r-ok", key: "k-bot", precheck: "true" }, now));
+    expect(edit.code).toBe("forbidden");
+    const clear = refusal(() => updateRoutine(db, bot, { id: "r-ok", key: "k-bot-2", precheck: null }, now));
+    expect(clear.code).toBe("forbidden");
+  });
+});
+
 describe("routine rows", () => {
   it("stores a sorted schedule and leaves nextRunAt empty when the routine is off or the once is past", () => {
     const db = openDb();

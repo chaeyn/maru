@@ -15,8 +15,10 @@ import { finishHookTurn } from "../hooks/runs.js";
 import { writeTurnNotice } from "../loop/notice.js";
 import { setRoutineFinisher, startTurn, type LoopHost } from "../loop/engine.js";
 import { MethodError } from "../protocol/errors.js";
+import { recordSkippedCall } from "../usage/skipped.js";
 import { fireDueWakes, nextWakeAt, skipMissedCheckIns } from "../wakes/wakes.js";
 import type { Caller } from "../protocol/dispatch.js";
+import { shellPrecheck, type RunPrecheck } from "./precheck.js";
 import { nextRun } from "./schedule.js";
 
 const HOUR_MS = 3_600_000;
@@ -42,6 +44,7 @@ interface Session {
   readonly later: Later;
   readonly jobs: readonly SchedulerJob[];
   readonly paused: () => boolean;
+  readonly precheck: RunPrecheck;
   timer: Timer | null;
   stopped: boolean;
 }
@@ -72,6 +75,7 @@ export function startScheduler(
   later?: Later,
   jobs: readonly SchedulerJob[] = [],
   paused: () => boolean = () => false,
+  precheck: RunPrecheck = shellPrecheck(host.dataDir),
 ): () => void {
   const existing = sessions.get(host.db);
   if (existing !== undefined && !existing.stopped) {
@@ -88,6 +92,7 @@ export function startScheduler(
     later: later ?? defaultLater,
     jobs,
     paused,
+    precheck,
     timer: null,
     stopped: false,
   };
@@ -208,7 +213,7 @@ function catchUp(session: Session): void {
   const nowIso = now.toISOString();
   const rows = session.host.db
     .prepare(
-      `SELECT id, bot_id, prompt, schedule, next_run_at FROM routines
+      `SELECT id, bot_id, prompt, schedule, next_run_at, precheck FROM routines
        WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ?
        ORDER BY next_run_at, id`,
     )
@@ -262,7 +267,32 @@ function fireDue(session: Session, row: Row, now: Date, nowIso: string): void {
     nextRunAt: advance(readSchedule(row), now),
     expected: text(row, "next_run_at"),
   });
-  launch(session.host, text(row, "bot_id"), routineId, text(row, "prompt"), begun, false);
+  const botId = text(row, "bot_id");
+  const prompt = text(row, "prompt");
+  const command = textOrNull(row, "precheck");
+  if (begun === null || !begun.fresh || command === null) {
+    launch(session.host, botId, routineId, prompt, begun, false);
+    return;
+  }
+  void session.precheck(command, botId).then((verdict) => {
+    if (verdict === "skip") finishSkipped(session.host, routineId, botId, begun.id);
+    else launch(session.host, botId, routineId, prompt, begun, false);
+  });
+}
+
+function finishSkipped(host: LoopHost, routineId: string, botId: string, runId: string): void {
+  const nowIso = host.now().toISOString();
+  const wrote = withTransaction(host.db, () => {
+    const updated = host.db
+      .prepare("UPDATE routine_runs SET status = 'skipped', ended_at = ? WHERE id = ? AND status = 'running'")
+      .run(nowIso, runId);
+    if (Number(updated.changes) === 0) return false;
+    recordSkippedCall(host.db, { kind: "routine", botId, routineId, createdAt: nowIso });
+    appendEvent(host.db, { type: "routine.run", ref: runId, createdAt: nowIso });
+    appendEvent(host.db, { type: "routine", ref: routineId, createdAt: nowIso });
+    return true;
+  });
+  if (wrote) host.hub.flush();
 }
 
 function skipRoutine(session: Session, row: Row, nowIso: string): void {

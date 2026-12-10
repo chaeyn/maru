@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { MAX_TOKEN_USAGE_ROWS, USAGE_KINDS, type TokenUsage, type TokenUsageRow, type UsageKind } from "@chaeyn/maru-protocol";
 import { int, text, textOrNull, type Row } from "../db/rows.js";
+import { readSkippedCalls } from "./skipped.js";
 
 const NAME_MAX = 200;
 
@@ -26,7 +27,7 @@ export function readTokenUsage(db: DatabaseSync, since: string, now: Date): Toke
     )
     .all(from, until, MAX_TOKEN_USAGE_ROWS)
     .map(usageRow);
-  return { since: from, until, rows };
+  return { since: from, until, rows, skipped: readSkippedCalls(db, from, until) };
 }
 
 function usageRow(row: Row): TokenUsageRow {

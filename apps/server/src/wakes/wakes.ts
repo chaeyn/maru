@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { parse, wake as wakeSchema, type Params, type Wake } from "@chaeyn/maru-protocol";
 import { withTransaction } from "../db/database.js";
@@ -6,6 +6,7 @@ import { int, text, textOrNull, type Row } from "../db/rows.js";
 import { startTurn, type LoopHost } from "../loop/engine.js";
 import { chainFor } from "../loop/fallback.js";
 import { backgroundTarget } from "../models/tasks.js";
+import { recordSkippedCall } from "../usage/skipped.js";
 import { MethodError } from "../protocol/errors.js";
 import type { Caller } from "../protocol/dispatch.js";
 import { CHECK_IN_PROMPT, followUpPrompt, greetingPrompt, skillNoticePrompt } from "./prompts.js";
@@ -14,6 +15,7 @@ export const WAITING_LIMIT = 10;
 export const MINUTE_MS = 60_000;
 export const MAX_AHEAD_MS = 30 * 24 * 60 * MINUTE_MS;
 const KEPT_MS = 30 * 24 * 60 * MINUTE_MS;
+const SKIPPED_KEPT_MS = 400 * 24 * 60 * MINUTE_MS;
 const LIST_LIMIT = 1000;
 export const CHECK_IN_QUIET_MAX_MS = 24 * 60 * MINUTE_MS;
 
@@ -160,6 +162,9 @@ export function fireDueWakes(host: LoopHost): void {
   host.db
     .prepare("DELETE FROM wakes WHERE state != 'waiting' AND created_at < ?")
     .run(new Date(now.getTime() - KEPT_MS).toISOString());
+  host.db
+    .prepare("DELETE FROM skipped_calls WHERE created_at < ?")
+    .run(new Date(now.getTime() - SKIPPED_KEPT_MS).toISOString());
 }
 
 export function skipMissedCheckIns(db: DatabaseSync, now: Date): void {
@@ -221,7 +226,10 @@ function fireCheckIn(host: LoopHost, row: Row, now: Date): void {
       textOrNull(last, "fingerprint") === fingerprint &&
       firedAt !== null &&
       now.getTime() - Date.parse(firedAt) < CHECK_IN_QUIET_MAX_MS;
-    if (unchanged) return null;
+    if (unchanged) {
+      recordSkippedCall(host.db, { kind: "check-in", botId, createdAt: nowIso });
+      return null;
+    }
     host.db.prepare("UPDATE bots SET check_in_fingerprint = ?, check_in_fired_at = ? WHERE id = ?").run(fingerprint, nowIso, botId);
     insertFired(host.db, id, botId, conversationId, "check-in", nowIso);
     return conversationId;
@@ -240,11 +248,28 @@ function checkInFingerprint(db: DatabaseSync, botId: string, conversationId: str
     .prepare("SELECT CAST(count(*) AS TEXT) AS n, max(created_at) AS at FROM wakes WHERE bot_id = ? AND kind = 'follow-up' AND state = 'waiting'")
     .get(botId);
   const parts = [
+    connectorsPart(db),
     said === undefined ? null : textOrNull(said, "seq"),
     workers === undefined ? null : `${textOrNull(workers, "n") ?? ""}@${textOrNull(workers, "at") ?? ""}`,
     waiting === undefined ? null : `${textOrNull(waiting, "n") ?? ""}@${textOrNull(waiting, "at") ?? ""}`,
   ];
   return parts.map((part) => part ?? "").join("|");
+}
+
+function connectorsPart(db: DatabaseSync): string {
+  const rows = db
+    .prepare(
+      `SELECT connectors.id AS connector, connectors.enabled AS enabled, connections.id AS connection,
+         connections.state AS state, connections.tools AS tools
+       FROM connectors LEFT JOIN connections ON connections.connector_id = connectors.id
+       ORDER BY connectors.id, connections.id`,
+    )
+    .all();
+  const lines = rows.map(
+    (row) =>
+      `${text(row, "connector")}:${String(int(row, "enabled"))}:${textOrNull(row, "connection") ?? ""}:${textOrNull(row, "state") ?? ""}:${textOrNull(row, "tools") ?? ""}`,
+  );
+  return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 16);
 }
 
 function launchWake(host: LoopHost, wakeId: string, conversationId: string, prompt: string): void {
