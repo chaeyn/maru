@@ -34,6 +34,7 @@ import type { MacComputerApi } from './mac-computer'
 import type { ServerDevicesApi } from './server-devices'
 import type { MacServerApi } from './mac-server'
 import type { ServerConnectorsApi } from './server-connectors'
+import type { FirstRunApi } from './first-run'
 import type { SetupApi } from './setup'
 import type { SubscriptionsApi } from './subscriptions'
 import type { UpdaterApi } from './updater'
@@ -85,6 +86,7 @@ export interface MaruBridge {
   readonly serverConnectors: ServerConnectorsApi
   readonly cleanup: CleanupApi
   readonly setup: SetupApi
+  readonly firstRun?: FirstRunApi
   readonly workspaceLayout: WorkspaceLayoutApi
   readonly paneWindows: PaneWindowsApi
   readonly browser: BrowserApi

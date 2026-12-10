@@ -79,6 +79,8 @@ import {
   type SendOptions,
 } from './store'
 import { GetStarted } from './GetStarted'
+import { FirstRunOffers } from './FirstRunOffers'
+import { firstRunApi } from './firstRunApi'
 import { PersonNamePrompt } from './PersonName'
 import { resolvePlaceApi } from './fakePlace'
 import { macServerApi, useMacServer } from './useMacServer'
@@ -397,7 +399,7 @@ export function Conversation({
   visible?: boolean
 }) {
   const t = useT()
-  const { store, workers: workersApi, connection } = useAssistant()
+  const { store, workers: workersApi, connection, subscriptions: subscriptionsApi } = useAssistant()
   const state = useAssistantState()
   const serverView = useMaruServerView(connection?.maruServer)
   const now = useNow(true, 60_000)
@@ -742,6 +744,7 @@ export function Conversation({
   const getStartedPrefs = useGetStartedPrefs()
   const placeApi = useMemo(() => resolvePlaceApi(), [])
   const macApi = useMemo(() => macServerApi(), [])
+  const firstRun = useMemo(() => firstRunApi(), [])
   const mac = useMacServer(macApi).status
   const onMac = macApi !== null && macServerActive(mac)
   const { snapshot: subscriptions, loading: subscriptionsLoading } = useSubscriptions()
@@ -783,6 +786,15 @@ export function Conversation({
           if (!requestNewBot()) onNewBot?.()
         }}
         onSkip={() => void closeGetStarted('dismissed')}
+        offers={
+          <FirstRunOffers
+            api={firstRun}
+            subscriptions={subscriptionsApi ?? null}
+            serverId={subscriptions.servers[0]?.serverId ?? null}
+            accountReady={subscriptions.accounts.some((group) => group.tone === 'ok')}
+            onOpenImport={() => requestOpenSettings('import')}
+          />
+        }
         namePrompt={<PersonNamePrompt />}
       />
     )

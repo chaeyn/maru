@@ -27,7 +27,7 @@ import outlineIconPath from '../../build/app-icons/outline.png?asset'
 import darkOutlineIconPath from '../../build/app-icons/dark-outline.png?asset'
 import { APP_ICON_CHANNEL, isAppIcon, type AppIcon } from '../shared/app-icon'
 import { LOCAL_ACCOUNT_NAME_CHANNEL } from '../shared/bridge'
-import { maruServerReachLabel, type MaruServerView } from '../shared/connection'
+import { isLoopbackUrl, maruServerReachLabel, type MaruServerView } from '../shared/connection'
 import { WINDOW_FULLSCREEN_CHANNELS } from '../shared/window-fullscreen'
 import type { WindowMaterial } from '../shared/window-material'
 import { describeLayoutNotice } from '../shared/workspace-layout'
@@ -115,6 +115,8 @@ import { registerMacComputerIpc } from './server/mac-computer-ipc'
 import { createMacComputerService } from './server/mac-computer'
 import { registerServerDevicesIpc } from './server/devices-ipc'
 import { registerImportIpc } from './import/ipc'
+import { detectFirstRun } from './first-run/detect'
+import { registerFirstRunIpc } from './first-run/ipc'
 import { createImportService } from './import/upload'
 import { createServerMedia } from './server/media'
 import { mediaCacheDir, removeLegacyMediaCache } from './server/media-cache-dir'
@@ -844,6 +846,22 @@ async function runApp(): Promise<void> {
   })
   const stopMediaUploadIpc = registerMediaUploadIpc({ ipc: ipcMain, media: serverMedia })
   app.on('will-quit', stopMediaUploadIpc)
+  const stopFirstRunIpc = registerFirstRunIpc({
+    ipc: ipcMain,
+    getWindow: () => mainWindow,
+    detect: () =>
+      detectFirstRun({
+        fetch,
+        env: process.env,
+        home: app.getPath('home'),
+        platform: process.platform,
+        serverIsLocal: () => {
+          const reach = maruServer.stored()?.reach
+          return reach?.kind === 'address' && isLoopbackUrl(reach.url)
+        },
+      }),
+  })
+  app.on('will-quit', stopFirstRunIpc)
   const stopImportIpc = registerImportIpc({
     ipc: ipcMain,
     service: createImportService({
