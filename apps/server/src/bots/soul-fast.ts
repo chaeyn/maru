@@ -157,7 +157,7 @@ function hostFor(host: FastHost): SoulHost {
   return { db: host.db, hub: host.hub, now: host.now, dataDir: host.dataDir, ...(host.vault === undefined ? {} : { vault: host.vault }) };
 }
 
-async function askFast(
+export async function askFast(
   host: FastHost,
   target: { readonly account: string; readonly model: string; readonly effort: string | null },
   system: string,

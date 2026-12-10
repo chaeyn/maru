@@ -56,6 +56,7 @@ import { createTeam, deleteTeam, updateTeam } from "../conversations/teams.js";
 import { reactToMessage } from "../conversations/reactions.js";
 import { editQueued, moveQueued, readQueue, removeQueued } from "../conversations/queue.js";
 import { markRead } from "../conversations/read.js";
+import { dismissCatchUp, readCatchUp } from "../conversations/catch-up.js";
 import { displayCode, type PairingCodes } from "../devices/pairing.js";
 import { applyReport, type CapacityProbe } from "../devices/capacity.js";
 import { listMachines, recordMachineId, revokeMachine, stopMachineDaemon } from "../devices/machines.js";
@@ -515,6 +516,14 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   "conversation.queue.sendNow": (services, _caller, params) => sendQueuedNow(services, params),
   "conversation.settings": ({ db, now }, _caller, params) => updateConversationSettings(db, params, now().toISOString()),
   "conversation.markRead": ({ db }, _caller, params) => markRead(db, params),
+  "conversation.catchUp": (services, caller, params) => {
+    refuseUnlessPerson(services.db, caller, "read a catch-up");
+    return readCatchUp(services, params);
+  },
+  "conversation.catchUp.dismiss": ({ db, now }, caller, params) => {
+    refuseUnlessPerson(db, caller, "dismiss a catch-up");
+    return dismissCatchUp(db, params, now());
+  },
   "team.create": ({ db, now }, _caller, params) => createTeam(db, params, now().toISOString()),
   "team.update": ({ db, now }, _caller, params) => updateTeam(db, params, now().toISOString()),
   "team.delete": ({ db }, _caller, params) => {
@@ -748,10 +757,10 @@ function refuseMcpTokenCaller(caller: Caller): void {
   if (caller.kind === "bot") throw new MethodError("forbidden", "a bot cannot manage MCP tokens");
 }
 
-function refuseUnlessPerson(db: DatabaseSync, caller: Caller): void {
+function refuseUnlessPerson(db: DatabaseSync, caller: Caller, action = "update Maru Server"): void {
   if (caller.kind === "local") return;
   if (caller.kind === "device" && readDevice(db, caller.id)?.kind === "client") return;
-  throw new MethodError("forbidden", "only the person can update Maru Server");
+  throw new MethodError("forbidden", `only the person can ${action}`);
 }
 
 function actorOf(caller: Caller): string {

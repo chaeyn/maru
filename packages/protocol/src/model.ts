@@ -191,6 +191,28 @@ export const conversation = object(
 );
 export type Conversation = Infer<typeof conversation>;
 
+export const CATCH_UP_AWAY_MINUTES = 60;
+export const CATCH_UP_MIN_MESSAGES = 3;
+export const CATCH_UP_ITEMS_MAX = 6;
+export const CATCH_UP_TEXT_MAX = 200;
+export const CATCH_UP_DONE_KINDS = ["worker", "file", "note"] as const;
+export const CATCH_UP_DECIDE_KINDS = ["ask", "approval", "failed", "question"] as const;
+export const catchUpItem = object({
+  message: id,
+  kind: oneOf([...CATCH_UP_DONE_KINDS, ...CATCH_UP_DECIDE_KINDS]),
+  text: string({ min: 1, max: CATCH_UP_TEXT_MAX }),
+});
+export type CatchUpItem = Infer<typeof catchUpItem>;
+export const catchUp = object({
+  after: seq,
+  through: seq,
+  count,
+  source: oneOf(["model", "structure"] as const),
+  done: array(catchUpItem, { max: CATCH_UP_ITEMS_MAX }),
+  decide: array(catchUpItem, { max: CATCH_UP_ITEMS_MAX }),
+});
+export type CatchUp = Infer<typeof catchUp>;
+
 export const artifactPath = string({
   min: 1,
   max: 1024,

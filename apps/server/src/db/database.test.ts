@@ -178,9 +178,11 @@ describe("migrate from an empty file", () => {
         { version: 64, name: "connector_icon" },
         { version: 65, name: "agent_connected_default" },
         { version: 66, name: "voice_two_choices" },
+        { version: 67, name: "catch_ups" },
       ]);
-      expect(SCHEMA_VERSION).toBe(66);
+      expect(SCHEMA_VERSION).toBe(67);
       expect(tableNames(db).has("agent_disconnects")).toBe(true);
+      expect(tableNames(db).has("catch_ups")).toBe(true);
       expect(columnNames(db, "connectors")).toEqual(expect.arrayContaining(["icon", "icon_checked_at"]));
       expect(tableNames(db).has("web_search_providers")).toBe(true);
       expect(columnNames(db, "devices")).toEqual(expect.arrayContaining(["update_target", "machine_id", "device_requests"]));
@@ -424,6 +426,7 @@ describe("migrate from an empty file", () => {
         { version: 64, name: "connector_icon" },
         { version: 65, name: "agent_connected_default" },
         { version: 66, name: "voice_two_choices" },
+        { version: 67, name: "catch_ups" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -645,6 +648,7 @@ describe("migrate from an empty file", () => {
         { version: 64, name: "connector_icon" },
         { version: 65, name: "agent_connected_default" },
         { version: 66, name: "voice_two_choices" },
+        { version: 67, name: "catch_ups" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

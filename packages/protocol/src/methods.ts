@@ -2,6 +2,7 @@ import { MESSAGE_ATTACHMENTS_MAX } from "./media.js";
 import { featureList } from "./features.js";
 import {
   teamRoute,
+  catchUp,
   account,
   AGENT_ENGINES,
   allowlist,
@@ -477,6 +478,14 @@ export const METHODS = {
   "conversation.markRead": {
     params: object({ conversation: id, seq }),
     result: object({ readSeq: seq, unread: count }),
+  },
+  "conversation.catchUp": {
+    params: object({ conversation: id, after: seq, awayMinutes: count }),
+    result: object({ catchUp: nullable(catchUp) }),
+  },
+  "conversation.catchUp.dismiss": {
+    params: object({ conversation: id, after: seq }),
+    result: empty,
   },
   "team.create": {
     params: object({

@@ -1055,6 +1055,26 @@ export const METHOD_SAMPLES: MethodSamples = {
     result: [{ message: "msg-2", turn: "turn-2" }],
   },
   "conversation.markRead": { params: [{ conversation: "conv-main", seq: 12 }], result: [{ readSeq: 12, unread: 0 }] },
+  "conversation.catchUp": {
+    params: [{ conversation: "conv-main", after: 12, awayMinutes: 95 }],
+    result: [
+      { catchUp: null },
+      {
+        catchUp: {
+          after: 12,
+          through: 19,
+          count: 5,
+          source: "model",
+          done: [{ message: "msg-14", kind: "note", text: "Merged the release notes pull request." }],
+          decide: [
+            { message: "msg-17", kind: "ask", text: "Which launch date?" },
+            { message: "msg-19", kind: "failed", text: "Nightly tests" },
+          ],
+        },
+      },
+    ],
+  },
+  "conversation.catchUp.dismiss": { params: [{ conversation: "conv-main", after: 12 }], result: [{}] },
   "team.create": {
     params: [{ id: "conv-team", title: "Launch", coordinator: "lead", members: ["lead", "scout"] }],
     result: [sampleTeam],
