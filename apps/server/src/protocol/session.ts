@@ -16,9 +16,14 @@ import type { Subscriber } from "./hub.js";
 
 export const CLOSE_REFUSED = 4401;
 
+export const SLOW_SOCKET_BYTES = 4 * 1024 * 1024;
+
+const DRAIN_CHECK_MS = 1_000;
+
 export interface Transport {
   send(text: string): void;
   close(code: number, reason: string): void;
+  buffered(): number;
 }
 
 type State =
@@ -30,6 +35,7 @@ export class Session {
   readonly #services: Services;
   readonly #transport: Transport;
   #state: State;
+  #stalled: ReturnType<typeof setInterval> | null = null;
 
   constructor(services: Services, transport: Transport) {
     this.#services = services;
@@ -84,6 +90,7 @@ export class Session {
   closed(): string | null {
     const state = this.#state;
     this.#state = { kind: "closed" };
+    if (this.#stalled !== null) clearInterval(this.#stalled);
     if (state.kind !== "live") return null;
     dropDocumentConnection(this.#services.db, state.subscriber);
     this.#services.voice?.drop(state.subscriber);
@@ -114,7 +121,7 @@ export class Session {
       device: params.device,
       sentSeq: resume.kind === "reset" ? eventSeq : resume.after,
       send: (frame) => {
-        transport.send(JSON.stringify(frame));
+        this.#offer(subscriber, frame);
       },
       close: (code, reason) => {
         transport.close(code, reason);
@@ -129,6 +136,26 @@ export class Session {
     this.#state = { kind: "live", subscriber, connection };
     hub.add(subscriber);
     deviceAsks(db).attach(connection);
+  }
+
+  #offer(subscriber: Subscriber, frame: EventFrame): void {
+    if (this.#stalled !== null) return;
+    if (this.#transport.buffered() <= SLOW_SOCKET_BYTES) {
+      this.#sendEvent(frame);
+      return;
+    }
+    this.#stalled = setInterval(() => {
+      this.#resync(subscriber);
+    }, DRAIN_CHECK_MS);
+    this.#stalled.unref();
+  }
+
+  #resync(subscriber: Subscriber): void {
+    if (this.#stalled === null || this.#transport.buffered() > 0) return;
+    clearInterval(this.#stalled);
+    this.#stalled = null;
+    subscriber.sentSeq = newestSeq(this.#services.db);
+    this.#sendEvent({ event: "reset", seq: subscriber.sentSeq, data: {} });
   }
 
   #refuse(id: number, code: "hello_required", message: string): void {

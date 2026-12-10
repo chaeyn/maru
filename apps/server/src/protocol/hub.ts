@@ -1,8 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { EventFrame } from "@chaeyn/maru-protocol";
-import { eventsAfter } from "../db/database.js";
+import { eventsAfter, newestSeq } from "../db/database.js";
 import type { RunsContext } from "../runs/runs.js";
-import { renderEvent } from "./events.js";
+import { REPLAY_LIMIT, renderEvent } from "./events.js";
 
 export interface Subscriber {
   readonly device: string;
@@ -13,6 +13,8 @@ export interface Subscriber {
 }
 
 export const CLOSE_REVOKED = 4403;
+
+const TRIM_INTERVAL_MS = 60 * 60 * 1000;
 
 function offer(subscriber: Subscriber, frame: EventFrame): void {
   if (subscriber.events === undefined || subscriber.events.has(frame.event)) subscriber.send(frame);
@@ -77,6 +79,12 @@ export class Hub {
     }
   }
 
+  trim(): void {
+    let through = newestSeq(this.#db) - REPLAY_LIMIT;
+    for (const subscriber of this.#subscribers) through = Math.min(through, subscriber.sentSeq);
+    if (through > 0) this.#db.prepare("DELETE FROM events WHERE seq <= ?").run(through);
+  }
+
   #batch(): readonly { readonly seq: number; readonly frame: EventFrame | null }[] {
     let oldest = Number.POSITIVE_INFINITY;
     for (const subscriber of this.#subscribers) {
@@ -104,4 +112,16 @@ export class Hub {
       subscriber.sentSeq = event.seq;
     }
   }
+}
+
+export function startEventTrim(hub: Hub): { stop(): void } {
+  const trim = (): void => {
+    try {
+      hub.trim();
+    } catch {} // oxlint-disable-line no-empty
+  };
+  trim();
+  const timer = setInterval(trim, TRIM_INTERVAL_MS);
+  timer.unref();
+  return { stop: () => { clearInterval(timer); } };
 }

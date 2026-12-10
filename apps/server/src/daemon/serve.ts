@@ -70,7 +70,7 @@ import { deviceAsks } from "../join/ask.js";
 import type { Services } from "../protocol/dispatch.js";
 import type { FetchLike } from "../providers/index.js";
 import { closeAgentProcesses, removeStaleSdkSessions, setAgentLog } from "../providers/agent/index.js";
-import { Hub, type Subscriber } from "../protocol/hub.js";
+import { Hub, startEventTrim, type Subscriber } from "../protocol/hub.js";
 import { stopAdapters, syncAdapters } from "../workers/adapters.js";
 import { loadConfig } from "./config.js";
 import { HOST_ID_FILENAME, readOrCreateHostId } from "./host-id.js";
@@ -540,6 +540,7 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
     void syncAdapters(services).catch(() => undefined);
     const maintenance = startModelMaintenance(services);
     const quickSweep = startQuickSweep(db, services.now);
+    const eventTrim = startEventTrim(hub);
     const manifestRefresh = engineGuardActive()
       ? { stop() {} }
       : startManifestRefresh({
@@ -602,6 +603,7 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
         releaseCheck.stop();
         maintenance.stop();
         quickSweep.stop();
+        eventTrim.stop();
         reflector.stop();
         stopScheduler();
         stopHooks();

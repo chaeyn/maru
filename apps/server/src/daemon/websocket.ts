@@ -101,6 +101,7 @@ export function attachWebSocket(
         ended.set(socket, reason);
         socket.close(code, reason);
       },
+      buffered: () => socket.bufferedAmount,
     });
     socket.on("close", (code, reason) => {
       const device = session.closed();

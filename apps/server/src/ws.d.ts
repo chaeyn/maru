@@ -18,6 +18,7 @@ declare module "ws" {
       },
     );
     readonly readyState: number;
+    readonly bufferedAmount: number;
     send(data: string | Buffer | Uint8Array, options?: { readonly binary?: boolean }): void;
     close(code?: number, reason?: string): void;
     ping(): void;
