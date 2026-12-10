@@ -140,15 +140,30 @@ describe("the scenarios", () => {
     expect(memory20?.facts).toBe(150);
   });
 
-  it("keep the seven conversations of spec 0064 unchanged and add the middle line case last", () => {
+  it("keep the seven conversations of spec 0064 unchanged and add the middle line case after them", () => {
     const digest = createHash("sha256").update(JSON.stringify(SCENARIOS.slice(0, 7))).digest("hex");
     expect(digest).toBe(SPEC_0064_SCENARIOS);
     const [middle] = pickById(SCENARIOS, "middle", "scenario");
-    expect(SCENARIOS.at(-1)).toBe(middle);
+    expect(SCENARIOS[7]).toBe(middle);
     expect(middle?.turns[0]?.steps).toEqual([
       { text: expect.any(String), calls: [{ name: "read", input: { path: "report.md" } }] },
       { find: "300. The search team closed item 1299 ", text: expect.any(String) },
     ]);
+  });
+});
+
+describe("the scenarios of issue #1640", () => {
+  it("grow a 1:1 chat past 160,000 tokens of history, and repeat the team chat pattern", () => {
+    const [long, team] = pickById(SCENARIOS, "chat-long,team-pattern", "scenario");
+    expect(SCENARIOS.slice(-2)).toEqual([long, team]);
+    const history = (scenario) =>
+      scenario.turns.reduce((total, turn) => total + turn.text.length + (turn.steps ?? []).reduce((sum, step) => sum + step.text.length, 0), 0) / 4;
+    expect(long?.turns).toHaveLength(40);
+    expect(history(long)).toBeGreaterThan(160_000);
+    expect(team?.turns).toHaveLength(40);
+    expect(new Set(team?.turns.map((turn) => turn.soul)).size).toBe(40);
+    const asks = team?.turns.filter((turn) => turn.steps.some((step) => (step.calls ?? []).some((call) => call.name === "shell" && call.input.command.includes(" ask ")))) ?? [];
+    expect(asks).toHaveLength(10);
   });
 });
 
