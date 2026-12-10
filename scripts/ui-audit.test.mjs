@@ -184,6 +184,7 @@ test("every state has a unique id and a known scenario", () => {
         "chatgpt-single",
         "first-run",
         "first-run-offline",
+        "get-started-offers",
         "place-checking",
         "place-failed",
         "first-run-bot",

@@ -244,6 +244,17 @@ export const sidebar = defineMessages(
     'sidebar.getStarted.accountAdded': '{label} is added. Finish signing in to use it.',
     'sidebar.getStarted.accountNone':
       'Sign in with a subscription you already pay for, or add an API key.',
+    'sidebar.getStarted.local.title': 'Use a model on this computer',
+    'sidebar.getStarted.local.detail':
+      '{host} is running here with {model}. No plan or API key needed.',
+    'sidebar.getStarted.local.use': 'Use {host}',
+    'sidebar.getStarted.local.adding': 'Adding…',
+    'sidebar.getStarted.local.failed': 'Couldn’t use {host}: {error}',
+    'sidebar.getStarted.import.title': 'Bring your history from {sources}',
+    'sidebar.getStarted.import.detail':
+      'Found on this computer. Maru reads it without changing it and never copies sign-ins.',
+    'sidebar.getStarted.import.choose': 'Choose what to import',
+    'sidebar.getStarted.import.later': 'Not now',
     'sidebar.getStarted.step.server': 'Choose where Maru lives',
     'sidebar.getStarted.step.account': 'Connect a model account',
     'sidebar.getStarted.step.bot': 'Create your first bot',
@@ -576,6 +587,17 @@ export const sidebar = defineMessages(
     'sidebar.getStarted.connecting': 'Maru Server에 연결하는 중…',
     'sidebar.getStarted.reconnecting': 'Maru Server에 다시 연결하는 중이에요. {reason}',
     'sidebar.getStarted.serverOff': '주 기기는 봇과 대화를 보관하고, 이 앱을 닫아도 계속 일해요.',
+    'sidebar.getStarted.local.title': '이 컴퓨터의 모델 쓰기',
+    'sidebar.getStarted.local.detail':
+      '{host}이(가) 이 컴퓨터에서 {model}(으)로 실행 중이에요. 요금제나 API 키가 필요 없어요.',
+    'sidebar.getStarted.local.use': '{host} 쓰기',
+    'sidebar.getStarted.local.adding': '추가하는 중…',
+    'sidebar.getStarted.local.failed': '{host}을(를) 쓰지 못했어요: {error}',
+    'sidebar.getStarted.import.title': '{sources}의 기록 가져오기',
+    'sidebar.getStarted.import.detail':
+      '이 컴퓨터에서 찾았어요. Maru는 원본을 바꾸지 않고 읽기만 하며, 로그인 정보는 복사하지 않아요.',
+    'sidebar.getStarted.import.choose': '가져올 항목 고르기',
+    'sidebar.getStarted.import.later': '나중에',
     'sidebar.getStarted.accountReady': '{label} 준비가 끝났어요.',
     'sidebar.getStarted.accountAdded': '{label}을(를) 추가했어요. 쓰려면 로그인을 마치세요.',
     'sidebar.getStarted.accountNone': '이미 결제 중인 구독으로 로그인하거나 API 키를 추가하세요.',

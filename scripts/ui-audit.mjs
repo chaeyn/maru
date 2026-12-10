@@ -467,6 +467,7 @@ export const STATES = [
     enter: ["settings", "Models"],
     reveal: ".settings-group:has(input.text-input[maxlength=\"40\"])",
   },
+  { id: "get-started-offers", scenario: "get-started-offers", enter: null, reveal: ".get-started-offers" },
   { id: "sidebar-account-chip", scenario: "server-settings", enter: null, reveal: ".user-chip-row" },
   { id: "memory-empty", scenario: "memory-empty", enter: ["memory", "Profile"], reveal: ".memory-settings-panel .settings-group:last-child" },
   { id: "memory-empty-episodic", scenario: "memory-empty", enter: ["memory", "Episodic"], reveal: ".memory-settings-panel .settings-group:last-child" },
@@ -1695,6 +1696,11 @@ export const SCENARIOS = {
     messages: 0,
     empty: true,
     query: { fakeEmpty: "1", fakeConnection: "off", fakeSubscriptions: "empty" },
+  },
+  "get-started-offers": {
+    messages: 0,
+    empty: true,
+    query: { fakeEmpty: "1", fakeConnection: "connected", fakeSubscriptions: "empty", fakeFirstRun: "1" },
   },
   "place-checking": {
     messages: 0,
