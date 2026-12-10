@@ -184,8 +184,10 @@
 }
 
 .models-connect-button,
-.models-connect-item,
-.models-custom {
+.models-connect-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   justify-content: flex-start;
   width: 100%;
   min-height: 32px;
@@ -202,8 +204,12 @@
   color: var(--text-secondary);
 }
 
+.models-connect-item > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
 .models-connect-item:hover,
-.models-custom:hover,
 .models-connect-button:hover {
   background: var(--bg-hover);
 }
@@ -211,24 +217,53 @@
 .models-connect {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-4) 0;
   padding: var(--space-3);
+  border: var(--hairline) solid var(--border-secondary-translucent);
+  border-radius: var(--radius-lg);
   scroll-margin-top: var(--space-4);
   scroll-margin-bottom: var(--space-6);
 }
 
-.models-connect-list {
-  max-height: min(280px, 36vh);
-  overflow: auto;
-  padding-bottom: var(--space-3);
+.models-connect-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
 }
 
-@media (max-height: 760px) {
-  .models-connect-list {
-    max-height: none;
-    overflow: visible;
-  }
+.models-connect-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.models-connect-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.models-connect-search > svg {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.models-connect .models-connect-search > input {
+  padding-left: calc(var(--space-3) + 14px + var(--space-2));
+}
+
+.models-connect input::placeholder {
+  color: var(--text-tertiary);
 }
 
 .models-connect-group {
@@ -238,6 +273,28 @@
 .models-key-form {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+}
+
+.models-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.models-field-label {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.models-connect-actions {
+  display: flex;
+  justify-content: flex-end;
   gap: var(--space-2);
-  padding-top: var(--space-2);
+}
+
+.models-connect .models-form-error {
+  margin: 0;
+  color: var(--text-danger-primary);
 }

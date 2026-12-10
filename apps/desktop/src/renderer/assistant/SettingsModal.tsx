@@ -450,6 +450,13 @@ export function SettingsModal({
               event.currentTarget.focus({ preventScroll: true })
             }}
             onEscapeKeyDown={(event) => {
+              if (
+                event.target instanceof Element &&
+                event.target.closest('[data-handles-escape]')
+              ) {
+                event.preventDefault()
+                return
+              }
               if (!query) return
               event.preventDefault()
               setQuery('')

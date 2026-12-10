@@ -769,6 +769,12 @@ export const STATES = [
     reveal: ".models-connect",
   },
   {
+    id: "models-connect-custom",
+    scenario: "default",
+    enter: ["models-page", "connect-custom"],
+    reveal: ".models-connect",
+  },
+  {
     id: "models-usage",
     scenario: "default",
     enter: ["models-page", "usage"],
@@ -3129,13 +3135,21 @@ export async function enterState(action, arg, mac) {
       }
       return document.querySelector(".models-providers");
     }, "Models providers");
-    if (arg === "connect") {
+    if (arg === "connect" || arg === "connect-custom") {
       const connect = [...document.querySelectorAll("button")].find(
-        (button) => button.textContent.trim() === "+ Connect",
+        (button) => ["+ Connect", "+ 연결"].includes(button.textContent.trim()),
       );
       if (!connect) throw new Error("no Connect button");
       connect.click();
       await wait(() => document.querySelector(".models-connect"), "connect popover");
+      if (arg === "connect-custom") {
+        const custom = [...document.querySelectorAll(".models-connect button")].find((button) =>
+          ["Add custom provider", "사용자 지정 제공자 추가"].includes(button.textContent.trim()),
+        );
+        if (!custom) throw new Error("no Add custom provider button");
+        custom.click();
+        await wait(() => document.querySelector(".models-key-form"), "custom provider form");
+      }
     } else if (arg === "usage") {
       const menu = document.querySelector("button[aria-label='ChatGPT actions']");
       if (!menu) throw new Error("no ChatGPT actions");

@@ -437,18 +437,53 @@ function ConnectPanel({
 }) {
   const t = useT()
   const panelRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const firstFieldRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<ConnectItem | 'custom' | null>(null)
+  const [name, setName] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | typeof NEED_SERVER | null>(null)
   useEffect(() => {
     panelRef.current?.scrollIntoView?.({ block: 'nearest' })
   }, [])
+  useEffect(() => {
+    if (form) firstFieldRef.current?.focus()
+    else searchRef.current?.focus()
+  }, [form])
+  useEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      if (form) back()
+      else onClose()
+    }
+    panel.addEventListener('keydown', onKeyDown)
+    return () => panel.removeEventListener('keydown', onKeyDown)
+  })
   const items = filterConnectItems(CONNECT_ITEMS, query)
   const subscriptions = items.filter((item) => item.group === 'subscription')
   const keys = items.filter((item) => item.group === 'api')
-  const needsBaseUrl = form === 'custom' || (form !== null && form.needsBaseUrl)
+  const custom = form === 'custom'
+  const needsBaseUrl = custom || (form !== null && form.needsBaseUrl)
+
+  function openForm(next: ConnectItem | 'custom') {
+    setForm(next)
+    setName('')
+    setApiKey('')
+    setBaseUrl('')
+    setError(null)
+  }
+
+  function back() {
+    setForm(null)
+    setApiKey('')
+    setError(null)
+  }
 
   function showFailure(result: Extract<SubscriptionActionResult, { ok: false }>) {
     if (result.reason !== undefined && result.reason !== 'cancelled') {
@@ -461,9 +496,7 @@ function ConnectPanel({
   async function pick(item: ConnectItem) {
     setError(null)
     if (item.kind === 'api-key') {
-      setForm(item)
-      setApiKey('')
-      setBaseUrl('')
+      openForm(item)
       return
     }
     const server = connectedServer(snapshot)
@@ -517,36 +550,44 @@ function ConnectPanel({
       setError(NEED_SERVER)
       return
     }
-    const provider = form === 'custom' ? 'openai-compatible' : form?.provider
+    const provider = custom ? 'openai-compatible' : form?.provider
     if (!provider) return
-    const key = apiKey.trim()
-    if (!key) {
-      setError(t('models.connect.enterApiKey'))
-      return
-    }
     const url = baseUrl.trim()
     if (needsBaseUrl && !url) {
       setError(t('models.connect.enterBaseUrl'))
       return
     }
+    const key = apiKey.trim()
+    if (!key) {
+      setError(t('models.connect.enterApiKey'))
+      return
+    }
+    setSaving(true)
+    setError(null)
     const added = await api.add({
       serverId: server.serverId,
       kind: 'api-key',
       id: nextAccountId(provider, takenAccountIds(snapshot.entries)),
-      label: derivedAccountLabel(provider),
+      label: (custom && name.trim()) || derivedAccountLabel(provider),
       provider,
       apiKey: key,
       ...(needsBaseUrl ? { baseUrl: url } : {}),
     })
+    setSaving(false)
     setApiKey('')
     if (!added.ok) {
       setError(added.error)
       return
     }
-    setBaseUrl('')
-    setForm(null)
     onClose()
   }
+
+  const formProvider = custom ? 'openai-compatible' : (form?.provider ?? form?.id ?? '')
+  const title = form
+    ? custom
+      ? t('models.connect.customTitle')
+      : shortProviderName(formProvider)
+    : t('models.connect.dialog')
 
   return (
     <div
@@ -554,35 +595,21 @@ function ConnectPanel({
       className="models-connect"
       role="dialog"
       aria-label={t('models.connect.dialog')}
+      data-handles-escape=""
     >
-      <input
-        aria-label={t('models.connect.search')}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose()
-        }}
-      />
-      <div className="models-connect-list">
-        <ConnectGroup
-          label={t('models.kind.subscription')}
-          items={subscriptions}
-          onPick={(item) => void pick(item)}
-        />
-        <ConnectGroup label="API" items={keys} onPick={(item) => void pick(item)} />
+      <div className="models-connect-header">
+        {form ? <ProviderMark id={providerMarkId(formProvider)} /> : null}
+        <h5 className="models-connect-title">{title}</h5>
+        <button
+          type="button"
+          className="icon-button"
+          data-size="sm"
+          aria-label={t('common.close')}
+          onClick={onClose}
+        >
+          <Icon name="close" size={16} />
+        </button>
       </div>
-      <button
-        type="button"
-        className="models-custom"
-        onClick={() => {
-          setForm('custom')
-          setApiKey('')
-          setBaseUrl('')
-          setError(null)
-        }}
-      >
-        {t('models.connect.custom')}
-      </button>
       {form ? (
         <form
           className="models-key-form"
@@ -591,29 +618,86 @@ function ConnectPanel({
             void saveKey()
           }}
         >
-          {needsBaseUrl ? (
-            <input
-              aria-label={t('models.baseUrl')}
-              value={baseUrl}
-              onChange={(event) => setBaseUrl(event.target.value)}
-            />
+          {custom ? (
+            <label className="models-field">
+              <span className="models-field-label">{t('models.connect.name')}</span>
+              <input
+                ref={firstFieldRef}
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={ACCOUNT_LABEL_MAX}
+                placeholder={t('models.connect.namePlaceholder')}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
           ) : null}
-          <input
-            aria-label={t('models.kind.apiKey')}
-            type="password"
-            value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-          />
-          <button type="submit">{t('common.save')}</button>
+          {needsBaseUrl ? (
+            <label className="models-field">
+              <span className="models-field-label">{t('models.baseUrl')}</span>
+              <input
+                ref={custom ? undefined : firstFieldRef}
+                type="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t('models.connect.baseUrlPlaceholder')}
+                value={baseUrl}
+                onChange={(event) => setBaseUrl(event.target.value)}
+              />
+            </label>
+          ) : null}
+          <label className="models-field">
+            <span className="models-field-label">{t('models.kind.apiKey')}</span>
+            <input
+              ref={needsBaseUrl ? undefined : firstFieldRef}
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t('models.connect.apiKeyPlaceholder')}
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+            />
+          </label>
+          {error && error !== NEED_SERVER ? <p className="models-form-error">{error}</p> : null}
+          <div className="models-connect-actions">
+            <button type="button" className="text-button" onClick={back}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="text-button" data-variant="primary" disabled={saving}>
+              {saving ? t('common.saving') : t('common.save')}
+            </button>
+          </div>
         </form>
-      ) : null}
-      {error ? (
-        <p className="models-form-error">
-          {error === NEED_SERVER ? t('models.connect.needServer') : error}
-        </p>
+      ) : (
+        <>
+          <div className="models-connect-search">
+            <Icon name="search" size={14} />
+            <input
+              ref={searchRef}
+              aria-label={t('models.connect.search')}
+              placeholder={t('models.connect.search')}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <ConnectGroup
+            label={t('models.kind.subscription')}
+            items={subscriptions}
+            onPick={(item) => void pick(item)}
+          />
+          <ConnectGroup label="API" items={keys} onPick={(item) => void pick(item)} />
+          <button type="button" className="models-connect-item" onClick={() => openForm('custom')}>
+            <Icon name="plus" size={16} />
+            {t('models.connect.custom')}
+          </button>
+          {error && error !== NEED_SERVER ? <p className="models-form-error">{error}</p> : null}
+        </>
+      )}
+      {error === NEED_SERVER ? (
+        <p className="models-form-error">{t('models.connect.needServer')}</p>
       ) : null}
       {error === NEED_SERVER && onOpenConnection ? (
-        <button type="button" onClick={onOpenConnection}>
+        <button type="button" className="text-button" onClick={onOpenConnection}>
           {t('models.openConnectionSettings')}
         </button>
       ) : null}
@@ -632,7 +716,7 @@ function ConnectGroup({
 }) {
   if (items.length === 0) return null
   return (
-    <div>
+    <div role="group" aria-label={label}>
       <div className="menu-group-label models-connect-group">{label}</div>
       {items.map((item) => (
         <button
@@ -641,7 +725,7 @@ function ConnectGroup({
           className="models-connect-item"
           onClick={() => onPick(item)}
         >
-          <ProviderMark id={providerMarkId(item.provider ?? item.engine ?? item.id)} />{' '}
+          <ProviderMark id={providerMarkId(item.provider ?? item.engine ?? item.id)} />
           {shortProviderName(item.provider ?? item.engine ?? item.id)}
         </button>
       ))}

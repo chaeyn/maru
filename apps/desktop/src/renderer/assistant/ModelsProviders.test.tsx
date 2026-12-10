@@ -308,23 +308,79 @@ describe('Models providers', () => {
     ).toBeTruthy()
   })
 
-  it('searches the connect list and asks an API provider for a key only', async () => {
+  it('searches the connect list and lists every group without a label field', async () => {
     await mount()
-    await screen.findByRole('button', { name: '+ Connect' })
-    fireEvent.click(screen.getByRole('button', { name: '+ Connect' }))
+    fireEvent.click(await screen.findByRole('button', { name: '+ Connect' }))
     const search = screen.getByRole('textbox', { name: 'Search providers' })
+    expect(search.getAttribute('placeholder')).toBe('Search providers')
+    expect(screen.getByRole('group', { name: 'Subscription' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'API' })).toBeTruthy()
     fireEvent.change(search, { target: { value: 'copilot' } })
     expect(screen.getByRole('button', { name: 'GitHub Copilot' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Claude' })).toBeNull()
-    expect(screen.getByRole('button', { name: '+ Add custom provider' })).toBeTruthy()
-    fireEvent.change(search, { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Anthropic' }))
-    expect(screen.getByLabelText('API key')).toBeTruthy()
-    expect(screen.queryByLabelText(/label/i)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '+ Add custom provider' }))
-    expect(screen.getByLabelText('Base URL')).toBeTruthy()
-    expect(screen.getByLabelText('API key')).toBeTruthy()
-    expect(screen.queryByLabelText(/label/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add custom provider' })).toBeTruthy()
+  })
+
+  it('swaps to a labeled key form for an API provider, and Cancel or Esc goes back', async () => {
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: '+ Connect' }))
+    const panel = screen.getByRole('dialog', { name: 'Connect a provider' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anthropic' }))
+    expect(within(panel).getByRole('heading', { name: 'Anthropic' })).toBeTruthy()
+    expect(within(panel).queryByRole('textbox', { name: 'Search providers' })).toBeNull()
+    const key = within(panel).getByLabelText('API key')
+    expect(key.getAttribute('placeholder')).toBe('Paste your API key')
+    expect(document.activeElement).toBe(key)
+    expect(within(panel).queryByLabelText('Base URL')).toBeNull()
+    expect(within(panel).queryByLabelText('Name')).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Save' })).toBeTruthy()
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    expect(within(panel).getByRole('textbox', { name: 'Search providers' })).toBeTruthy()
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anthropic' }))
+    fireEvent.keyDown(within(panel).getByLabelText('API key'), { key: 'Escape' })
+    const search = within(panel).getByRole('textbox', { name: 'Search providers' })
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Connect a provider' })).toBeNull()
+  })
+
+  it('closes the connect panel from its close button', async () => {
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: '+ Connect' }))
+    const panel = screen.getByRole('dialog', { name: 'Connect a provider' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Connect a provider' })).toBeNull()
+  })
+
+  it('saves a custom provider with its name, base URL, and key', async () => {
+    const api = createFakeSubscriptions()
+    const add = vi.spyOn(api, 'add')
+    await mount(api)
+    fireEvent.click(await screen.findByRole('button', { name: '+ Connect' }))
+    const panel = screen.getByRole('dialog', { name: 'Connect a provider' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add custom provider' }))
+    expect(within(panel).getByRole('heading', { name: 'Custom provider' })).toBeTruthy()
+    const url = within(panel).getByLabelText('Base URL')
+    expect(url.getAttribute('placeholder')).toBe('https://api.example.com/v1')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(within(panel).getByText('Enter a base URL.')).toBeTruthy()
+    expect(add).not.toHaveBeenCalled()
+
+    fireEvent.change(within(panel).getByLabelText('Name'), { target: { value: 'Lab vLLM' } })
+    fireEvent.change(url, { target: { value: 'http://10.0.0.5:8000/v1' } })
+    fireEvent.change(within(panel).getByLabelText('API key'), { target: { value: 'sk-test' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Connect a provider' })).toBeNull(),
+    )
+    expect(add.mock.calls[0]?.[0]).toMatchObject({
+      kind: 'api-key',
+      provider: 'openai-compatible',
+      label: 'Lab vLLM',
+      baseUrl: 'http://10.0.0.5:8000/v1',
+      apiKey: 'sk-test',
+    })
   })
 
   it('shows each Claude account email and usage windows on Models rows', async () => {
