@@ -132,6 +132,7 @@ import {
   type SubscriptionsSnapshot,
 } from '../shared/subscriptions'
 import { UPDATER_CHANNELS, type UpdaterApi, type UpdaterSnapshot } from '../shared/updater'
+import { FEEDBACK_CHANNELS, type FeedbackApi } from '../shared/feedback'
 import {
   PANE_WINDOW_CHANNELS,
   parsePaneDockTarget,
@@ -578,6 +579,11 @@ const updater: UpdaterApi = {
   onChange: (listener) => listen<UpdaterSnapshot>(UPDATER_CHANNELS.changed, listener),
 }
 
+const feedback: FeedbackApi = {
+  prepare: () => ipcRenderer.invoke(FEEDBACK_CHANNELS.prepare),
+  send: (choice) => ipcRenderer.invoke(FEEDBACK_CHANNELS.send, choice),
+}
+
 const notifications: NotificationsApi = {
   get: () => ipcRenderer.invoke(NOTIFICATIONS_CHANNELS.get),
   save: (settings) => ipcRenderer.invoke(NOTIFICATIONS_CHANNELS.save, settings),
@@ -754,6 +760,7 @@ const bridge: MaruBridge = {
   usage,
   media,
   updater,
+  feedback,
   notifications,
   discord,
   documents,

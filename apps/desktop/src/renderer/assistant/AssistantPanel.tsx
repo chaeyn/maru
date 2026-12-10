@@ -3,6 +3,7 @@ import { useFreshFileOpener } from '../artifacts/files/freshFiles'
 import type { AssistantApi } from '../../shared/assistant'
 import type { MaruBridge } from '../../shared/bridge'
 import type { ConnectionApi } from '../../shared/connection'
+import type { FeedbackApi, FeedbackDraft } from '../../shared/feedback'
 import type { WorkersApi } from '../../shared/jobs'
 import type { MemoryApi } from '../../shared/memory'
 import type { ServerConnectorsApi } from '../../shared/server-connectors'
@@ -11,6 +12,8 @@ import type { SubscriptionsApi } from '../../shared/subscriptions'
 import type { WorkspaceLayoutApi } from '../../shared/workspace-layout'
 import { BotInfo, BotInfoRail } from './BotInfo'
 import { CommandPalette } from './CommandPalette'
+import { FeedbackDialog } from './FeedbackDialog'
+import { feedbackApi, prepareFeedback } from './feedbackClient'
 import { QuickChatPane } from './QuickChatPane'
 import { matchGlobalAppShortcut } from '../appShortcuts'
 import { createAndOpenDocument, searchDocuments } from '../artifacts/commands'
@@ -36,7 +39,7 @@ import { notificationSettingsStore } from './notificationPrefs'
 import { resolveTheme, useAppearance } from './settings'
 import { Sidebar, type SettingsSection } from './Sidebar'
 import { requestOpenConnectApps } from './connectAppsNav'
-import { bindNewBotNav, bindSettingsNav } from './settingsNav'
+import { bindFeedbackNav, bindNewBotNav, bindSettingsNav, requestFeedback } from './settingsNav'
 import type { LastChatStore } from './lastChat'
 import { botConnection, useMaruServerView } from './connection'
 import { useLegacyTeamsMigration } from './legacyTeams'
@@ -65,6 +68,7 @@ type Overlay =
   | { kind: 'new-bot'; template?: string }
   | { kind: 'bot-info'; agentId: string }
   | { kind: 'settings'; section: SettingsSection; memoryAgentId?: string }
+  | { kind: 'feedback'; api: FeedbackApi; draft: FeedbackDraft }
 
 function Panel() {
   const { store, platform, connection, workspaceLayout } = useAssistant()
@@ -227,6 +231,7 @@ function Panel() {
         )
       }
       if (action === 'sign-in-connectors') requestOpenConnectApps({ view: 'connected' })
+      if (action === 'feedback') requestFeedback()
     })
 
     return () => {
@@ -242,6 +247,17 @@ function Panel() {
 
   useEffect(() => bindSettingsNav(openSettings), [])
   useEffect(() => bindNewBotNav((template) => setOverlay({ kind: 'new-bot', template })), [])
+  useEffect(
+    () =>
+      bindFeedbackNav(() => {
+        const api = feedbackApi()
+        setOverlay({ kind: 'none' })
+        void prepareFeedback(api).then((draft) => {
+          if (api && draft) setOverlay({ kind: 'feedback', api, draft })
+        })
+      }),
+    [],
+  )
 
   useEffect(() => {
     let live = true
@@ -349,6 +365,9 @@ function Panel() {
         )}
         {botInfoAgent && (
           <BotInfo agent={botInfoAgent} onClose={close} onOpenSettings={openSettings} />
+        )}
+        {overlay.kind === 'feedback' && (
+          <FeedbackDialog draft={overlay.draft} api={overlay.api} onClose={close} />
         )}
         {overlay.kind === 'settings' && (
           <Suspense fallback={null}>

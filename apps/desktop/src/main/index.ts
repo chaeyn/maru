@@ -44,6 +44,11 @@ import { startDiscordPresence } from './discord/start'
 import { startApprovals } from './approvals/ipc'
 import { conversationSessionKey } from './server/assistant'
 import { BUILD_COMMIT } from './build-info'
+import { logRendererConsole } from './feedback/console'
+import { githubIssueDestination } from './feedback/destination'
+import { registerFeedbackIpc } from './feedback/ipc'
+import { readFeedbackLogs } from './feedback/logs'
+import { feedbackLiterals, redactFeedback } from './feedback/redact'
 import {
   boundedSecrets,
   cloudflareAccessHeaders,
@@ -346,6 +351,7 @@ async function createMainWindow(): Promise<void> {
     return { action: 'deny' }
   })
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.webContents.on('console-message', (details) => logRendererConsole(log, details))
 
   const workspaces = openWorkspaces()
   const disposeRuns = registerRuns(window, {
@@ -1003,6 +1009,40 @@ async function runApp(): Promise<void> {
     stopUpdaterIpc()
     stopServerVersion()
   })
+  const stopFeedbackIpc = registerFeedbackIpc({
+    ipc: ipcMain,
+    getWindow: () => mainWindow,
+    collect: async () => ({
+      versions: {
+        app: app.getVersion(),
+        build: BUILD_COMMIT,
+        platform: `${process.platform}-${process.arch}`,
+        server: updater.snapshot().server,
+      },
+      logs: await readFeedbackLogs({
+        mainDir: log.dir,
+        daemonFile: join(
+          process.env['MARU_HOME']?.trim() || join(homedir(), '.maru'),
+          'logs',
+          'daemon.log',
+        ),
+        now: new Date(),
+        redact: (text) =>
+          redactFeedback(text, {
+            secrets: secretsInUse(),
+            literals: feedbackLiterals(hostname(), maruServer.stored()?.reach ?? null),
+            home: homedir(),
+          }),
+      }),
+    }),
+    destination: githubIssueDestination({
+      downloads: app.getPath('downloads'),
+      now: () => new Date(),
+      showFolder: (folder) => void shell.openPath(folder),
+      openExternal: (url) => shell.openExternal(url),
+    }),
+  })
+  app.on('will-quit', stopFeedbackIpc)
   {
     const snap = updater.snapshot()
     const detail =

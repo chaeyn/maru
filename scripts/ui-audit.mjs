@@ -161,6 +161,13 @@ export const STATES = [
   { id: "palette-artifacts", scenario: "default", enter: ["palette-artifacts"] },
   { id: "chat-artifacts", scenario: "default", enter: ["chat-artifacts"] },
   { id: "palette-artifacts-mixed", scenario: "default", enter: ["palette-artifacts-mixed"] },
+  { id: "feedback", scenario: "default", enter: ["feedback"] },
+  {
+    id: "feedback-preview",
+    scenario: "default",
+    enter: ["feedback", "preview"],
+    reveal: ".feedback-preview-body",
+  },
   { id: "chat-artifacts-mixed", scenario: "default", enter: ["chat-artifacts-mixed"] },
   {
     id: "artifacts-files",
@@ -2423,6 +2430,30 @@ export async function enterState(action, arg, mac) {
     else chord("k", "KeyK");
     return wait(() => document.querySelector(".palette"), "palette").then(
       () => true,
+    );
+  }
+  if (action === "feedback") {
+    await enterState("palette", undefined, mac);
+    const input = await wait(() => document.querySelector(".palette-input"), "palette");
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    if (setter) setter.call(input, "feedback");
+    else input.value = "feedback";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const option = await wait(
+      () => document.getElementById("palette-action:open:feedback"),
+      "Send feedback",
+    );
+    option.click();
+    const dialog = await wait(() => document.querySelector(".feedback-dialog"), "feedback dialog");
+    if (arg !== "preview") return true;
+    dialog.querySelector(".feedback-preview-toggle")?.click();
+    return wait(
+      () =>
+        document.querySelector(".feedback-preview-shot") &&
+        document.querySelectorAll(".feedback-preview-log").length === 3
+          ? true
+          : null,
+      "feedback preview",
     );
   }
   if (action === "palette-artifacts") {

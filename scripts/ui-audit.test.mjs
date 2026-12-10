@@ -308,6 +308,18 @@ test("every state has a unique id and a known scenario", () => {
       ["settings", "Team routing"],
     );
   }
+  for (const [id, enter] of [
+    ["feedback", ["feedback"]],
+    ["feedback-preview", ["feedback", "preview"]],
+  ]) {
+    const state = STATES.find((entry) => entry.id === id);
+    assert.equal(state?.scenario, "default", id);
+    assert.deepEqual(state?.enter, enter, id);
+  }
+  assert.equal(
+    STATES.find((state) => state.id === "feedback-preview")?.reveal,
+    ".feedback-preview-body",
+  );
   const readAloud = STATES.find((state) => state.id === "reply-read-aloud");
   assert.equal(readAloud?.scenario, "default");
   assert.deepEqual(readAloud?.enter, ["read-aloud", "playing"]);

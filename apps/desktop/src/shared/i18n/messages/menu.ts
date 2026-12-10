@@ -27,6 +27,8 @@ export const menu = defineMessages(
     'menu.zoom': 'Zoom',
     'menu.front': 'Bring All to Front',
     'menu.closeWindow': 'Close Window',
+    'menu.help': 'Help',
+    'menu.feedback': 'Send Feedback…',
   },
   {
     'menu.settings': '설정…',
@@ -54,5 +56,7 @@ export const menu = defineMessages(
     'menu.zoom': '확대/축소',
     'menu.front': '모두 앞으로 가져오기',
     'menu.closeWindow': '윈도우 닫기',
+    'menu.help': '도움말',
+    'menu.feedback': '피드백 보내기…',
   },
 )

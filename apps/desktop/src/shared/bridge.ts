@@ -36,6 +36,7 @@ import type { ServerConnectorsApi } from './server-connectors'
 import type { SetupApi } from './setup'
 import type { SubscriptionsApi } from './subscriptions'
 import type { UpdaterApi } from './updater'
+import type { FeedbackApi } from './feedback'
 import type { MediaApi } from './media-size'
 import type { UsageApi } from './usage'
 import type { WorkspaceLayoutApi } from './workspace-layout'
@@ -93,6 +94,7 @@ export interface MaruBridge {
   readonly usage?: UsageApi
   readonly media?: MediaApi
   readonly updater: UpdaterApi
+  readonly feedback: FeedbackApi
   readonly notifications: NotificationsApi
   readonly discord?: DiscordPresenceApi
   readonly documents: DocumentsApi
