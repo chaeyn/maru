@@ -1096,6 +1096,10 @@ export const METHODS = {
     params: object({ connector: slug }, { label: slug }),
     result: message,
   },
+  "connector.call": {
+    params: object({ connection: string({ min: 1, max: 200 }), tool: string({ min: 1, max: 200 }), arguments: jsonValue }),
+    result: object({ status: oneOf(["done", "failed", "denied"] as const), text: string({ max: 100_000 }) }),
+  },
   "connection.add": {
     params: object({ id, connector: slug, label: slug }, { fields: settingValues, oauth: oauthCredential }),
     result: connection,

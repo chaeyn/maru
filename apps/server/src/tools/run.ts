@@ -149,6 +149,50 @@ export async function assessInstalled(call: StoredToolCall): Promise<ToolAssessm
   };
 }
 
+export type ShellConnectorAssessment =
+  | { readonly kind: "refused"; readonly outcome: ToolOutcome }
+  | (Extract<ToolAssessment, { kind: "ruled" }> & { readonly binding: string });
+
+export async function assessShellConnectorCall(call: StoredToolCall): Promise<ShellConnectorAssessment | null> {
+  const env = installedEnv;
+  if (env === null) return null;
+  const args = parseArguments(call.arguments);
+  if (args === null) return { kind: "refused", outcome: outcome("failed", "The arguments are not valid.", "The arguments are not valid.") };
+  const classified = await classifyConnectorCall(env, call, args);
+  if (classified.kind === "stored") return { kind: "refused", outcome: classified.outcome };
+  if (classified.kind !== "connector" || classified.decision === null || classified.binding === null) {
+    return { kind: "refused", outcome: outcome("failed", "The arguments are not valid.", "The arguments are not valid.") };
+  }
+  return {
+    kind: "ruled",
+    decision: classified.decision,
+    tool: "connector_call",
+    summary: classified.summary,
+    detail: classified.detail,
+    binding: classified.binding,
+    ...(classified.draft === null ? {} : { draft: classified.draft }),
+  };
+}
+
+export async function runShellConnectorCall(call: StoredToolCall): Promise<ToolOutcome> {
+  const env = installedEnv;
+  const args = parseArguments(call.arguments);
+  if (env === null || args === null) return outcome("failed", "The tool failed.", "The tool failed.");
+  try {
+    return await runConnectorTool(
+      env,
+      "connector_call",
+      args,
+      botFolder(env.dataDir, call.botId),
+      readBot(env.db, call.botId)?.name,
+      call.conversationId,
+    );
+  } catch (error) {
+    const message = error instanceof Error && error.message.trim().length > 0 ? error.message : "The tool failed.";
+    return outcome("failed", message, message);
+  }
+}
+
 export async function runTool(env: ToolEnvironment, call: StoredToolCall): Promise<ToolOutcome> {
   if (isAborted(call.signal)) return stopped();
   try {

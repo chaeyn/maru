@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import {
   CONNECTOR_AUTHS,
+  featureMissingText,
   TOOL_EFFECTS,
   type Connector,
   type ConnectorAuth,
@@ -58,7 +59,8 @@ export type ConnectorArgs =
       readonly paste?: true;
     }
   | { readonly action: "signout"; readonly connector: string; readonly label: string }
-  | { readonly action: "test"; readonly connector: string; readonly label: string };
+  | { readonly action: "test"; readonly connector: string; readonly label: string }
+  | { readonly action: "call"; readonly connection: string; readonly tool: string; readonly arguments: Readonly<Record<string, unknown>> };
 
 export const CONNECTOR_USAGE = `  connector ls                         list connectors
   connector add <id> --title <title> (--url <url> | --command <cmd> [--arg <a>]... [--cwd <dir>])
@@ -77,6 +79,9 @@ export const CONNECTOR_USAGE = `  connector ls                         list conn
                                        remove a connection
   connector test <connector>/<label>   check a connection
   connector propose <connector> [--label <label>]
+  connector call <connection> <tool> [--json <object>]
+                                       call one connector tool from a bot turn and print its result;
+                                       the same approvals as connector_call apply
 `;
 
 const TEST_TIMEOUT_MS = 30_000;
@@ -95,11 +100,13 @@ export function parseConnectorArgs(argv: readonly string[]): ConnectorArgs {
   if (action === "signout") return { action: "signout", ...oneAddress(rest, "usage: maru connector signout <connector>/<label>") };
   if (action === "test") return { action: "test", ...oneAddress(rest, "usage: maru connector test <connector>/<label>") };
   if (action === "propose") return parsePropose(rest);
-  throw new UsageError("usage: maru connector ls | add | set | rm | signin | signout | test | propose");
+  if (action === "call") return parseCall(rest);
+  throw new UsageError("usage: maru connector ls | add | set | rm | signin | signout | test | propose | call");
 }
 
 export async function runConnector(args: ConnectorArgs, socketPath: string, options: RunOptions): Promise<CliResult> {
   if (args.action === "propose") return propose(args, socketPath, options);
+  if (args.action === "call") return callTool(args, socketPath, options);
   switch (args.action) {
     case "ls": {
       const { connectors } = await callMethod(socketPath, "connector.list", {}, undefined, options.env);
@@ -597,6 +604,66 @@ async function propose(
   const name = message.connector ?? message.plugin ?? message.id;
   const suffix = message.label === null ? "" : `/${message.label}`;
   return { exitCode: 0, stdout: `proposed ${name}${suffix}\n`, stderr: "" };
+}
+
+async function callTool(
+  args: Extract<ConnectorArgs, { action: "call" }>,
+  socketPath: string,
+  options: RunOptions,
+): Promise<CliResult> {
+  const env = options.env ?? {};
+  const token = env[TURN_TOKEN_ENV];
+  if (typeof token !== "string" || token.length === 0) {
+    return { exitCode: 1, stdout: "", stderr: "maru: maru connector call runs inside a bot turn\n" };
+  }
+  const result = await callMethod(
+    socketPath,
+    "connector.call",
+    { connection: args.connection, tool: args.tool, arguments: args.arguments },
+    undefined,
+    env,
+  ).catch((error: unknown) => {
+    if (error instanceof DaemonError && error.code === "unknown_method") {
+      throw new DaemonError(error.code, featureMissingText({ side: "server", feature: "connector.call" }));
+    }
+    throw error;
+  });
+  if (result.status === "done") return { exitCode: 0, stdout: `${result.text}\n`, stderr: "" };
+  return { exitCode: 1, stdout: "", stderr: `maru: ${result.status}: ${result.text}\n` };
+}
+
+const CALL_USAGE = "usage: maru connector call <connection> <tool> [--json <object>]";
+
+function parseCall(argv: readonly string[]): ConnectorArgs {
+  const words: string[] = [];
+  let json: string | undefined;
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === undefined) break;
+    if (token === "--json" || token.startsWith("--json=")) {
+      if (json !== undefined) throw new UsageError(CALL_USAGE);
+      const read = readOption(argv, index, "--json");
+      json = read.value;
+      index = read.index;
+      continue;
+    }
+    if (token.startsWith("-")) throw new UsageError(`unknown option ${token}`);
+    words.push(token);
+  }
+  const [connection, tool, extra] = words;
+  if (connection === undefined || tool === undefined || extra !== undefined) throw new UsageError(CALL_USAGE);
+  return { action: "call", connection, tool, arguments: parseJsonObject(json ?? "{}") };
+}
+
+function parseJsonObject(text: string): Record<string, unknown> {
+  let value: unknown;
+  try {
+    value = JSON.parse(text) as unknown;
+  } catch {
+    throw new UsageError("--json must be a JSON object");
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new UsageError("--json must be a JSON object");
+  return value as Record<string, unknown>;
 }
 
 function parsePropose(argv: readonly string[]): ConnectorArgs {

@@ -204,6 +204,15 @@ connector_call({ connection, tool, arguments })
 - Both tools work on every wire, including the `agent` wire, where they reach Claude Code as `mcp__maru__connector_search` and `mcp__maru__connector_call`.
 - grok-build uses this shape (a search tool and a use tool, never the service's tools directly). opencode, OpenClaw, and both OpenBots all defer connector tools in some way (§10).
 
+**Many calls in one shell step (#1662).** A task that needs many calls (read 20 mails, label 50 issues) would cost one model round trip per call. A bot can instead run `maru connector call <connection> <tool> [--json <arguments>]` in a shell loop and print only a summary, so the model sees one tool result.
+
+- The command calls the method `connector.call` with the turn token. Without a token it refuses: it is a bot command, not a person's.
+- The server runs the same classification as `connector_call`: the address, the tool, the schema check, the effect from tool rules and hints, the outbound checks of Drive, Notes, iPhone, and Mac, and `decide` (§7). An ask opens the same approval or draft card with the same binding and waits for it, up to the card's expiry. Before the service is called the server classifies the call again and runs it only when the binding still matches and the decision is still allow or was granted. The end of the turn denies an open card. Audit rows are the same.
+- The model review in §7 does not run here: the command has no model to ask, so a call that needs review is never cleared by it and asks instead. That is stricter than `connector_call`, never looser.
+- The result is the same wrapped text (§8) on stdout, exit 0. A failure or a refusal prints `maru: failed: <text>` or `maru: denied: <text>` on stderr, exit 1.
+- These calls are not stored steps. The shell step that runs the script is the stored step, and its output is what the model reads. This keeps 20 raw results out of the next turn's history, which is the point of the command. The approvals and the audit log still record every call that asked or was allowed.
+- The `maru` skill shows the loop pattern.
+
 **Addressing (owner decision 2026-11-19).** `connection` is an address. The connector id alone (`mail`) means its default connection; `mail/school` names another one. The context line of each connection marks the default, so the bot knows which one a bare id reaches. The bot learns which is which from the labels, the account email on the line, and the user's notes ("work: the company workspace"). `connector_call` returns the full address it used, and an approval and a draft card always show the full address, so a call that went to the default by mistake is visible before anything leaves.
 
 **Routing rule.** One short fixed paragraph in the composed instructions (0027 §2.2):
@@ -296,6 +305,7 @@ Methods (they replace `mcp.list / add / remove` in 0027 §2.4), events, and comm
 | Plugins | `plugin.catalog`, `plugin.install`, `plugin.remove` | `plugin` | `maru plugin search / ls / install / rm` |
 | Connectors | `connector.list` (connectors with their connections and states), `connector.add`, `connector.update` (enabled, guidelines, tool rules, trust), `connector.remove` | `connector` | `maru connector ls / add / set / rm` |
 | Connections | `connection.add` (label, key fields, or an `oauth` credential), `connection.update` (label, notes, settings), `connection.remove`, `connection.test`, `connector.propose` (a bot's connect card) | `connection` | `maru connector signin / signout / test`, `maru connector propose` (a bot's connect card) |
+| Calls | `connector.call` (one tool call from a bot's shell, §5) | `approval` when it asks | `maru connector call` |
 
 - The settings-parity test of 0027 covers these methods.
 - `connector.list` never returns a secret. It returns the issued client id, which is not one, so a later sign-in reuses it.

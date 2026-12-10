@@ -44,6 +44,7 @@ import {
   type McpClient,
 } from "../connectors/connectors.js";
 import { gateBot, noteBotChange } from "../approvals/gate.js";
+import { callConnectorFromShell } from "../tools/shell-connector.js";
 import { assertRunBinding, finishRunApproval } from "../approvals/run.js";
 import { listApprovals, resolveApprovalResult } from "../approvals/store.js";
 import { postConversation } from "../approvals/post.js";
@@ -608,6 +609,7 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   "connector.update": ({ db, mcp, now }, _caller, params) => updateConnector(db, params, now().toISOString(), mcp),
   "connector.remove": ({ db, secrets, mcp, now }, _caller, params) =>
     removeConnector(db, secrets, params.id, now().toISOString(), mcp),
+  "connector.call": (services, caller, params) => callConnectorFromShell(services, caller, params),
   "connector.propose": ({ db, now }, caller, params) => {
     if (caller.kind !== "bot") throw new MethodError("forbidden", "connector.propose runs inside a bot turn");
     return proposeConnectCard(db, caller, params.connector, params.label ?? null, now().toISOString());

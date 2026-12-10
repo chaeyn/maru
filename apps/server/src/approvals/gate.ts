@@ -94,6 +94,7 @@ export async function gateBot(services: Services, caller: Caller, method: string
     method === "bot.message" ||
     method === "message.react" ||
     method === "connector.propose" ||
+    method === "connector.call" ||
     method === "device.exec" ||
     method === "device.find" ||
     method === "device.read" ||
