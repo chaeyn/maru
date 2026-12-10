@@ -4,7 +4,9 @@ import {
   CATCH_UP_ITEMS_MAX,
   CATCH_UP_MIN_MESSAGES,
   CATCH_UP_TEXT_MAX,
-  catchUp as catchUpSchema,
+  array,
+  catchUpItem,
+  object,
   parse,
   type CatchUp,
   type CatchUpItem,
@@ -63,10 +65,9 @@ export async function readCatchUp(host: LoopHost, params: Params<"conversation.c
   if (stored !== undefined && int(stored, "dismissed") === 1) return { catchUp: null };
   const arrived = arrivedSince(db, params.conversation, params.after);
   if (!catchUpDue(params.awayMinutes, arrived.count)) return { catchUp: null };
-  const kept = stored === undefined ? null : storedView(textOrNull(stored, "view"));
-  if (kept !== null) return { catchUp: kept };
   const found = structure(db, arrived, host.now());
-  const model = await summarize(host, arrived);
+  const kept = stored === undefined ? null : storedLines(textOrNull(stored, "view"));
+  const model = kept ?? withoutFound(await summarize(host, arrived), found);
   const view: CatchUp = {
     after: params.after,
     through: arrived.through,
@@ -75,11 +76,11 @@ export async function readCatchUp(host: LoopHost, params: Params<"conversation.c
       ? { source: "structure", done: found.done.slice(0, CATCH_UP_ITEMS_MAX), decide: found.decide.slice(0, CATCH_UP_ITEMS_MAX) }
       : { source: "model", done: model.done.slice(0, CATCH_UP_ITEMS_MAX), decide: merged(found.decide, model.decide) }),
   };
-  if (model !== null) {
+  if (model !== null && kept === null) {
     db.prepare(
       `INSERT INTO catch_ups (conversation_id, after_seq, view, dismissed, created_at) VALUES (?, ?, ?, 0, ?)
        ON CONFLICT (conversation_id, after_seq) DO UPDATE SET view = excluded.view WHERE catch_ups.view IS NULL`,
-    ).run(params.conversation, params.after, JSON.stringify(view), host.now().toISOString());
+    ).run(params.conversation, params.after, JSON.stringify(model), host.now().toISOString());
   }
   return { catchUp: view };
 }
@@ -99,10 +100,12 @@ function requireConversation(db: DatabaseSync, conversation: string): void {
   }
 }
 
-function storedView(raw: string | null): CatchUp | null {
+const storedModel = object({ done: array(catchUpItem, { max: CATCH_UP_ITEMS_MAX }), decide: array(catchUpItem, { max: CATCH_UP_ITEMS_MAX }) });
+
+function storedLines(raw: string | null): Found | null {
   if (raw === null) return null;
-  const parsed = parse(catchUpSchema, JSON.parse(raw));
-  return parsed.ok ? parsed.value : null;
+  const parsed = parse(storedModel, JSON.parse(raw));
+  return parsed.ok ? { done: [...parsed.value.done], decide: [...parsed.value.decide] } : null;
 }
 
 function arrivedSince(db: DatabaseSync, conversation: string, after: number): Arrived {
@@ -153,15 +156,15 @@ function structure(db: DatabaseSync, arrived: Arrived, now: Date): Found {
     }
   }
   const bubbles = arrived.rows.filter((message) => message.kind === "assistant" || message.kind === "card");
-  if (arrived.since !== null && bubbles.length > 0) {
+  if (bubbles.length > 0) {
     const marks = arrived.conversations.map(() => "?").join(", ");
     const ended = db
       .prepare(
         `SELECT title, status, updated_at FROM workers
-         WHERE conversation_id IN (${marks}) AND status IN ('done', 'failed') AND updated_at > ?
+         WHERE conversation_id IN (${marks}) AND status IN ('done', 'failed') AND seen = 0 AND updated_at > ?
          ORDER BY updated_at, id`,
       )
-      .all(...arrived.conversations, arrived.since);
+      .all(...arrived.conversations, arrived.since ?? "");
     for (const row of ended) {
       const at = text(row, "updated_at");
       const target = bubbles.find((message) => message.createdAt >= at) ?? bubbles.at(-1);
@@ -177,9 +180,14 @@ function structure(db: DatabaseSync, arrived: Arrived, now: Date): Found {
   };
 }
 
+function withoutFound(model: Found | null, found: Found): Found | null {
+  if (model === null) return null;
+  const taken = new Set(found.decide.map((item) => item.message));
+  return { done: model.done, decide: model.decide.filter((item) => !taken.has(item.message)) };
+}
+
 function merged(found: readonly CatchUpItem[], asked: readonly CatchUpItem[]): CatchUpItem[] {
-  const taken = new Set(found.map((item) => item.message));
-  return [...found, ...asked.filter((item) => !taken.has(item.message))].slice(0, CATCH_UP_ITEMS_MAX);
+  return [...found, ...asked].slice(0, CATCH_UP_ITEMS_MAX);
 }
 
 async function summarize(host: LoopHost, arrived: Arrived): Promise<Found | null> {

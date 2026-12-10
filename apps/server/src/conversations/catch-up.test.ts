@@ -89,6 +89,7 @@ describe("catch-up without a model", () => {
     const reaction = put(world, "assistant", "The parser refactor is done, but the tests failed.", {});
     worker(world, "wrk-bad", "Run the tests", "failed");
     worker(world, "wrk-old", "Old work", "failed", START - 3_600_000);
+    worker(world, "wrk-seen", "Seen before leaving", "failed", world.clock, true);
 
     const result = await readCatchUp(world.host, { conversation: world.conversation, after, awayMinutes: 90 });
     expect(result.catchUp).toEqual({
@@ -154,9 +155,17 @@ describe("catch-up with a model", () => {
     expect(prompt?.role === "user" ? prompt.text : "").toContain("[2] Dev: Should I also tag a release?");
     expect(world.requests[0]?.model).toBe("fast-model");
 
-    put(world, "assistant", "later", {});
+    const later = put(world, "assistant", "later", {});
     const again = await readCatchUp(world.host, { conversation: world.conversation, after, awayMinutes: 75 });
-    expect(again).toEqual(first);
+    expect(again.catchUp).toEqual({ ...first.catchUp, count: 4, through: later });
+    expect(world.requests).toHaveLength(1);
+
+    world.host.db
+      .prepare("UPDATE messages SET data = json_set(data, '$.choice.answer', json('{\"by\":\"option\",\"key\":\"A\"}')) WHERE id = ?")
+      .run(id(ask));
+    const answered = await readCatchUp(world.host, { conversation: world.conversation, after, awayMinutes: 75 });
+    expect(answered.catchUp?.decide).toEqual([{ message: id(question), kind: "question", text: "Tag a release too?" }]);
+    expect(answered.catchUp?.done).toEqual(first.catchUp?.done);
     expect(world.requests).toHaveLength(1);
   });
 
@@ -342,11 +351,11 @@ function three(world: World): number {
   return after;
 }
 
-function worker(world: World, workerId: string, title: string, status: "done" | "failed", at = world.clock): void {
+function worker(world: World, workerId: string, title: string, status: "done" | "failed", at = world.clock, seen = false): void {
   world.host.db
     .prepare(
-      `INSERT INTO workers (id, bot_id, conversation_id, kind, prompt, status, title, capabilities, started_at, updated_at)
-       VALUES (?, 'bot-1', ?, 'local-agent', 'do it', ?, ?, '{}', ?, ?)`,
+      `INSERT INTO workers (id, bot_id, conversation_id, kind, prompt, status, title, capabilities, started_at, updated_at, seen)
+       VALUES (?, 'bot-1', ?, 'local-agent', 'do it', ?, ?, '{}', ?, ?, ?)`,
     )
-    .run(workerId, world.conversation, status, title, iso(at - 1000), iso(at));
+    .run(workerId, world.conversation, status, title, iso(at - 1000), iso(at), seen ? 1 : 0);
 }
