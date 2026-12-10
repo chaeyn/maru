@@ -1,8 +1,9 @@
+import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENGINE_GUARD_ENV, engineGuardActive, notInstalledText, resolveEngine, withBinDir } from "./resolve.js";
+import { ENGINE_GUARD_ENV, clearNpmPrefixCache, engineGuardActive, notInstalledText, resolveEngine, settleEngineLookups, withBinDir } from "./resolve.js";
 import { ENGINES } from "./worker.js";
 
 const dirs: string[] = [];
@@ -207,5 +208,23 @@ describe("resolveEngine", () => {
   it("puts the resolved folder first on a child's PATH once", () => {
     expect(withBinDir({ PATH: "/usr/bin:/bin" }, "/home/test-box/.local/bin/claude")).toEqual({ PATH: "/home/test-box/.local/bin:/usr/bin:/bin" });
     expect(withBinDir({ PATH: "/usr/bin:/bin" }, "/usr/bin/claude")).toEqual({ PATH: "/usr/bin:/bin" });
+  });
+});
+
+describe("the npm prefix lookup", () => {
+  afterEach(() => {
+    clearNpmPrefixCache();
+  });
+
+  it("is finished, with nothing left writing to HOME, once settleEngineLookups returns", async () => {
+    const { home, first } = await box();
+    const npm = join(first, "npm");
+    await writeFile(npm, `#!/bin/sh\nsleep 0.3\necho ran > "$HOME/npm-ran"\necho "$HOME/prefix"\n`);
+    await chmod(npm, 0o755);
+    clearNpmPrefixCache();
+    const located = resolveEngine(ENGINES.claude, { HOME: home, PATH: `${first}:/usr/bin:/bin` });
+    await settleEngineLookups();
+    expect(existsSync(join(home, "npm-ran"))).toBe(true);
+    await located;
   });
 });

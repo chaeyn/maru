@@ -47,7 +47,7 @@ import { VaultHost } from "../vault/host.js";
 import { linkAllBotMemory } from "../vault/service.js";
 import { migrateGoogleSplit } from "../plugins/migrate-google.js";
 import { closeDocumentStore } from "../documents/store.js";
-import { engineGuardActive } from "../engines/resolve.js";
+import { engineGuardActive, settleEngineLookups } from "../engines/resolve.js";
 import { startManifestRefresh } from "../models/manifest.js";
 import { noteSecretsUnlocked, startModelMaintenance } from "../models/refresh.js";
 import { noteSchedule, startScheduler } from "../routines/scheduler.js";
@@ -229,6 +229,7 @@ export async function startDaemon(options: ServeOptions): Promise<RunningDaemon>
     await closeQuietly(() => unlinkIfPresent(paths.socketPath));
     setToolRunner(unavailableTool);
     await closeQuietly(() => started.mcp.close?.() ?? Promise.resolve());
+    await closeQuietly(settleEngineLookups);
     started.db.close();
     await closeQuietly(() => started.secrets.close());
     started.logger.write("info", "stopped");
