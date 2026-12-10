@@ -245,7 +245,7 @@ describe('createServerAccountsService', () => {
     }
   })
 
-  it('adds and tests an API key account without logging the key', async () => {
+  it('tests an API key account when it is added, without logging the key', async () => {
     const home = await connectServer('home', 'Home server')
     const logs: string[] = []
     const service = createServerAccountsService({
@@ -267,15 +267,6 @@ describe('createServerAccountsService', () => {
         apiKey: secretKey,
       })
       expect(added.ok).toBe(true)
-
-      await vi.waitFor(() => {
-        const card = service.snapshot().accounts.find((item) => item.label === 'Anthropic backup')
-        expect(card?.tone).toBe('muted')
-        expect(card?.statusLabel).toBe('Unknown')
-      })
-
-      const tested = await service.test({ serverId: 'home', accountId: 'anthropic-main' })
-      expect(tested.ok).toBe(true)
 
       await vi.waitFor(() => {
         const card = service.snapshot().accounts.find((item) => item.label === 'Anthropic backup')
