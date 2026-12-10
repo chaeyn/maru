@@ -1,8 +1,8 @@
 # 0064. Prompt cache hit of a bot turn
 
 - Status: accepted
-- Issue: #1498, #1518, #1514
-- Related: specs [0027](0027-maru-server.md)·[0062](0062-long-term-memory.md)·[0063](0063-token-use.md), reports [2026-12-tokens](../perf/2026-12-tokens.md)·[2026-12-cache-hit](../perf/2026-12-cache-hit.md)
+- Issue: #1498, #1518, #1514, #1640
+- Related: specs [0027](0027-maru-server.md)·[0062](0062-long-term-memory.md)·[0063](0063-token-use.md), reports [2026-12-tokens](../perf/2026-12-tokens.md)·[2026-12-cache-hit](../perf/2026-12-cache-hit.md)·[2026-12-history-budget](../perf/2026-12-history-budget.md)
 
 ## Goal
 
@@ -77,8 +77,8 @@ Blocks gain nothing. The engine puts its environment message, which carries the 
 Rules:
 
 - The server keeps in memory, per conversation and bot, the session id, a digest of each message it sent, the account, the folder, the model, a digest of the system prompt, the cost total the engine last reported, and the time of the last request. A turn whose history extends what was sent resumes the session with the new messages only.
-- Any other turn starts a new session from the stored history: an edit, a deletion, compaction, another account, folder, model, or system prompt, a restart of the daemon, or a session file that is gone. The engine records a session's system prompt and sends that record again on resume, so a resumed session would keep an old prompt after the facts or the SOUL change. When the engine reports that the session does not exist, `streamSdk` starts a new session in the same call, with no failed attempt.
-- A turn takes its session out of the registry while it runs and puts it back only when it ends with an answer. Two turns of one conversation that overlap, such as a routine run beside a person's turn, never share a session: the second starts its own, and the one that ends last is kept. A failed or stopped turn, or one in which the engine compacted the session itself, leaves no session behind.
+- Any other turn starts a new session from the stored history: an edit, a deletion, compaction, another account, folder, model, or system prompt, a restart of the daemon, or a session file that is gone. The engine records a session's system prompt and sends that record again on resume, so a resumed session would keep an old prompt after the facts change. The parts of a prompt that change from turn to turn are not in the system prompt. They go in the turn note (#1640, below). When the engine reports that the session does not exist, `streamSdk` starts a new session in the same call, with no failed attempt.
+- A turn takes its session out of the registry while it runs and puts it back when it ends with an answer, or when the bot ended the turn itself (#1640, below). A turn of a conversation waits up to 10 seconds for the turn before it to put its session back, then claims it. The engine marks a turn done before its SDK call has finished, so the next turn often starts while the last one is still ending. A failed turn, a turn the person stopped, or a turn in which the engine compacted the session itself leaves no session behind.
 - The engine reports the cost of a resumed session as a running total over the whole session, so the spend of a turn is the difference to the total the session reported before.
 - A session is resumed only within 5 minutes of its last request, after which the provider's cache has expired.
 - A resumed session and a live Claude session receive the same first-entry tool result form as the HTTP wires, because `runAgentTool` applies `sentResult` when a tool finishes. When a new session starts from stored history, `toContents` produces the same form.
@@ -135,6 +135,16 @@ The commands text (`MARU_COMMANDS_TEXT`, 1,994 tokens) stays one fixed block of 
 
 The quick chat text (`QUICK_COMMANDS_TEXT`) does not change.
 
+### History budget, the turn note, and turns the bot ends (#1640)
+
+On a model with a 1,000,000-token window, compaction waited for 85% of the window. A team chat on the home server sent about 800,000 tokens on every model call and wrote about 800,000 to the cache on most turns. The live Claude sessions of that chat restarted for three reasons that this section removes: `system prompt changed` (a `maru soul set` of the ongoing work), `turn stopped` (a turn that ended with `maru send --quiet`), and `history changed` after a restart.
+
+**History budget.** Compaction folds the history once the stored history and summary reach the history budget, or 85% of the model's window less the system prompt, whichever is smaller. The budget is 160,000 tokens. `maru settings set --history-tokens <n>` changes it, from 10,000 to 2,000,000, and `settings.get` reports it as `historyTokens`. With no known window the budget alone applies. A fold keeps the newest rows that fit in half of that limit and never splits a turn, so the newest turns stay word for word. The next fold comes after about half the limit has been added again, not on every turn. The rule runs in the loop before every model call, so it holds on every wire: `agent` (the Claude Agent SDK, a live Claude session, Antigravity), `responses`, `messages`, and `chat-completions`.
+
+**The turn note.** The system prompt holds only what stays the same between turns: instructions, the standing SOUL sections (role, in scope, out of scope, how I work), the profile, facts, commands, skills, routing, and connectors. The text that changes per turn goes in `ModelRequest.note`. That text is the SOUL's ongoing work and outputs, the routine, bot, worker, and team-role notes, a reactions section of a turn with no person's message, and the step-limit note. The HTTP wires send the note as the last user message, after the history, so the cached prefix ends at the history. The agent wires send the note right before the turn's new messages. A resumed session never compares the note, so a changed note does not restart it.
+
+**A turn the bot ends.** When the bot ends its own turn, the loop aborts the model call with a `BotEndedTurn` reason. The bot ends a turn with `maru send --quiet` in a routine, wake, bot, or worker turn, with `maru ask`, or with a hand-off card. The Claude Agent SDK waits up to 2 seconds for the engine to stop, then keeps the session. A live Claude or Antigravity session stays open. The next turn resumes and sends only its new messages. A turn the person stopped still ends the session. The turn end closes the turn's running steps. A tool that returns after that does not write its step again, on any wire, so the next turn reads the same history as the turn after it.
+
 ### Prompt suggestions of a live Claude session
 
 After each turn, a live Claude session asks the model for a guess of the person's next message, which the adapter publishes for clients that show it. Maru shows none, so the request is input the account pays for with no use. In the baseline it made 109 requests with 1,524,578 input tokens over the 7 scenarios, beside the turns. The session option `promptSuggestions: false` turns it off. `claude-agent-acp` 0.108.1 documents it as the client's switch: the adapter sets the option to `true` before it applies the client's options.
@@ -146,6 +156,7 @@ After each turn, a live Claude session asks the model for a guess of the person'
 ## Test plan
 
 - Unit: each wire's usage conversion, including a provider that reports no cache counts. `turn_usage` rows and the per-turn sum in `conversation.read`. The SDK session: a second turn sends only new messages, and an edited history, an idle session, and a forgotten session start again. `sentResult` and `resultPart` (cap, idempotency, surrogate pairs, chunk recovery), same first-entry form across running and later turns in `toContents`/`contextFor`, `runAgentTool` storing full text while returning `sentResult`, `read` on `result:<id>` including cross-bot and non-step isolation. The commands text names every command family. A live Claude session is opened with prompt suggestions off. The `responses` request carries `prompt_cache_key`, the plan request keeps it, and two turns of a conversation send the same key while another conversation sends another.
+- Unit (#1640): a history over the budget folds on all five wires while the window is far larger, and the next turn does not fold again. The default budget folds at 160,000 tokens. The system prompt stays the same when the ongoing work changes, and the note carries it. The HTTP wires send the note last, and the agent wires send it before the new message. A bot-ended turn keeps the SDK session and the live session. The next SDK turn waits for the turn before it and resumes its session.
 - `npm run bench:tokens`, median of 3 runs, before and after, every wire and scenario (including `middle`), in the report, the issue, and the pull requests. The stored counts equal the bench's counts, and the needed line reaches the model before its reply in every run.
 - `npm run check`.
 
