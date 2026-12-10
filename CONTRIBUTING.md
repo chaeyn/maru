@@ -1,6 +1,6 @@
 # Contributing to Maru
 
-Thanks for your interest! Maru is pre-alpha and has one maintainer. Issues and pull requests are welcome.
+Thanks for your interest! Maru is early (stable releases ship, and the project changes quickly) and has one maintainer. Issues and pull requests are welcome.
 
 ## Feedback
 

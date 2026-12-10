@@ -48,7 +48,7 @@ Light theme: [Workers](images/screenshots/workers-light.png), [Models](images/sc
 
 ## Status
 
-Stable releases are published for the macOS arm64 desktop app (current: see [releases](https://releases.maru.chaeyn.com/desktop/0/latest/latest-mac.yml) and the [changelog](CHANGELOG.md)). Maru Server runs on macOS and Linux. The project is young: expect changes between minor versions.
+Stable releases are published for the macOS arm64 desktop app (current: see [releases](https://releases.maru.chaeyn.com/desktop/0/latest/latest-mac.yml) and the [changelog](CHANGELOG.md)). Maru Server runs on macOS and Linux. Status: early. Stable releases ship, and the project changes quickly between them.
 
 ## Install
 

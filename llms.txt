@@ -1,6 +1,6 @@
 # Maru
 
-> Maru runs AI bots on the user's own computers. Maru Server (the `maru` command, Node 24, macOS or Linux) keeps the bots, conversations, memory, and secrets, and runs work on the computers the user adds over ssh or joins to it. The Maru desktop app (macOS arm64) is where the user chats with bots, approves actions, watches Workers, and opens artifacts and documents. Open source (Apache-2.0), no hosted part, pre-alpha.
+> Maru runs AI bots on the user's own computers. Maru Server (the `maru` command, Node 24, macOS or Linux) keeps the bots, conversations, memory, and secrets, and runs work on the computers the user adds over ssh or joins to it. The Maru desktop app (macOS arm64) is where the user chats with bots, approves actions, watches Workers, and opens artifacts and documents. Open source (Apache-2.0), no hosted part. Status: early. Stable releases are published, and the project changes quickly between them.
 
 This file is also served at https://maru.chaeyn.com/llms.txt. Links to the repository need read access to github.com/chaeyn/maru.
 
