@@ -476,6 +476,7 @@ export async function startRecordingModel(dumpDir = null) {
   const suggestions = [];
   let lastRequestAt = Date.now();
   let background = 0;
+  const backgroundRequests = [];
   let plan = [];
   let cache = createCache();
   let serial = 0;
@@ -512,6 +513,7 @@ export async function startRecordingModel(dumpDir = null) {
           suggestions.push({ body, counted: usage, output: outputTokens(step) });
         } else {
           background += 1;
+          backgroundRequests.push({ body, counted: createCache().account(body, false) });
         }
         if (dumpDir !== null && kind !== "background") {
           const name = `${String(serial).padStart(4, "0")}${kind === "suggestion" ? "-suggestion" : ""}.json`;
@@ -541,6 +543,7 @@ export async function startRecordingModel(dumpDir = null) {
     planLeft: () => plan.length,
     drain: () => turnRequests.splice(0, turnRequests.length),
     drainSuggestions: () => suggestions.splice(0, suggestions.length),
+    drainBackground: () => backgroundRequests.splice(0, backgroundRequests.length),
     quiet: async (ms, longest = 10_000) => {
       const deadline = Date.now() + longest;
       while (Date.now() - lastRequestAt < ms && Date.now() < deadline) await sleep(50);
@@ -548,6 +551,7 @@ export async function startRecordingModel(dumpDir = null) {
     reset: () => {
       turnRequests.splice(0, turnRequests.length);
       suggestions.splice(0, suggestions.length);
+      backgroundRequests.splice(0, backgroundRequests.length);
       cache = createCache();
     },
     backgroundCount: () => background,
@@ -713,6 +717,19 @@ function paragraph(index) {
   return lines.join(" ");
 }
 
+function longPost(index) {
+  return Array.from({ length: 8 }, (_unused, part) => paragraph(index * 8 + part)).join("\n\n");
+}
+
+function longReply(index) {
+  return Array.from({ length: 40 }, (_unused, part) => paragraph(index * 40 + part)).join("\n\n");
+}
+
+const ask = (question) => ({
+  name: "shell",
+  input: { command: `"${process.execPath}" "${bin}" ask --option Yes --option No ${JSON.stringify(question)}` },
+});
+
 const read = (file) => ({ name: "read", input: { path: file } });
 const search = (query) => ({ name: "search", input: { query } });
 const write = (file, content) => ({ name: "write", input: { path: file, content } });
@@ -876,6 +893,22 @@ export const SCENARIOS = [
       { text: "좋아, 고마워." },
     ],
   },
+  {
+    id: "chat-long",
+    label: "1:1 chat: 40 turns of long posts and long replies, so the history passes 160,000 tokens",
+    facts: 20,
+    turns: Array.from({ length: 40 }, (_unused, index) => ({ text: longPost(index), steps: [{ text: longReply(index) }] })),
+  },
+  {
+    id: "team-pattern",
+    label: "the team chat pattern of #1640 in one conversation: 40 turns of long posts and replies, the SOUL's ongoing work rewritten before every turn, every fourth turn ended by the bot with maru ask",
+    facts: 20,
+    turns: Array.from({ length: 40 }, (_unused, index) => ({
+      soul: `- Item ${String(1000 + index)}: ${TOPICS[index % TOPICS.length]} follow-up, step ${String(index + 1)}.`,
+      text: longPost(index),
+      steps: index % 4 === 3 ? [{ text: "", calls: [ask(`Ship the ${TOPICS[index % TOPICS.length]} plan?`)] }] : [{ text: longReply(index) }],
+    })),
+  },
 ];
 
 async function turnDone(socketPath, conversation, turn) {
@@ -994,6 +1027,7 @@ async function runScenario(context, wire, scenario, run) {
       await rpc(socketPath, "message.react", { message: lastReply, emoji: "👍", key: `react-${bot}-${String(index)}` });
       await sleep(20);
     }
+    if (turn.soul !== undefined) writeFileSync(path.join(dataDir, "bots", bot, "memory", "SOUL.md"), `${SOUL}\n\n## Ongoing work\n${turn.soul}\n`);
     const steps = turn.steps ?? [{ text: `Answer ${String(index + 1)}: the item is in the report, as noted.` }];
     model.plan(steps);
     const sent = await rpc(socketPath, "conversation.send", { conversation, id: `${bot}-turn-${String(index)}`, text: turn.text });
@@ -1009,6 +1043,7 @@ async function runScenario(context, wire, scenario, run) {
   }
   await model.quiet(SETTLE_MS);
   const suggestions = model.drainSuggestions();
+  const background = model.drainBackground();
   const stored = await storedUsage(socketPath, conversation);
   const requests = turns.flatMap((turn) => turn.requests);
   const own = summarize(requests, wire.flattened);
@@ -1016,6 +1051,8 @@ async function runScenario(context, wire, scenario, run) {
   return {
     ...own,
     found: finds.length === 0 ? null : finds.every((request) => request.reached),
+    turns: scenario.turns.length,
+    background: { requests: background.length, input: background.reduce((total, request) => total + request.counted.total, 0) },
     suggestions: {
       requests: suggestions.length,
       input: suggestions.reduce((total, request) => total + request.counted.total, 0),
@@ -1165,6 +1202,11 @@ function medianOf(results) {
     found: results.some((result) => result.found === null) ? null : results.every((result) => result.found),
     cacheReadTotal: Math.round(pick((result) => result.reported.counted.cacheRead)),
     cacheWriteTotal: Math.round(pick((result) => result.reported.counted.cacheWrite ?? 0)),
+    turns: pick((result) => result.turns ?? 0),
+    background: {
+      requests: pick((result) => result.background?.requests ?? 0),
+      input: Math.round(pick((result) => result.background?.input ?? 0)),
+    },
     parts: partsOf("parts"),
     lastParts: partsOf("lastParts"),
     suggestions: {
@@ -1201,6 +1243,8 @@ export function mismatchText(mismatch) {
   return `run ${String(mismatch.run)} turn ${String(mismatch.turn)} ${mismatch.measure}: provider ${shown(mismatch.reported)}, bench ${shown(mismatch.counted)}${by}`;
 }
 
+const perTurn = (value, result) => (result.turns > 0 ? value / result.turns : 0);
+const perRequest = (value, result) => (result.requests > 0 ? value / result.requests : 0);
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const count = (value) => String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const reportedCount = (value) => (value === null ? "not reported" : count(value));
@@ -1234,6 +1278,12 @@ function renderWire(wire, runs) {
       : []),
     row("Cache read tokens, all requests", (result) => count(result.cacheReadTotal)),
     row("Cache write tokens, all requests", (result) => count(result.cacheWriteTotal)),
+    row("Input tokens per turn", (result) => count(perTurn(result.inputTotal, result))),
+    row("Cache write tokens per turn", (result) => count(perTurn(result.cacheWriteTotal, result))),
+    row("Input tokens per request", (result) => count(perRequest(result.inputTotal, result))),
+    row("Cache write tokens per request", (result) => count(perRequest(result.cacheWriteTotal, result))),
+    row("Background requests (summaries and other calls with no tools)", (result) => count(result.background?.requests ?? 0)),
+    row("Background input tokens", (result) => count(result.background?.input ?? 0)),
     row("Provider-reported input", (result) => reportedCount(result.reported.input)),
     row("Provider-reported cache read", (result) => reportedCount(result.reported.cacheRead)),
     row("Provider-reported cache write", (result) => reportedCount(result.reported.cacheWrite)),
@@ -1306,6 +1356,12 @@ export function renderCompare(before, after) {
       add("Cache hit from the 2nd request on", (result) => result.hitFromSecond, percent);
       add("Ceiling from the 2nd request on", (result) => result.ceilingFromSecond, percent);
       add("System prompt changes", (result) => result.systemChanges, count);
+      add("Cache write tokens, all requests", (result) => result.cacheWriteTotal, count);
+      add("Input tokens per turn", (result) => (result.turns ? perTurn(result.inputTotal, result) : undefined), count);
+      add("Cache write tokens per turn", (result) => (result.turns ? perTurn(result.cacheWriteTotal, result) : undefined), count);
+      add("Input tokens per request", (result) => perRequest(result.inputTotal, result), count);
+      add("Cache write tokens per request", (result) => perRequest(result.cacheWriteTotal, result), count);
+      add("Background input tokens (summaries)", (result) => result.background?.input, count);
       if (now.found !== null && now.found !== undefined) add("Needed line reached the model before the reply", (result) => result.found ?? undefined, foundText);
     }
   }

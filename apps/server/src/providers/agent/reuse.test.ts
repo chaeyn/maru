@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import type { AgentAccount, ModelContent, ModelEvent, ModelTool, Provider, ProviderCallOptions } from "../types.js";
+import { BotEndedTurn, type AgentAccount, type ModelContent, type ModelEvent, type ModelTool, type Provider, type ProviderCallOptions } from "../types.js";
 import { closeAgentConversations, closeAgentProcesses, createAgentProvider, setAgentLog } from "./index.js";
 import { liveAgentProcesses } from "./pool.js";
 
@@ -132,6 +132,32 @@ describe("one Claude Code process per conversation", () => {
     expect(promptsOf(fixture.fakeDir).at(-1)?.texts).toEqual(["more"]);
   });
 
+  it("keeps the process when the bot ends its own turn, so the next turn resumes", async () => {
+    const fixture = setup({});
+    await turn(fixture.provider, "conv-1", [user("hello")]);
+    const end = new AbortController();
+    const waiting = turn(fixture.provider, "conv-1", [user("hello"), assistant("ok"), user("MARU_FAKE_WAIT")], { signal: end.signal });
+    await waitFor(() => existsSync(join(fixture.fakeDir, "ready")));
+    end.abort(new BotEndedTurn());
+    await waiting;
+    const next = await turn(fixture.provider, "conv-1", [user("hello"), assistant("ok"), user("MARU_FAKE_WAIT"), assistant("sent quietly"), user("next")]);
+    expect(next.text).toBe("ok");
+    expect(opened(fixture.fakeDir)).toHaveLength(1);
+    expect(closed(fixture.fakeDir)).toHaveLength(0);
+    expect(promptsOf(fixture.fakeDir).at(-1)?.texts).toEqual(["next"]);
+    expect(logged.filter((line) => line.event === "claude process stop")).toEqual([]);
+  });
+
+  it("reuses the process when only the turn note changes and sends the note before the new message", async () => {
+    const fixture = setup({});
+    await turn(fixture.provider, "conv-1", [user("hello")], {}, TOOLS, SYSTEM, "Ongoing work: draft.");
+    await turn(fixture.provider, "conv-1", [user("hello"), assistant("ok"), user("again")], {}, TOOLS, SYSTEM, "Ongoing work: review.");
+    expect(opened(fixture.fakeDir)).toHaveLength(1);
+    const prompts = promptsOf(fixture.fakeDir);
+    expect(prompts[0]?.texts).toEqual([SYSTEM, "Ongoing work: draft.", "hello"]);
+    expect(prompts[1]?.texts).toEqual(["Ongoing work: review.", "again"]);
+  });
+
   it("stops the processes of a bot when the bot changes", async () => {
     const fixture = setup({});
     await turn(fixture.provider, "conv-1", [user("hello")]);
@@ -175,6 +201,7 @@ function turn(
   extra: { readonly signal?: AbortSignal; readonly runTool?: ProviderCallOptions["runTool"] } = {},
   tools: readonly ModelTool[] = TOOLS,
   system = SYSTEM,
+  note?: string,
 ): Promise<{ readonly text: string }> {
   const call: ProviderCallOptions = {
     conversation: { id: conversation, bot: "bot-1" },
@@ -188,6 +215,7 @@ function turn(
         messages,
         ...(tools.length === 0 ? {} : { tools }),
         ...(extra.signal === undefined ? {} : { signal: extra.signal }),
+        ...(note === undefined ? {} : { note }),
       },
       ACCOUNT,
       call,

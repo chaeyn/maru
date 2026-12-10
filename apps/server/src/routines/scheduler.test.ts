@@ -329,7 +329,7 @@ describe("routine scheduler", () => {
   it("shows the final answer once as a bot message when the routine posted nothing", async () => {
     const db = open();
     const { conversationId } = seed(db);
-    const systems: string[] = [];
+    const notes: string[] = [];
     insertRoutine(db, "routine-due", "check the calendar", { kind: "once", at: NOW }, NOW);
     const host = hostAt(
       db,
@@ -337,7 +337,7 @@ describe("routine scheduler", () => {
       providerOf({
         wire: "messages",
         stream: async function* (request) {
-          systems.push(request.system ?? "");
+          notes.push(request.note ?? "");
           const turnId = routineTurn(db);
           await postConversation(
             { ...host, pairing: new PairingCodes(), mcp: unavailableMcpClient, dataDir: "", runEnv: {}, tickets: createTicketStore(host.now), move: idleMoveLock() },
@@ -362,7 +362,7 @@ describe("routine scheduler", () => {
     if (run === undefined) throw new Error("no run");
     expect(text(run, "card_message_id")).toBe(delivered.message.id);
     expect(text(run, "answer")).toBe("Two meetings today");
-    expect(systems[0]).toContain(ROUTINE_DELIVERY_NOTE);
+    expect(notes[0]).toContain(ROUTINE_DELIVERY_NOTE);
   });
 
   it("keeps only the run record for a quiet routine", async () => {

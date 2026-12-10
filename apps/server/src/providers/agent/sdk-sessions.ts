@@ -33,6 +33,9 @@ export type SessionPlan =
   | { readonly kind: "fresh"; readonly id: string; readonly reason: string };
 
 const sessions = new Map<string, SdkSession>();
+const running = new Map<string, Promise<void>>();
+const claims = new WeakMap<SdkTurn, () => void>();
+const SETTLE_WAIT_MS = 10_000;
 
 export function sdkTurn(conversation: AgentConversation, account: string, cwd: string, request: ModelRequest): SdkTurn {
   return {
@@ -46,6 +49,16 @@ export function sdkTurn(conversation: AgentConversation, account: string, cwd: s
 }
 
 export async function claimSession(turn: SdkTurn, now: number): Promise<SessionPlan> {
+  await settledWithin(running.get(turn.key), SETTLE_WAIT_MS);
+  let release: () => void = () => undefined;
+  const done = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  running.set(turn.key, done);
+  claims.set(turn, () => {
+    release();
+    if (running.get(turn.key) === done) running.delete(turn.key);
+  });
   const known = sessions.get(turn.key);
   sessions.delete(turn.key);
   await removeIdle(now);
@@ -63,7 +76,17 @@ export function planSessionId(plan: SessionPlan): string {
   return plan.kind === "resume" ? plan.session.id : plan.id;
 }
 
-export async function keepSession(turn: SdkTurn, id: string, cost: number, now: number): Promise<void> {
+export async function settleSession(turn: SdkTurn, id: string, cost: number | null, now: number): Promise<void> {
+  try {
+    if (cost === null) await dropSession(id);
+    else await keepSession(turn, id, cost, now);
+  } finally {
+    claims.get(turn)?.();
+    claims.delete(turn);
+  }
+}
+
+async function keepSession(turn: SdkTurn, id: string, cost: number, now: number): Promise<void> {
   const replaced = sessions.get(turn.key);
   sessions.set(turn.key, {
     id,
@@ -118,6 +141,18 @@ async function removeIdle(now: number): Promise<void> {
     sessions.delete(key);
     await dropSession(session.id);
   }
+}
+
+export async function settledWithin(work: Promise<void> | undefined, ms: number): Promise<void> {
+  if (work === undefined) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    work,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, ms);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 function newSessionId(): string {

@@ -14,7 +14,7 @@ export { classifyAgent } from "./agent/classify.js";
 export { chatProvider } from "./chat.js";
 export { messagesProvider } from "./messages.js";
 export { responsesProvider } from "./responses.js";
-export { Cancelled, ProviderError, isHttpAccount } from "./types.js";
+export { BotEndedTurn, Cancelled, ProviderError, endedByBot, isHttpAccount } from "./types.js";
 
 export type {
   AgentAccount,

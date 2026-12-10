@@ -67,6 +67,7 @@ export async function runAgentTool(input: {
     result: clipText(redactStoredText(outcome.text)),
     ...(outcome.suggestions === undefined ? {} : { suggestions: outcome.suggestions }),
   };
+  if (input.signal.aborted) return { text: sentResult(stored.result ?? "", messageId), isError: true };
   withTransaction(input.host.db, () => {
     updateStep(input.host.db, messageId, stored);
     appendEvent(input.host.db, { type: "message", ref: messageId, createdAt: input.host.now().toISOString() });

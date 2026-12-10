@@ -19,6 +19,27 @@ describe("prompt_cache_key", () => {
   });
 });
 
+describe("turn note", () => {
+  it("is sent after the history as the last user message, and the system prompt stays the same", () => {
+    const history: ModelContent[] = [
+      { role: "user", text: "hi" },
+      { role: "assistant", text: "", toolCalls: [{ id: "call-1", name: "shell", arguments: "{}" }] },
+      { role: "tool", callId: "call-1", text: "ran" },
+    ];
+    for (const wire of WIRES) {
+      const plain = buildRequest(wire, { ...request(history), system: "You are a bot." }).body;
+      const noted = buildRequest(wire, { ...request(history), system: "You are a bot.", note: "Ongoing work: the plan." }).body;
+      const list = (body: Readonly<Record<string, unknown>>): unknown[] => {
+        const value = body["messages"] ?? body["input"];
+        return Array.isArray(value) ? value : [];
+      };
+      expect(list(noted).slice(0, -1)).toEqual(list(plain));
+      expect(list(noted).at(-1)).toEqual({ role: "user", content: "Ongoing work: the plan." });
+      expect(noted["system"] ?? noted["instructions"]).toEqual(plain["system"] ?? plain["instructions"]);
+    }
+  });
+});
+
 describe("replayed images", () => {
   it("sends one image for the new turn and names the three older images", () => {
     for (const wire of WIRES) {

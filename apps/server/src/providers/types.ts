@@ -67,6 +67,7 @@ export type ModelRequest = {
   readonly model: string;
   readonly system?: string;
   readonly messages: readonly ModelContent[];
+  readonly note?: string;
   readonly tools?: readonly ModelTool[];
   readonly maxTokens?: number;
   readonly signal?: AbortSignal;
@@ -130,6 +131,17 @@ export class Cancelled extends Error {
     super("cancelled");
     this.name = "Cancelled";
   }
+}
+
+export class BotEndedTurn extends Error {
+  constructor() {
+    super("the bot ended its turn");
+    this.name = "BotEndedTurn";
+  }
+}
+
+export function endedByBot(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true && signal.reason instanceof BotEndedTurn;
 }
 
 export class ProviderError extends Error {

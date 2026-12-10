@@ -276,9 +276,9 @@ describe("bot messages", () => {
     const sent = await sendBot(world, env, "here is the summary", "k-ack");
     if (sent.turn === null) throw new Error("expected a turn");
     await untilCaptured(world.captured, 2);
-    const system = world.captured.find(isBotPrompt)?.system ?? "";
-    expect(system).toContain("in the language the person uses in this conversation");
-    expect(system).toContain("run maru send --quiet: nothing is sent back");
+    const note = world.captured.find(isBotPrompt)?.note ?? "";
+    expect(note).toContain("in the language the person uses in this conversation");
+    expect(note).toContain("run maru send --quiet: nothing is sent back");
     releaseBotPrompt(world, "Noted, thanks!");
     await untilDone(world.db, sent.turn);
     await pause(30);

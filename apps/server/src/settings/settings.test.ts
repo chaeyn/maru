@@ -45,13 +45,23 @@ function settingsEvents(db: DatabaseSync): StoredEvent[] {
 describe("account defaults", () => {
   it("reports full and ignores a permission update, with or without confirmation", () => {
     const db = open();
-    expect(readSettings(db)).toEqual({ permission: "full", effort: null, device: null, folder: null, tasks: emptyTaskModels(), resume: true, soulApply: "auto", handoff: { default: "ask", afterSeconds: 30 } });
+    expect(readSettings(db)).toEqual({ permission: "full", effort: null, device: null, folder: null, tasks: emptyTaskModels(), resume: true, soulApply: "auto", handoff: { default: "ask", afterSeconds: 30 }, historyTokens: 160_000 });
     const ignored = updateSettings(db, { key: "k-full", permission: "read-only" }, NOW);
     expect(ignored.permission).toBe("full");
     expect(eventCount(db)).toBe(0);
     const confirmed = updateSettings(db, { key: "k-confirm", permission: "full", confirm: "full-access" }, NOW);
     expect(confirmed.permission).toBe("full");
     expect(eventCount(db)).toBe(0);
+  });
+
+  it("stores the history budget that compaction folds at and reports it", () => {
+    const db = open();
+    expect(readSettings(db).historyTokens).toBe(160_000);
+    expect(updateSettings(db, { key: "k-history", historyTokens: 60_000 }, NOW).historyTokens).toBe(60_000);
+    expect(readSettings(db).historyTokens).toBe(60_000);
+    expect(eventCount(db)).toBe(1);
+    updateSettings(db, { key: "k-history-same", historyTokens: 60_000 }, NOW);
+    expect(eventCount(db)).toBe(1);
   });
 
   it("applies one key once and emits one event for a real change", () => {
@@ -72,6 +82,7 @@ describe("account defaults", () => {
       resume: true,
       soulApply: "auto",
       handoff: { default: "ask", afterSeconds: 30 },
+      historyTokens: 160_000,
     });
     expect(eventCount(db)).toBe(2);
     const frames = settingsEvents(db).map((event) => renderEvent(db, event));
@@ -94,7 +105,7 @@ describe("account defaults", () => {
     const db = open();
     db.prepare("INSERT INTO settings (key, value) VALUES ('permission', ?)").run(JSON.stringify({ mode: "full" }));
     db.prepare("INSERT INTO settings (key, value) VALUES ('effort', ?)").run(JSON.stringify(1));
-    expect(readSettings(db)).toEqual({ permission: "full", effort: null, device: null, folder: null, tasks: emptyTaskModels(), resume: true, soulApply: "auto", handoff: { default: "ask", afterSeconds: 30 } });
+    expect(readSettings(db)).toEqual({ permission: "full", effort: null, device: null, folder: null, tasks: emptyTaskModels(), resume: true, soulApply: "auto", handoff: { default: "ask", afterSeconds: 30 }, historyTokens: 160_000 });
     expect(() => updateSettings(db, { key: "k-device", device: "dev-missing" }, NOW)).toThrow(/no device/);
     expect(readSettings(db).device).toBe(null);
     db.prepare("INSERT INTO devices (id, name, kind, paired_at) VALUES ('dev-1', 'Box', 'client', ?)").run(NOW);

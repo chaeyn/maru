@@ -486,8 +486,8 @@ describe("turn engine", () => {
     await settle(db, sent.turn);
     expect(requests).toHaveLength(STEP_LIMIT);
     expect(requests[STEP_LIMIT - 1]?.tools).toBeUndefined();
-    expect(requests[STEP_LIMIT - 1]?.system).toContain("You have used every tool call this turn allows.");
-    expect(requests[STEP_LIMIT - 2]?.system ?? "").not.toContain("You have used every tool call");
+    expect(requests[STEP_LIMIT - 1]?.note).toContain("You have used every tool call this turn allows.");
+    expect(requests[STEP_LIMIT - 2]?.note ?? "").not.toContain("You have used every tool call");
     expect(requests[STEP_LIMIT - 2]?.tools?.map((tool) => tool.name)).toEqual(["search"]);
     expect(texts(db, conversationId)).toContain("bounded");
     expect(turnState(db, sent.turn)).toBe("done");

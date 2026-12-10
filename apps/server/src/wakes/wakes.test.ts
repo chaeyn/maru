@@ -248,10 +248,10 @@ describe("a turn woken by a Worker that ended", () => {
     const db = open();
     const { conversationId } = seed(db);
     const clock = mutableClock(Date.parse(NOW));
-    const systems: string[] = [];
+    const notes: string[] = [];
     const host: LoopHost = hostAt(db, clock, (request) => ({
       async *[Symbol.asyncIterator]() {
-        systems.push(request.system ?? "");
+        notes.push(request.note ?? "");
         const turnId = text(must(db.prepare("SELECT id FROM turns WHERE trigger = 'worker'").get()), "id");
         await postConversation(
           { ...host, pairing: new PairingCodes(), mcp: unavailableMcpClient, dataDir: "", runEnv: {}, tickets: createTicketStore(host.now), move: idleMoveLock() },
@@ -265,7 +265,7 @@ describe("a turn woken by a Worker that ended", () => {
     startTurn(host, { conversationId, trigger: "worker", prompt: "Worker wrk-1 done. Build" });
     await settleAll(db);
     expect(text(must(db.prepare("SELECT status FROM turns WHERE trigger = 'worker'").get()), "status")).toBe("done");
-    expect(systems).toEqual([expect.stringContaining(WORKER_TURN_NOTE)]);
+    expect(notes).toEqual([expect.stringContaining(WORKER_TURN_NOTE)]);
     expect(countOf(db, "SELECT count(*) AS n FROM messages")).toBe(0);
     expect(countOf(db, "SELECT count(*) AS n FROM events WHERE type = 'notice'")).toBe(0);
     expect(unreadOf(db, conversationId)).toBe(before);

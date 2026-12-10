@@ -39,6 +39,7 @@ import { MethodError } from "../protocol/errors.js";
 import type { Hub } from "../protocol/hub.js";
 import { runAgentTool, type ToolBudget } from "../providers/agent/turn.js";
 import {
+  BotEndedTurn,
   Cancelled,
   isHttpAccount,
   type AgentToolCall,
@@ -61,12 +62,14 @@ import { recordCorrection, recordToolEvidence } from "../skills/evidence.js";
 import { redactStoredText } from "../tools/redact.js";
 import type { VaultHost } from "../vault/host.js";
 import { inBackground, proposeFromHistory } from "../bots/soul-fast.js";
+import { soulNoteText } from "../bots/soul.js";
 import { attachRecall } from "../memory/attach.js";
 import { compactTurn, readCompaction, type CompactRequest } from "./compact.js";
 import {
   BOT_TURN_NOTE,
   composeSystem,
   contextFor,
+  reactionSection,
   ROUTINE_DELIVERY_NOTE,
   TEAM_FLAG,
   TEAM_READ_NOTE,
@@ -853,7 +856,7 @@ async function runTurn(host: LoopHost, turnId: string, signal: AbortSignal): Pro
         discardPartial(host, turnId);
       },
       compact: (entry) =>
-        (host.compact ?? compactTurn)(compactionRequest(host, active, entry.account, entry.model, signal, "too-long", lines)),
+        (host.compact ?? compactTurn)(compactionRequest(host, active, entry.account, entry.model, signal, "too-long")),
       noteSkip: (entry, failure) => {
         persistSkip(host.db, entry, failure, host.now());
       },
@@ -928,7 +931,7 @@ async function pursueOnce(
   const bound: ActiveTurn = { ...active, entry, accountLabel: accountLabel(host.db, entry.account) };
   const attempt = new AbortController();
   const onAbort = (): void => {
-    attempt.abort();
+    attempt.abort(turnSignal.reason);
   };
   turnSignal.addEventListener("abort", onAbort);
   let provider: Provider | undefined;
@@ -1002,19 +1005,20 @@ async function collect(
   const tools = toolsFor(host, last, quick);
   const chain = active.entry;
   if (chain !== null) {
-    await compactTurn(compactionRequest(host, active, chain.account, chain.model, turnSignal, "near-window", lines));
+    await compactTurn(compactionRequest(host, active, chain.account, chain.model, turnSignal, "near-window"));
   }
   if (active.trigger === "user" && !quick) attachRecall(host.db, host.dataDir, active);
   const compaction = readCompaction(host.db, active.conversationId);
-  const base = withSummary(systemFor(host, active.botId, lines, quick ? active.conversationId : undefined) ?? "", compaction.text);
+  const system = withSummary(systemFor(host, active.botId, quick ? active.conversationId : undefined) ?? "", compaction.text);
   const replayPrompt =
     active.trigger === "routine" || (active.trigger === "retry" && active.prompt !== null && active.prompt.length > 0);
-  const system = [
-    base,
+  const note = [
+    host.dataDir === undefined ? "" : soulNoteText(host.dataDir, active.botId),
     replayPrompt ? ROUTINE_DELIVERY_NOTE : "",
     active.trigger === "bot" ? BOT_TURN_NOTE : "",
     active.trigger === "worker" ? WORKER_TURN_NOTE : "",
     teamRoleNote(teamRoleOf(host.db, active.id)),
+    reactionSection(lines).text,
     last ? STEP_LIMIT_NOTE : "",
   ]
     .filter((part) => part.length > 0)
@@ -1038,6 +1042,7 @@ async function collect(
     signal: attempt.signal,
     cacheKey: promptCacheKey(active.conversationId, active.botId),
     ...(system.length === 0 ? {} : { system }),
+    ...(note.length === 0 ? {} : { note }),
     ...(tools === undefined ? {} : { tools }),
     ...(effort === null ? {} : { effort }),
   };
@@ -1405,12 +1410,12 @@ function replyToSender(host: LoopHost, turnId: string): void {
 
 export function endTurnWithChoice(host: LoopHost, turnId: string, messageId: string): void {
   endTurn(host, turnId, { state: "done", asked: messageId });
-  controllerFor(host.db, turnId)?.abort();
+  controllerFor(host.db, turnId)?.abort(new BotEndedTurn());
 }
 
 export function hushRoutineTurn(host: LoopHost, turnId: string): void {
   endTurn(host, turnId, { state: "done", hush: true });
-  controllerFor(host.db, turnId)?.abort();
+  controllerFor(host.db, turnId)?.abort(new BotEndedTurn());
 }
 
 function endTurnRow(
@@ -2077,7 +2082,6 @@ function compactionRequest(
   model: string,
   signal: AbortSignal,
   reason: CompactRequest["reason"],
-  lines: readonly string[],
 ): CompactRequest {
   const fast = backgroundTarget(host.db);
   return {
@@ -2092,20 +2096,19 @@ function compactionRequest(
     ...(host.loadProvider === undefined ? {} : { loadProvider: host.loadProvider }),
     signal,
     reason,
-    extraTokens: estimateTokens(systemFor(host, active.botId, lines) ?? ""),
+    extraTokens: estimateTokens(systemFor(host, active.botId) ?? ""),
     onFolded: (fold) => {
       inBackground(proposeFromHistory(host, active.botId, fold));
     },
   };
 }
 
-function systemFor(host: LoopHost, botId: string, reactions: readonly string[], quickId?: string): string | undefined {
+function systemFor(host: LoopHost, botId: string, quickId?: string): string | undefined {
   if (host.dataDir === undefined) return undefined;
   const composed = composeSystem({
     ...readTurnSources(host.dataDir, botId),
     ...(quickId === undefined ? {} : { commands: QUICK_COMMANDS_TEXT }),
     connections: connectionLines(host.db),
-    reactions,
   });
   if (quickId === undefined) return composed.length === 0 ? undefined : composed;
   return [composed, quickSystemExtra(host.db, host.dataDir, quickId)].filter((part) => part.length > 0).join("\n\n");

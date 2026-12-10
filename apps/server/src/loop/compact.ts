@@ -1,8 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
+import { historyTokens, parse } from "@chaeyn/maru-protocol";
 import { providerAccountFor } from "../accounts/accounts.js";
 import { listStoredMessages, type StoredMessage } from "../conversations/messages.js";
 import { withTransaction } from "../db/database.js";
-import { textOrNull, type Row } from "../db/rows.js";
+import { text, textOrNull, type Row } from "../db/rows.js";
 import {
   Cancelled,
   type FetchLike,
@@ -18,6 +19,9 @@ import { sentResult } from "./sent-result.js";
 import { estimateTokens } from "./tokens.js";
 
 const WINDOW_FRACTION = 0.85;
+const KEEP_FRACTION = 0.5;
+const HISTORY_KEY = "history.tokens";
+export const HISTORY_TOKENS_DEFAULT = 160_000;
 const SUMMARY_RESERVE_TOKENS = 256;
 const FOLD_CHAR_CAP = 12_000;
 const SUMMARY_CHAR_CAP = 6_000;
@@ -71,13 +75,9 @@ export async function compactTurn(request: CompactRequest): Promise<boolean> {
   if (isQuick(request.db, request.conversationId)) return false;
   const stored = readCompaction(request.db, request.conversationId);
   const live = listStoredMessages(request.db, request.conversationId, stored.throughSeq);
-  const window = contextWindow(request.db, request.account, request.model);
-  if (request.reason === "near-window") {
-    if (window === null) return false;
-    const used = countedTokens(request.extraTokens, stored.text, live);
-    if (used < window * WINDOW_FRACTION) return false;
-  }
-  const fold = rowsToFold(request.reason, live, request.turnId, window, request.extraTokens + estimateTokens(stored.text));
+  const limit = historyLimit(request);
+  if (request.reason === "near-window" && countedTokens(stored.text, live) < limit) return false;
+  const fold = rowsToFold(request.reason, live, request.turnId, limit, estimateTokens(stored.text));
   if (fold.length === 0) return false;
   if (isAborted(request.signal)) throw new Cancelled();
   const summary = await summarize(request, stored.text, fold);
@@ -164,32 +164,60 @@ function writeSummary(db: DatabaseSync, conversationId: string, summary: string,
   });
 }
 
+export function historyTokensSetting(db: DatabaseSync): number {
+  const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(HISTORY_KEY);
+  if (row === undefined) return HISTORY_TOKENS_DEFAULT;
+  const parsed = parse(historyTokens, JSON.parse(text(row, "value")) as unknown);
+  return parsed.ok ? parsed.value : HISTORY_TOKENS_DEFAULT;
+}
+
+export function writeHistoryTokens(db: DatabaseSync, tokens: number): boolean {
+  if (historyTokensSetting(db) === tokens) return false;
+  db.prepare(
+    `INSERT INTO settings (key, value) VALUES (?, ?)
+     ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+  ).run(HISTORY_KEY, JSON.stringify(tokens));
+  return true;
+}
+
+function historyLimit(request: CompactRequest): number {
+  const budget = historyTokensSetting(request.db);
+  const window = contextWindow(request.db, request.account, request.model);
+  if (window === null) return budget;
+  return Math.min(budget, Math.floor(window * WINDOW_FRACTION) - request.extraTokens);
+}
+
 function rowsToFold(
   reason: CompactRequest["reason"],
   live: readonly StoredMessage[],
   turnId: string,
-  window: number | null,
-  prefixTokens: number,
+  limit: number,
+  summaryTokens: number,
 ): StoredMessage[] {
   const open = live.filter((row) => row.message.turn !== turnId);
   if (reason === "too-long") return open;
-  if (window === null) return [];
   let protectedTokens = 0;
   for (const row of live) {
     if (row.message.turn === turnId) protectedTokens += rowTokens(row);
   }
-  const budget = Math.floor(window * WINDOW_FRACTION) - SUMMARY_RESERVE_TOKENS - prefixTokens - protectedTokens;
+  const budget = Math.floor(limit * KEEP_FRACTION) - SUMMARY_RESERVE_TOKENS - summaryTokens - protectedTokens;
   let used = 0;
-  let kept = 0;
-  for (let index = open.length - 1; index >= 0; index -= 1) {
-    const row = open[index];
+  let start = open.length;
+  while (start > 0) {
+    const row = open[start - 1];
     if (row === undefined) break;
     const next = used + rowTokens(row);
     if (next > budget) break;
     used = next;
-    kept += 1;
+    start -= 1;
   }
-  return open.slice(0, open.length - kept);
+  while (start > 0 && start < open.length && sameTurn(open[start - 1], open[start])) start += 1;
+  return open.slice(0, start);
+}
+
+function sameTurn(left: StoredMessage | undefined, right: StoredMessage | undefined): boolean {
+  const turn = left?.message.turn ?? null;
+  return turn !== null && turn === (right?.message.turn ?? null);
 }
 
 function sourceText(previous: string, fold: readonly StoredMessage[]): string {
@@ -225,8 +253,8 @@ function contextWindow(db: DatabaseSync, account: string, model: string): number
   return integerOrNull(row, "context_size");
 }
 
-function countedTokens(extraTokens: number, summary: string, rows: readonly StoredMessage[]): number {
-  let total = extraTokens + estimateTokens(summary);
+function countedTokens(summary: string, rows: readonly StoredMessage[]): number {
+  let total = estimateTokens(summary);
   for (const row of rows) total += rowTokens(row);
   return total;
 }

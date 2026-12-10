@@ -131,6 +131,7 @@ export const handoffMode = oneOf(HANDOFF_MODES);
 export const handoffDefault = oneOf(HANDOFF_DEFAULTS);
 export const HANDOFF_SECONDS_DEFAULT = 30;
 export const handoffSeconds = integer({ min: 5, max: 300 });
+export const historyTokens = integer({ min: 10_000, max: 2_000_000 });
 export const HANDOFF_CHOICES = ["hand", "keep"] as const;
 export type HandoffChoice = (typeof HANDOFF_CHOICES)[number];
 export const handoffChoice = oneOf(HANDOFF_CHOICES);
@@ -842,7 +843,7 @@ export const settings = object(
     device: nullable(id),
     folder: nullable(filePath),
   },
-  { tasks: taskModels, resume: boolean, soulApply, handoff: object({ default: handoffDefault }, { afterSeconds: handoffSeconds }) },
+  { tasks: taskModels, resume: boolean, soulApply, handoff: object({ default: handoffDefault }, { afterSeconds: handoffSeconds }), historyTokens },
 );
 export type Settings = Infer<typeof settings>;
 

@@ -94,5 +94,5 @@ Nothing new is stored except reaction lines the server wrote itself. The script 
 
 ## Open questions
 
-1. Should compaction have a ceiling below 85% of a very large window (1M tokens), where every request is expensive even when cached?
+1. Should compaction have a ceiling below 85% of a very large window (1M tokens), where every request is expensive even when cached? Answered by #1640: a history budget of 160,000 tokens ([spec 0064](0064-prompt-cache-hit.md#history-budget-the-turn-note-and-turns-the-bot-ends-1640)).
 2. Should a reaction line name the message by a short quote instead of its id, which the model cannot resolve?

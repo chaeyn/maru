@@ -15,7 +15,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { providerAccountFor, readAccount } from "../../accounts/accounts.js";
 import { createBot, listBots } from "../../bots/bots.js";
-import { insertMessage, listStoredMessages } from "../../conversations/messages.js";
+import { insertMessage, listStoredMessages, type StoredMessage } from "../../conversations/messages.js";
 import { migrate, openDatabase } from "../../db/database.js";
 import { text } from "../../db/rows.js";
 import {
@@ -797,6 +797,39 @@ describe("agent wire", () => {
     expect(result.isError).toBe(false);
     expect(result.text.length).toBeLessThan(full.length);
     expect(result.text).toContain(`path result:${stored?.message.id ?? ""}`);
+  });
+
+  it("leaves a step alone when the tool ends after the turn was stopped, so the next turn sees the same history", async () => {
+    const db = open();
+    const dataDir = mkdtempSync(join(tmpdir(), "maru-agent-late-"));
+    dirs.push(dataDir);
+    createBot(db, { id: "bot-1", name: "Bot" }, NOW);
+    const conversationId = listBots(db).conversations[0]?.id ?? "";
+    db.prepare(
+      `INSERT INTO turns (
+        id, conversation_id, trigger, status, started_at, ended_at, attempts, error, queued, routine_id, prompt
+      ) VALUES ('turn-1', ?, 'user', 'running', ?, NULL, '[]', NULL, 0, NULL, NULL)`,
+    ).run(conversationId, NOW);
+    const controller = new AbortController();
+    const step = (): StoredMessage | undefined => listStoredMessages(db, conversationId).find((row) => row.step?.callId === "c1");
+    let closed: StoredMessage | undefined;
+    await runAgentTool({
+      host: baseHost(db, dataDir),
+      botId: "bot-1",
+      conversationId,
+      turnId: "turn-1",
+      batch: "batch-1",
+      signal: controller.signal,
+      limit: 5,
+      budget: { n: 0 },
+      call: { name: "shell", arguments: { command: "maru ask" }, callId: "c1", narration: "" },
+      execute: () => {
+        controller.abort();
+        closed = step();
+        return Promise.resolve({ status: "failed", summary: "Stopped.", text: "Stopped." });
+      },
+    });
+    expect(step()?.step).toEqual(closed?.step);
   });
 
   it("reads Claude without a sealing key and refuses Codex", async () => {
