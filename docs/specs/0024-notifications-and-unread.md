@@ -70,7 +70,7 @@ One pure function decides whether a notice is shown:
 2. The bot (the owner bot for a Worker) is muted, or the notice's conversation is in `mutedTeams` → none.
 3. Window focused and the notice's conversation is visible (the open conversation, or a Worker of the open conversation) → none.
 
-Shown notices use `silent: !sound`. With preview off the body is "New message" ("Worker finished", "Needs your input"). The body is the first non-empty line with Markdown stripped (headings, emphasis, code ticks, link syntax, list and quote markers), cut to the existing notice length. Electron's `Notification` goes through Notification Center, so macOS Focus applies with no extra code.
+Shown notices use `silent: !sound`. With preview off the body is "New message" ("Worker finished", "Needs your input"). The body is the first non-empty line with Markdown stripped (headings, emphasis, code ticks, link syntax, list and quote markers), cut to the existing notice length. Electron's `Notification` goes through Notification Center, so macOS Focus applies with no extra code. Each notice gets its own `id` and the conversation's session key as `groupId` (the macOS thread). Reusing one `id` per conversation made macOS remove the old notice before it showed the new one, so the sound played before the banner. Once the new notice is shown, the conversation's older notices are closed, which keeps one per conversation in Notification Center.
 
 Clicking a notice focuses the window and pushes `open-session` for the conversation (the starting conversation for a Worker, the bot's main conversation for a routine card). The view lands on the NEW divider, which sits above the first unread reply.
 
@@ -97,6 +97,7 @@ No new outward action. Notification bodies use text the user already receives. S
 
 ## Test plan
 
+- Unit: each shown notice has a fresh `id` and its conversation as `groupId`; a conversation's older notice closes only after the new one is shown.
 - Unit: gating (off, muted bot, muted team, visible, other bot open, unfocused), plain first line, settings parser, unread count and `readThrough` from a `read` event and an index reload, Dock badge sum.
 - Unit: a quiet routine run neither notifies nor adds unread; a visible routine reply notifies with the bot's main chat as its target.
 - Renderer: an `open-session` for a team key opens the team view; sidebar badge sums replies and routine cards, and is not drawn when the bot is in `mutedBots`; the divider uses `readThrough`; Notifications settings and the bot menu toggle `mutedBots`; a team's menu toggles `mutedTeams`.
