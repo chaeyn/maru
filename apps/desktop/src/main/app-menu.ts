@@ -47,7 +47,10 @@ function sendMenuAction(
     action === 'new-tab' ||
     action === 'reopen-closed-tab' ||
     action === 'settings' ||
-    action === 'feedback'
+    action === 'feedback' ||
+    action === 'get-started' ||
+    action === 'shortcuts' ||
+    action === 'whats-new'
   ) {
     const main = getMainWindow()
     if (!main || main.isDestroyed()) return
@@ -167,9 +170,25 @@ export function buildAppMenuTemplate(deps: AppMenuDeps): MenuItemConstructorOpti
     role: 'help',
     submenu: [
       {
+        label: t('menu.gettingStarted'),
+        click: (_item, browserWindow) =>
+          sendMenuAction('get-started', browserWindow ?? undefined, getMainWindow),
+      },
+      {
         label: t('menu.guides'),
         click: () => void shell.openExternal(GUIDES_URL),
       },
+      {
+        label: t('menu.shortcuts'),
+        click: (_item, browserWindow) =>
+          sendMenuAction('shortcuts', browserWindow ?? undefined, getMainWindow),
+      },
+      {
+        label: t('menu.whatsNew'),
+        click: (_item, browserWindow) =>
+          sendMenuAction('whats-new', browserWindow ?? undefined, getMainWindow),
+      },
+      { type: 'separator' },
       {
         label: t('menu.feedback'),
         click: (_item, browserWindow) =>

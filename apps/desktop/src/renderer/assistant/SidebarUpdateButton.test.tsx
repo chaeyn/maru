@@ -17,6 +17,7 @@ function snapshot(
     status,
     settings: { autoCheck: true, channel: 'stable' },
     currentVersion: '0.1.0',
+    releaseNotes: '',
     allowed: true,
     gate,
     server,

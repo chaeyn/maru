@@ -20,7 +20,7 @@ import {
   updatesAllowed,
   versionMismatch,
 } from '../../shared/updater'
-import { decideFeed, type SupportManifest } from './feed'
+import { decideFeed, notesForVersion, type SupportManifest } from './feed'
 import {
   DEVICES_RETURN_MS,
   deviceResultOf,
@@ -92,6 +92,7 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   let settingsCache: UpdaterSettings = { ...UPDATER_DEFAULTS }
   let status: UpdateStatus = { kind: 'idle' }
   let gate: UpdateGate = UPDATE_GATE_HIDDEN
+  let releaseNotes = ''
   let server: string | null = null
   let devices: readonly UpdateDevice[] = []
   const marks = new Map<string, { readonly from: string; readonly result: UpdateDeviceResult }>()
@@ -117,6 +118,7 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
       status,
       settings: settingsCache,
       currentVersion: deps.currentVersion,
+      releaseNotes,
       allowed,
       gate,
       server,
@@ -201,15 +203,17 @@ export function createUpdaterService(deps: UpdaterServiceDeps): UpdaterService {
   async function refreshGate(): Promise<void> {
     if (!deps.readManifest) return
     let next: UpdateGate = UPDATE_GATE_HIDDEN
+    let nextNotes = ''
     try {
       const manifest = await deps.readManifest(feedUrlForChannel(settingsCache.channel))
       next = decideFeed(deps.currentVersion, manifest)
+      nextNotes = notesForVersion(deps.currentVersion, manifest)
     } catch (error) {
       log('update manifest failed', error)
-      next = UPDATE_GATE_HIDDEN
     }
-    if (JSON.stringify(gate) === JSON.stringify(next)) return
+    if (JSON.stringify(gate) === JSON.stringify(next) && releaseNotes === nextNotes) return
     gate = next
+    releaseNotes = nextNotes
     const view = snapshot()
     for (const listener of listeners) listener(view)
   }

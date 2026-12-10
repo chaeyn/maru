@@ -42,3 +42,18 @@ export function bindFeedbackNav(next: () => void): () => void {
 export function requestFeedback(): void {
   feedbackListener?.()
 }
+
+export type HelpTarget = 'shortcuts' | 'whats-new'
+
+let helpListener: ((target: HelpTarget) => void) | null = null
+
+export function bindHelpNav(next: (target: HelpTarget) => void): () => void {
+  helpListener = next
+  return () => {
+    if (helpListener === next) helpListener = null
+  }
+}
+
+export function requestHelp(target: HelpTarget): void {
+  helpListener?.(target)
+}

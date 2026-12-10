@@ -75,6 +75,7 @@ export type UpdaterSnapshot = {
   readonly status: UpdateStatus
   readonly settings: UpdaterSettings
   readonly currentVersion: string
+  readonly releaseNotes: string
   readonly allowed: boolean
   readonly gate: UpdateGate
   readonly server: string | null

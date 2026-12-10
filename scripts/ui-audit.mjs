@@ -171,6 +171,8 @@ export const STATES = [
     enter: ["feedback", "preview"],
     reveal: ".feedback-preview-body",
   },
+  { id: "help-shortcuts", scenario: "default", enter: ["help", "shortcuts"] },
+  { id: "help-whats-new", scenario: "default", enter: ["help", "whats-new"] },
   { id: "chat-artifacts-mixed", scenario: "default", enter: ["chat-artifacts-mixed"] },
   {
     id: "artifacts-files",
@@ -2500,6 +2502,21 @@ export async function enterState(action, arg, mac) {
           : null,
       "feedback preview",
     );
+  }
+  if (action === "help") {
+    await enterState("palette", undefined, mac);
+    const input = await wait(() => document.querySelector(".palette-input"), "palette");
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    const query = arg === "shortcuts" ? "keyboard shortcuts" : "new release notes";
+    if (setter) setter.call(input, query);
+    else input.value = query;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const option = await wait(
+      () => document.getElementById(`palette-action:open:${arg}`),
+      "help action",
+    );
+    option.click();
+    return wait(() => document.querySelector(".help-dialog"), "help dialog").then(() => true);
   }
   if (action === "palette-messages") {
     await enterState("palette", undefined, mac);

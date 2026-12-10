@@ -20,6 +20,11 @@ export function parseSupportManifest(value: unknown): SupportManifest | null {
   }
 }
 
+export function notesForVersion(current: string, manifest: SupportManifest | null): string {
+  if (!manifest || compareReleaseVersions(current, manifest.latest) !== 0) return ''
+  return manifest.text.trim()
+}
+
 export function decideFeed(current: string, manifest: SupportManifest | null): UpdateGate {
   if (!manifest) return UPDATE_GATE_HIDDEN
   const floorVsLatest = compareReleaseVersions(manifest.minSupported, manifest.latest)

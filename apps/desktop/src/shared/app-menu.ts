@@ -16,6 +16,9 @@ export type AppMenuAction =
   | 'sign-in-models'
   | 'sign-in-connectors'
   | 'feedback'
+  | 'get-started'
+  | 'shortcuts'
+  | 'whats-new'
 
 export type AppMenuApi = {
   onAction(listener: (action: AppMenuAction) => void): () => void
@@ -33,7 +36,10 @@ export function parseAppMenuAction(raw: unknown): AppMenuAction | null {
     raw === 'settings' ||
     raw === 'sign-in-models' ||
     raw === 'sign-in-connectors' ||
-    raw === 'feedback'
+    raw === 'feedback' ||
+    raw === 'get-started' ||
+    raw === 'shortcuts' ||
+    raw === 'whats-new'
   ) {
     return raw
   }

@@ -14,6 +14,9 @@ import { BotInfo, BotInfoRail } from './BotInfo'
 import { CommandPalette } from './CommandPalette'
 import { FeedbackDialog } from './FeedbackDialog'
 import { feedbackApi, prepareFeedback } from './feedbackClient'
+import { reopenGetStarted } from './getStartedPrefs'
+import { ShortcutsDialog, WhatsNewDialog } from './HelpDialogs'
+import { decideWhatsNew, readSeenVersion, useReleaseNotes, writeSeenVersion } from './whatsNew'
 import { QuickChatPane } from './QuickChatPane'
 import { matchGlobalAppShortcut } from '../appShortcuts'
 import { createAndOpenDocument, searchDocuments } from '../artifacts/commands'
@@ -39,7 +42,14 @@ import { notificationSettingsStore } from './notificationPrefs'
 import { resolveTheme, useAppearance } from './settings'
 import { Sidebar, type SettingsSection } from './Sidebar'
 import { requestOpenConnectApps } from './connectAppsNav'
-import { bindFeedbackNav, bindNewBotNav, bindSettingsNav, requestFeedback } from './settingsNav'
+import {
+  bindFeedbackNav,
+  bindHelpNav,
+  bindNewBotNav,
+  bindSettingsNav,
+  requestFeedback,
+  requestHelp,
+} from './settingsNav'
 import type { LastChatStore } from './lastChat'
 import { botConnection, useMaruServerView } from './connection'
 import { useLegacyTeamsMigration } from './legacyTeams'
@@ -69,6 +79,8 @@ type Overlay =
   | { kind: 'bot-info'; agentId: string }
   | { kind: 'settings'; section: SettingsSection; memoryAgentId?: string }
   | { kind: 'feedback'; api: FeedbackApi; draft: FeedbackDraft }
+  | { kind: 'shortcuts' }
+  | { kind: 'whats-new' }
 
 function Panel() {
   const { store, platform, connection, workspaceLayout } = useAssistant()
@@ -232,6 +244,8 @@ function Panel() {
       }
       if (action === 'sign-in-connectors') requestOpenConnectApps({ view: 'connected' })
       if (action === 'feedback') requestFeedback()
+      if (action === 'get-started') void reopenGetStarted()
+      if (action === 'shortcuts' || action === 'whats-new') requestHelp(action)
     })
 
     return () => {
@@ -247,6 +261,7 @@ function Panel() {
 
   useEffect(() => bindSettingsNav(openSettings), [])
   useEffect(() => bindNewBotNav(openNewBot), [])
+  useEffect(() => bindHelpNav((target) => setOverlay({ kind: target })), [])
   useEffect(
     () =>
       bindFeedbackNav(() => {
@@ -285,6 +300,18 @@ function Panel() {
       ? selectAgents(state).find((agent) => agent.id === overlay.agentId)
       : undefined
   const close = () => setOverlay({ kind: 'none' })
+  const releaseNotes = useReleaseNotes()
+  useEffect(() => {
+    if (!releaseNotes) return
+    const decision = decideWhatsNew({
+      current: releaseNotes.version,
+      seen: readSeenVersion(),
+      notes: releaseNotes.text,
+    })
+    if (decision === 'none') return
+    writeSeenVersion(releaseNotes.version)
+    if (decision === 'show') requestHelp('whats-new')
+  }, [releaseNotes])
 
   const panelStyle = {
     '--sidebar-width': `${sidebar.width}px`,
@@ -363,6 +390,14 @@ function Panel() {
         {overlay.kind === 'new-bot' && <NewBotDialog onClose={close} />}
         {botInfoAgent && (
           <BotInfo agent={botInfoAgent} onClose={close} onOpenSettings={openSettings} />
+        )}
+        {overlay.kind === 'shortcuts' && <ShortcutsDialog platform={platform} onClose={close} />}
+        {overlay.kind === 'whats-new' && (
+          <WhatsNewDialog
+            version={releaseNotes?.version ?? ''}
+            notes={releaseNotes?.text ?? ''}
+            onClose={close}
+          />
         )}
         {overlay.kind === 'feedback' && (
           <FeedbackDialog draft={overlay.draft} api={overlay.api} onClose={close} />

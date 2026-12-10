@@ -139,6 +139,7 @@ describe('SettingsModal', () => {
   it('shows the installed version and update controls in the Updates tab', async () => {
     const snapshot: UpdaterSnapshot = {
       currentVersion: '0.4.2-beta.1',
+      releaseNotes: '',
       status: { kind: 'idle' },
       settings: UPDATER_DEFAULTS,
       allowed: true,

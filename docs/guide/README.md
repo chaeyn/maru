@@ -2,6 +2,8 @@
 
 Short pages for one task each. Read [How Maru works](../how-maru-works.md) first if a word here is new. To install, see [Install Maru](../install.md). [한국어](../ko/guide/README.md)
 
+In the app, open these from **Help → Maru Guides**. **Help** also has Getting Started, Keyboard Shortcuts, and What's New.
+
 | I want to | Page |
 | --- | --- |
 | Let a bot read my mail and draft replies | [Connect Gmail](connect-gmail.md) |
