@@ -29,6 +29,16 @@ export const chat = defineMessages(
     'chat.composer.placeholderNoBot': 'Message bot',
     'chat.empty.newChat': 'New chat',
     'chat.empty.newChatSubtitle': 'Start a new conversation. Drop files anywhere to attach them.',
+    'chat.starter.title': 'Try one of these',
+    'chat.starter.needs': 'Needs: {needs}',
+    'chat.starter.assistant.needs':
+      'A folder it may use. Connect Gmail or Calendar for the mail and calendar tasks.',
+    'chat.starter.assistant.task1':
+      'Write a file called today.md that lists what I should do today.',
+    'chat.starter.assistant.task2': 'Summarize my last 10 unread emails in a short note.',
+    'chat.starter.assistant.task3': 'Add a calendar entry tomorrow at 10:00 called Focus time.',
+    'chat.starter.assistant.task4':
+      'List the files in my workspace folder and save the list as files.md.',
     'chat.reply.fallbackSender': 'message',
     'chat.reply.targetGone': 'The message you replied to is gone. Remove the quote and send again.',
     'chat.team.title': 'Team chat',
@@ -419,6 +429,14 @@ export const chat = defineMessages(
     'chat.empty.newChat': '새 채팅',
     'chat.empty.newChatSubtitle':
       '새 대화를 시작하세요. 파일을 아무 곳에나 끌어다 놓으면 첨부돼요.',
+    'chat.starter.title': '이 중 하나를 해보세요',
+    'chat.starter.needs': '필요한 것: {needs}',
+    'chat.starter.assistant.needs':
+      '쓰게 할 폴더 하나. 메일과 일정 작업은 Gmail이나 캘린더를 연결해야 해요.',
+    'chat.starter.assistant.task1': '오늘 할 일을 정리한 today.md 파일을 만들어줘.',
+    'chat.starter.assistant.task2': '읽지 않은 최근 메일 10통을 짧은 메모로 요약해줘.',
+    'chat.starter.assistant.task3': '내일 10시에 "집중 시간" 일정을 캘린더에 추가해줘.',
+    'chat.starter.assistant.task4': '작업 폴더의 파일 목록을 files.md로 저장해줘.',
     'chat.reply.fallbackSender': '메시지',
     'chat.reply.targetGone': '답장한 메시지가 없어졌어요. 인용을 지우고 다시 보내세요.',
     'chat.team.title': '팀 채팅',
