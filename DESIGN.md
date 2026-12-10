@@ -849,6 +849,8 @@ A collection opens in that same pane. The kind line reads **Collection**. View t
 
 The 14px Search documents button (`panelRight`) sits at the right edge of the title bar and shows its shortcut in a tooltip. Search documents opens the documents home and focuses the search box. The box calls `document.search` and lists each hit with its path and a snippet. Enter opens the first result. Offline, the box matches titles on this device, compared as NFC, and says "Full text search needs the server." The field's label stays "Filter documents". The command palette also lists documents by title.
 
+The command palette (⌘K) has a **Messages** section after **Chats** (spec 0075). A row is the bot's avatar, then the bot's name and the date in `--weight-medium`, then one line of the message with the matched words in `--text-primary` at `--weight-medium` (`.palette-hit`, no fill, so a selected row keeps its `--bg-hover`). The section appears from two typed characters, after 150 ms, and not after `>`. The words `bot:<name>`, `from:YYYY-MM-DD`, and `to:YYYY-MM-DD` filter the search and are not searched as text. Opening a row selects its chat, scrolls the message to the centre, and flashes it as a jump to a quoted message does.
+
 An empty documents home says there are no documents yet. A tree shows nested titles. An open document shows the title and the body. An empty title is shown as **Untitled** in the tab, the palette, and the list. The stored title stays empty. Trash lists trashed documents.
 
 ### Notes

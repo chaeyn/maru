@@ -1,6 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { isHistoricalMaruChat, type Agent, type Session } from '../../shared/assistant'
+import {
+  isHistoricalMaruChat,
+  type Agent,
+  type MessageSearchHit,
+  type Session,
+} from '../../shared/assistant'
 import { normalizeAddress } from '../../shared/browser-address'
 import { parseSessionKey, runName, type SessionKey } from '../../shared/runs'
 import { botAppearanceStore, useResolvedAppearance } from './botAppearance'
@@ -46,14 +51,17 @@ import { useArtifactTabNames } from '../workspace/useArtifactTabNames'
 import { artifactTabNamesVersion } from '../workspace/artifactTabNames'
 import { paneShortcutLabels } from '../workspace/workspaceKeys'
 import { t, useT } from '../i18n'
+import { messageSearchInput, parseMessageQuery, snippetParts } from './messageSearch'
 
 const MAX_SESSIONS_IDLE = 5
 const MAX_SESSIONS_MATCHED = 8
 const MAX_RECENT_ACTIONS = 5
+const SEARCH_DEBOUNCE_MS = 150
 
 type PaletteItem =
   | { kind: 'agent'; id: string; agent: Agent; preview: string; shortcut: string | null }
   | { kind: 'session'; id: string; session: Session; agent: Agent | undefined }
+  | { kind: 'message'; id: string; hit: MessageSearchHit; agent: Agent | undefined }
   | {
       kind: 'action'
       id: string
@@ -191,6 +199,7 @@ function buildRootSections(
   platform: string,
   ctx: PaletteActionContext,
   documentsRevision: number,
+  messageHits: readonly MessageSearchHit[],
 ): Section[] {
   const trimmed = rawQuery.trim()
   const actionsOnly = trimmed.startsWith('>')
@@ -236,6 +245,15 @@ function buildRootSections(
             session,
             agent: byId.get(session.agentId),
           }))
+
+  const messageItems: PaletteItem[] = actionsOnly
+    ? []
+    : messageHits.map((hit) => ({
+        kind: 'message' as const,
+        id: `message:${hit.id}`,
+        hit,
+        agent: byId.get(hit.agentId),
+      }))
 
   const allActions = listPaletteActions().filter((action) => {
     if (action.disabled?.(ctx)) return false
@@ -303,6 +321,7 @@ function buildRootSections(
   return [
     { label: t('sidebar.palette.section.bots'), items: agentItems },
     { label: t('sidebar.palette.section.chats'), items: sessionItems },
+    { label: t('sidebar.palette.section.messages'), items: messageItems },
     { label: t('sidebar.palette.section.documents'), items: documentItems },
     {
       label: t('sidebar.palette.section.workspace'),
@@ -472,6 +491,34 @@ function Row({ item }: { item: PaletteItem }) {
           </span>
         </>
       )
+    case 'message':
+      return (
+        <>
+          <AgentAvatar
+            id={item.hit.agentId}
+            name={item.agent?.name ?? item.hit.agentId}
+            size="md"
+          />
+          <span className="palette-row-text">
+            <span className="palette-row-title">
+              {item.agent ? <AgentPaletteTitle agent={item.agent} /> : item.hit.agentId}
+              {' · '}
+              {new Date(item.hit.timestamp).toLocaleDateString()}
+            </span>
+            <span className="palette-row-detail">
+              {snippetParts(item.hit.snippet).map((part, index) =>
+                part.marked ? (
+                  <mark key={index} className="palette-hit">
+                    {part.text}
+                  </mark>
+                ) : (
+                  part.text
+                ),
+              )}
+            </span>
+          </span>
+        </>
+      )
     case 'action':
     case 'pane':
     case 'run-session':
@@ -533,6 +580,38 @@ export function CommandPalette({ onClose, onOpenSettings }: Props) {
   const listingArtifacts = mode.kind === 'nested' && mode.nested === 'open-artifact'
   const artifactRows = useArtifactPaletteItems(listingArtifacts)
 
+  const messageKey =
+    mode.kind !== 'root' || query.trim().startsWith('>')
+      ? null
+      : JSON.stringify(
+          messageSearchInput(
+            parseMessageQuery(query),
+            agents,
+            (agent) => botAppearanceStore.resolve(agent.id, agent.name).displayName,
+          ),
+        )
+  const [found, setFound] = useState<{
+    readonly key: string
+    readonly hits: readonly MessageSearchHit[]
+  } | null>(null)
+  useEffect(() => {
+    if (!messageKey || messageKey === 'null') return
+    let stale = false
+    const timer = window.setTimeout(() => {
+      void store.searchMessages(JSON.parse(messageKey)).then((answer) => {
+        if (!stale) setFound({ key: messageKey, hits: answer.ok ? answer.hits : [] })
+      })
+    }, SEARCH_DEBOUNCE_MS)
+    return () => {
+      stale = true
+      window.clearTimeout(timer)
+    }
+  }, [messageKey, store])
+  const foundMessages = useMemo(
+    () => (messageKey && found?.key === messageKey ? found.hits : []),
+    [messageKey, found],
+  )
+
   const sections = useMemo(() => {
     if (listingArtifacts) {
       if (artifactSupport !== 'yes' || artifactRows === null) return []
@@ -558,9 +637,10 @@ export function CommandPalette({ onClose, onOpenSettings }: Props) {
     if (mode.kind === 'nested') {
       return buildNestedSections(mode.nested, query, platform, agents, listing, artifactNames)
     }
-    return buildRootSections(state, query, platform, ctx, documentsRevision)
+    return buildRootSections(state, query, platform, ctx, documentsRevision, foundMessages)
   }, [
     documentsRevision,
+    foundMessages,
     artifactNames,
     listingArtifacts,
     artifactRows,
@@ -610,6 +690,9 @@ export function CommandPalette({ onClose, onOpenSettings }: Props) {
         return
       case 'session':
         store.dispatch({ type: 'select-session', sessionKey: item.session.key })
+        return
+      case 'message':
+        store.revealMessage(item.hit.sessionKey, item.hit.id)
         return
       case 'action':
         rememberPaletteAction(item.action.id)

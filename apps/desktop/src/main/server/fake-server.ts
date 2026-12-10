@@ -2074,6 +2074,35 @@ export class FakeMaruServer {
         if (!this.#conversations.has(conversation)) return fail('not_found', 'no conversation')
         return { ok: true, result: this.#read(conversation, before, limit) }
       }
+      case 'message.search': {
+        const { query, bot, from, to, limit } = request.params
+        const words = query.toLowerCase().split(/\s+/u).filter(Boolean)
+        const hits = [...this.#conversations.values()]
+          .filter((c) => (c.kind === 'main' || c.kind === 'team') && (!bot || c.bot === bot))
+          .flatMap((c) =>
+            this.messages(c.id).flatMap((row) =>
+              (row.kind === 'user' || row.kind === 'assistant') &&
+              !row.replaced &&
+              (!from || row.createdAt >= from) &&
+              (!to || row.createdAt <= to) &&
+              words.every((word) => row.text.toLowerCase().includes(word))
+                ? [
+                    {
+                      message: row.id,
+                      conversation: c.id,
+                      bot: c.bot,
+                      seq: row.seq,
+                      createdAt: row.createdAt,
+                      snippet: row.text.slice(0, 120),
+                    },
+                  ]
+                : [],
+            ),
+          )
+          .sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1))
+          .slice(0, limit ?? 20)
+        return { ok: true, result: { hits } }
+      }
       case 'conversation.send': {
         const { conversation, id, text, replyTo, interrupt, attachments } = request.params
         if (!this.#conversations.has(conversation)) return fail('not_found', 'no conversation')
