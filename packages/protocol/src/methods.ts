@@ -79,6 +79,7 @@ import {
   permissionMode,
   pin,
   agent,
+  precheckCommand,
   routine,
   routineRun,
   schedule,
@@ -541,14 +542,14 @@ export const METHODS = {
   "routine.create": {
     params: object(
       { id, bot: id, name: label, prompt: text, schedule },
-      { enabled: boolean, tier: nullable(taskTierName) },
+      { enabled: boolean, tier: nullable(taskTierName), precheck: nullable(precheckCommand) },
     ),
     result: routine,
   },
   "routine.update": {
     params: object(
       { id, key },
-      { name: label, prompt: text, enabled: boolean, schedule, tier: nullable(taskTierName) },
+      { name: label, prompt: text, enabled: boolean, schedule, tier: nullable(taskTierName), precheck: nullable(precheckCommand) },
     ),
     result: routine,
   },

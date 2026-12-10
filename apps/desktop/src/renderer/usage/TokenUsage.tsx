@@ -12,6 +12,7 @@ import {
   groupTokens,
   hitLabel,
   periodSince,
+  skippedTotals,
   splitTokens,
   tokenCount,
   totalsOf,
@@ -134,10 +135,22 @@ export function TokenUsageSection({
         </p>
       )}
       {usage && usage.rows.length === 0 && <p className="usage-note">{t('usage.tokens.empty')}</p>}
+      {usage && <SkippedNote usage={usage} />}
       {usage && usage.rows.length > 0 && (
         <TokenTables usage={usage} view={view} column={t(column)} />
       )}
     </section>
+  )
+}
+
+function SkippedNote({ usage }: { usage: Parameters<typeof skippedTotals>[0] }) {
+  const t = useT()
+  const { checkIns, routines } = skippedTotals(usage)
+  if (checkIns + routines === 0) return null
+  return (
+    <p className="usage-note" data-testid="usage-skipped">
+      {t('usage.tokens.skipped', { checkIns, routines })}
+    </p>
   )
 }
 

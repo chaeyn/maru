@@ -135,3 +135,13 @@ export function csvFilename(now: number, days: UsagePeriodDays): string {
   ].join('-')
   return `maru-usage-${day}-${String(days)}d.csv`
 }
+
+export function skippedTotals(usage: TokenUsage): {
+  readonly checkIns: number
+  readonly routines: number
+} {
+  const skipped = usage.skipped ?? []
+  const of = (kind: 'check-in' | 'routine') =>
+    skipped.filter((row) => row.kind === kind).reduce((sum, row) => sum + row.calls, 0)
+  return { checkIns: of('check-in'), routines: of('routine') }
+}

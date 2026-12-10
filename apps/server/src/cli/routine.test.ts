@@ -12,6 +12,17 @@ afterEach(async () => {
 });
 
 describe("maru routine", () => {
+  it("parses --precheck and --no-precheck on add and edit", () => {
+    const add = parseArgs(["routine", "add", "--bot", "b", "--name", "n", "--prompt", "p", "--every", "30", "--precheck", "test -s inbox"]);
+    expect(add).toMatchObject({ command: "routine", routine: { action: "add", precheck: "test -s inbox" } });
+    expect(parseArgs(["routine", "edit", "r1", "--no-precheck"])).toEqual({
+      command: "routine",
+      routine: { action: "edit", id: "r1", precheck: null },
+    });
+    expect(() => parseArgs(["routine", "edit", "r1", "--precheck", "x", "--no-precheck"])).toThrow(/cannot be combined/);
+    expect(() => parseArgs(["routine", "edit", "r1", "--precheck", "x", "--precheck", "y"])).toThrow(/repeat/);
+  });
+
   it("parses one schedule form and the list, edit, and remove shapes", () => {
     expect(parseArgs(["routine", "ls"])).toEqual({ command: "routine", routine: { action: "ls" } });
     expect(parseArgs(["routine", "ls", "--bot", "bot-1"])).toEqual({

@@ -904,3 +904,63 @@ function turnState(db: DatabaseSync, turnId: string): string {
   if (text(row, "status") === "running" && int(row, "queued") === 1) return "queued";
   return text(row, "status");
 }
+
+describe("routine pre-check", () => {
+  function setup(verdict: "run" | "skip", command: string | null = "test -f ready") {
+    const db = open();
+    seed(db);
+    insertRoutine(db, "routine-due", "check the calendar", { kind: "every", minutes: 30 }, NOW);
+    if (command !== null) db.prepare("UPDATE routines SET precheck = ? WHERE id = 'routine-due'").run(command);
+    const calls: string[] = [];
+    let streams = 0;
+    const host = hostAt(
+      db,
+      mutableClock(Date.parse(NOW)),
+      providerOf({
+        wire: "messages",
+        stream: () => {
+          streams += 1;
+          return answer("Nothing due");
+        },
+      }),
+    );
+    const precheck = (cmd: string, bot: string): Promise<"run" | "skip"> => {
+      calls.push(`${bot}:${cmd}`);
+      return Promise.resolve(verdict);
+    };
+    stops.push(startScheduler(host, fakeLater().later, [], () => false, precheck));
+    return { db, calls, streams: () => streams };
+  }
+
+  it("skips the run without a model call when the pre-check reports no change", async () => {
+    const { db, calls, streams } = setup("skip");
+    await until(() => countOf(db, "SELECT count(*) AS n FROM routine_runs WHERE status = 'skipped'") === 1, "skipped run");
+    expect(calls).toEqual(["bot-1:test -f ready"]);
+    expect(streams()).toBe(0);
+    expect(countOf(db, "SELECT count(*) AS n FROM turns")).toBe(0);
+    expect(countOf(db, "SELECT count(*) AS n FROM routine_runs WHERE status = 'running'")).toBe(0);
+    expect(countOf(db, "SELECT count(*) AS n FROM skipped_calls WHERE kind = 'routine' AND routine_id = 'routine-due'")).toBe(1);
+    expect(textOrNull(routineRow(db, "routine-due"), "next_run_at")).toBe("2026-01-02T03:34:05.000Z");
+    const run = db.prepare("SELECT id, ended_at FROM routine_runs").get();
+    if (run === undefined) throw new Error("no run");
+    expect(textOrNull(run, "ended_at")).toBe(NOW);
+    const event = db
+      .prepare("SELECT 1 AS found FROM events WHERE type = 'routine.run' AND ref = ?")
+      .get(text(run, "id"));
+    expect(event).toBeDefined();
+  });
+
+  it("runs the model when the pre-check reports a change", async () => {
+    const { db, calls } = setup("run");
+    await until(() => countOf(db, "SELECT count(*) AS n FROM routine_runs WHERE status = 'done'") === 1, "done run");
+    expect(calls).toHaveLength(1);
+    expect(countOf(db, "SELECT count(*) AS n FROM turns WHERE trigger = 'routine'")).toBe(1);
+    expect(countOf(db, "SELECT count(*) AS n FROM skipped_calls")).toBe(0);
+  });
+
+  it("does not run a pre-check for a routine without one", async () => {
+    const { db, calls } = setup("skip", null);
+    await until(() => countOf(db, "SELECT count(*) AS n FROM routine_runs WHERE status = 'done'") === 1, "done run");
+    expect(calls).toEqual([]);
+  });
+});

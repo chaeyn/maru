@@ -14,6 +14,8 @@ export const usage = defineMessages(
     'usage.tokens.reading': 'Reading…',
     'usage.tokens.failed': 'Couldn’t read token usage: {error}',
     'usage.tokens.empty': 'No model calls in this period.',
+    'usage.tokens.skipped':
+      'Skipped with no model call: {checkIns} check-ins, {routines} routine runs',
     'usage.tokens.chat': 'Chat calls',
     'usage.tokens.background': 'Background calls',
     'usage.tokens.bot': 'Bot',
@@ -54,6 +56,8 @@ export const usage = defineMessages(
     'usage.tokens.reading': '읽는 중…',
     'usage.tokens.failed': '토큰 사용량을 읽지 못했어요: {error}',
     'usage.tokens.empty': '이 기간에는 모델 호출이 없어요.',
+    'usage.tokens.skipped':
+      '모델 호출 없이 건너뜀: 체크인 {checkIns}회, Routines 실행 {routines}회',
     'usage.tokens.chat': '대화 호출',
     'usage.tokens.background': '백그라운드 호출',
     'usage.tokens.bot': '봇',
