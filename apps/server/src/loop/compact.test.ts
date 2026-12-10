@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { isPlainObject } from "@chaeyn/maru-protocol";
 import { createBot, listBots } from "../bots/bots.js";
 import { insertMessage, readConversationPage } from "../conversations/messages.js";
+import { readTurnUsage } from "../conversations/turn-usage.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { Hub } from "../protocol/hub.js";
@@ -17,6 +18,7 @@ import { readSoul } from "../bots/soul.js";
 import { settleSoulWork } from "../bots/soul-fast.js";
 import { applyTaskUpdate } from "../models/tasks.js";
 import { updateSettings } from "../settings/settings.js";
+import { SUMMARY_SECTIONS } from "./compact.js";
 import { sendConversation, type LoopHost } from "./engine.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
@@ -203,8 +205,8 @@ describe("compaction", () => {
 
   it("folds at the default history budget of 160,000 tokens on a 1,000,000-token model", async () => {
     for (const [chars, folds] of [
-      [150_000 * 4, 0],
-      [170_000 * 4, 1],
+      [150_000 * 4, false],
+      [170_000 * 4, true],
     ] as const) {
       const db = open();
       const { conversationId } = seedOne(db);
@@ -214,8 +216,42 @@ describe("compaction", () => {
       const summaries = { n: 0 };
       const sent = sendConversation(makeHost(db, pongs(requests, summaries)), { conversation: conversationId, id: "msg-1", text: ASK });
       await settle(db, sent.turn);
-      expect(summaries.n).toBe(folds);
+      expect(summaries.n > 0).toBe(folds);
+      expect((summaryRow(db, conversationId) as { context_summary: string | null }).context_summary !== null).toBe(folds);
     }
+  });
+
+  it("reads every folded message in chunks and merges them into the fixed template", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    insertUser(db, conversationId, `first fact-early-harbour ${"h".repeat(100_000)}`);
+    for (let index = 2; index <= 4; index += 1) insertUser(db, conversationId, `filler-${String(index)} ${"h".repeat(100_000)}`);
+    insertUser(db, conversationId, "last fact-late-lantern");
+    const requests: ModelRequest[] = [];
+    const summaries = { n: 0 };
+    const sent = sendConversation(makeHost(db, tooLongThenTemplate(requests, summaries)), {
+      conversation: conversationId,
+      id: "msg-1",
+      text: ASK,
+    });
+    await settle(db, sent.turn);
+
+    const calls = requests.filter(isSummary);
+    expect(calls.length).toBeGreaterThan(2);
+    for (const call of calls) {
+      expect(call.maxTokens).toBeGreaterThanOrEqual(1024);
+      expect(call.maxTokens).toBeLessThanOrEqual(4096);
+      expect(call.messages.map((message) => message.text).join("").length).toBeLessThanOrEqual(120_000);
+    }
+    const folded = calls.map((call) => JSON.stringify(call.messages)).join("");
+    expect(folded).toContain("fact-early-harbour");
+    expect(folded).toContain("fact-late-lantern");
+    const stored = summaryRow(db, conversationId) as { context_summary: string };
+    expect(stored.context_summary).toContain("fact-early-harbour");
+    expect(stored.context_summary).toContain("fact-late-lantern");
+    expect(headings(stored.context_summary)).toEqual(SUMMARY_SECTIONS.map((section) => `## ${section}`));
+    expect(headings(calls[0]?.system ?? "")).toEqual(SUMMARY_SECTIONS.map((section) => `## ${section}`));
+    expect(readTurnUsage(db, sent.turn)).toMatchObject({ reports: calls.length, input: calls.length * 100, output: calls.length * 10 });
   });
 
   it("does not summarize a one-message conversation that is already too long", async () => {
@@ -292,6 +328,40 @@ function alwaysTooLong(requests: ModelRequest[], summaries: { n: number }): Prov
         ? failure("context_too_long", "compact", "too long")
         : failure("network", "stop", "failed"),
   };
+}
+
+function tooLongThenTemplate(requests: ModelRequest[], summaries: { n: number }): Provider {
+  let chats = 0;
+  return {
+    wire: "messages",
+    models: () => Promise.resolve({ models: [], builtIn: false }),
+    stream: (request) => {
+      requests.push(request);
+      if (isSummary(request)) {
+        summaries.n += 1;
+        const facts = [...new Set(JSON.stringify(request.messages).match(/fact-[a-z]+-[a-z]+/g) ?? [])];
+        const text = SUMMARY_SECTIONS.map((section) =>
+          section === "Names and ids" ? `## ${section}\n${facts.join(", ") || "None."}` : `## ${section}\nNone.`,
+        ).join("\n");
+        return events([
+          { type: "text", text },
+          { type: "usage", input: 100, output: 10, cacheRead: null, cacheWrite: null },
+          done("end"),
+        ]);
+      }
+      chats += 1;
+      if (chats === 1) return events([done("context_window")]);
+      return answer("pong");
+    },
+    classify: (error) =>
+      isPlainObject(error) && error.stop === "context_window"
+        ? failure("context_too_long", "compact", "too long")
+        : failure("network", "stop", "failed"),
+  };
+}
+
+function headings(text: string): string[] {
+  return text.split("\n").filter((line) => line.startsWith("## "));
 }
 
 function isSummary(request: ModelRequest): boolean {

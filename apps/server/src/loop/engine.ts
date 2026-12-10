@@ -2113,6 +2113,7 @@ function compactionRequest(
     signal,
     reason,
     extraTokens: estimateTokens(systemFor(host, active.botId) ?? ""),
+    now: host.now,
     onFolded: (fold) => {
       inBackground(proposeFromHistory(host, active.botId, fold));
     },

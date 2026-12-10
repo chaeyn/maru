@@ -13,7 +13,7 @@ A bot remembers what the person told it without the person asking, finds it agai
 | Area | Before | Weakness |
 | --- | --- | --- |
 | Saving | The bot edits `memory/facts.md` with its file tools, when it decides to. Only one template says so. | A stated fact or decision is lost when the chat is compacted. |
-| Compaction | Old rows fold into one summary of at most 1024 tokens. The dropped rows are read for the SOUL only (spec 0055). | Nothing durable is kept from them. |
+| Compaction | Old rows fold into one summary of at most 4,096 tokens in a fixed template (spec 0064, #1660). The dropped rows are read for the SOUL only (spec 0055). | Nothing durable is kept from them. |
 | Loading | All of `facts.md` goes in the system prompt, cut with `slice(0, cap)`. | Over the cap the oldest lines stay and the newest are dropped. No ranking. |
 | Old items | Spec 0004 says an old item is marked superseded. No code did it. | A replaced line is loaded on every turn and can contradict the current one. |
 | Team and 1:1 | A seat and `main` share SOUL, profile, and `facts.md` (issue #1470). `history` searched one conversation. | A seat cannot find what the person said in `main`, and the reverse. |
