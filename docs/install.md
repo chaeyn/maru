@@ -1,39 +1,29 @@
 # Install Maru
 
-This guide installs the Maru desktop app on your Mac and Maru Server on your Mac or on another computer you reach with ssh. It takes about 15 minutes.
+This guide installs the Maru desktop app on your Mac and Maru Server on your Mac or on another computer you reach with ssh. It takes about 5 minutes.
 
 Using an AI coding agent? Give it the repository link and ask it to install Maru. It follows [INSTALL_FOR_AGENTS.md](../INSTALL_FOR_AGENTS.md), which has the same steps with a check after each one.
 
 ## What you need
 
 - A Mac with Apple Silicon (M1 or newer). The desktop app is built for macOS arm64 only.
-- For a server on Linux: Node 24 or newer with npm, `make`, `python3`, a C++ compiler, tmux 3.2 or newer, and 1 GB of free disk. On a Mac the app brings Maru Server and its Node.
+- For a server on Linux: Node 24 or newer with npm, `make`, `python3`, a C++ compiler, and 1 GB of free disk. Maru installs tmux 3.2 or newer in the background. On a Mac the app brings Maru Server and its Node.
 
-## 1. Install the tools
-
-Install [Homebrew](https://brew.sh) if you do not have it, then:
-
-```sh
-brew install node tmux
-```
-
-Check that `node -p 'process.versions.node'` prints 24 or higher.
-
-## 2. Install the app
+## 1. Install the app
 
 ```sh
 curl -fsSL https://maru.chaeyn.com/install.sh | sh
 ```
 
-The installer reads the stable feed at `https://releases.maru.chaeyn.com/desktop/0/latest/`, downloads the app zip it names, checks its SHA-512, and copies `Maru.app` into `/Applications`. Add `--dry-run` (after `sh -s --`) to see the plan without installing. `MARU_CHANNEL=beta` installs the Beta line instead.
+The installer reads the stable feed at `https://releases.maru.chaeyn.com/desktop/0/latest/`, downloads the app zip it names, checks its SHA-512, and copies `Maru.app` into `/Applications`. Add `--dry-run` (after `sh -s --`) to see the plan without installing. `MARU_CHANNEL=beta` installs the Beta line instead. You need no Node, npm, or Homebrew: Maru installs tmux itself in the background.
 
 Prefer to download it yourself? Get the stable DMG from the [latest release](https://github.com/chaeyn/maru/releases/latest).
 
-## 3. Install Maru Server
+## 2. Install Maru Server
 
 Maru Server holds your bots and conversations and keeps working while the app is closed. Pick one place.
 
-**This Mac.** Nothing to install: the app installs and runs Maru Server on this Mac when it first opens (step 5). Bots stop when the Mac sleeps. On a Mac, `install.sh --server` only says so.
+**This Mac.** Nothing to install: the app installs and runs Maru Server on this Mac when it first opens (step 4). Bots stop when the Mac sleeps. On a Mac, `install.sh --server` only prints a note saying so.
 
 **Another computer over ssh.** Recommended when a computer stays on. Make sure `ssh <host>` works with a key and no prompt, then run the installer there. On a Mac host, install the Maru app there instead.
 
@@ -46,7 +36,7 @@ On a Linux host, run `sudo loginctl enable-linger $USER` there once so the serve
 
 The installer builds the server into `~/.local/share/maru-server`, links `~/.local/bin/maru`, and with `--service` starts it as a systemd user service. The Mac app uses the same directory and link, and a launchd agent. `maru status` prints `status: running` when it works. The server listens on `127.0.0.1:8787` only. Its data is in `~/.maru`.
 
-## 4. From a checkout
+## 3. From a checkout
 
 To install your own build, clone the repository and point the installer at it:
 
@@ -55,7 +45,7 @@ git clone https://github.com/chaeyn/maru.git "$HOME/maru-source"
 MARU_SERVER_SOURCE="$HOME/maru-source" sh "$HOME/maru-source/scripts/install.sh" --server --service
 ```
 
-## 5. Pair the app
+## 4. Pair the app
 
 Open Maru. The chat area shows **Get started**.
 
@@ -65,7 +55,7 @@ Open Maru. The chat area shows **Get started**.
 
 To pair by hand instead, run `maru device pair "My Mac"` on the server. It prints a code that works once, for ten minutes. In **Settings → Connection**, enter the server address (`ws://127.0.0.1:8787` when the server runs on this Mac) and the code, and press **Pair**.
 
-## 6. Stay up to date
+## 5. Stay up to date
 
 The app updates itself. **Settings → Updates** has a **Channel** switch between Stable and Beta.
 
