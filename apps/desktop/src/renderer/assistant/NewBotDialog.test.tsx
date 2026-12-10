@@ -127,12 +127,7 @@ describe('NewBotDialog', () => {
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     await vi.waitFor(() =>
-      expect(api.createAgent).toHaveBeenCalledWith({
-        name: 'Analyst',
-        template: 'assistant',
-        title: 'Personal assistant',
-        greet: false,
-      }),
+      expect(api.createAgent).toHaveBeenCalledWith({ name: 'Analyst', greet: true }),
     )
     expect(api.controls).not.toHaveBeenCalled()
     await vi.waitFor(() =>
@@ -168,9 +163,7 @@ describe('NewBotDialog', () => {
       expect(api.createAgent).toHaveBeenCalledWith({
         name: 'Scribe',
         model: 'work/model-b',
-        template: 'assistant',
-        title: 'Personal assistant',
-        greet: false,
+        greet: true,
       }),
     )
 
@@ -213,12 +206,7 @@ describe('NewBotDialog', () => {
     fireEvent.keyDown(name, { key: 'Enter' })
 
     await vi.waitFor(() =>
-      expect(api.createAgent).toHaveBeenCalledWith({
-        name: 'Analyst',
-        template: 'assistant',
-        title: 'Personal assistant',
-        greet: false,
-      }),
+      expect(api.createAgent).toHaveBeenCalledWith({ name: 'Analyst', greet: true }),
     )
     expect(onClose).toHaveBeenCalledTimes(1)
   })

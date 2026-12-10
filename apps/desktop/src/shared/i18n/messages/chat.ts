@@ -31,7 +31,6 @@ export const chat = defineMessages(
     'chat.empty.newChatSubtitle': 'Start a new conversation. Drop files anywhere to attach them.',
     'chat.starter.title': 'Try one of these',
     'chat.starter.needs': 'Needs: {needs}',
-    'chat.starter.assistant.name': 'Assistant',
     'chat.starter.assistant.needs':
       'A folder it may use. Connect Gmail or Calendar for the mail and calendar tasks.',
     'chat.starter.assistant.task1':
@@ -40,42 +39,6 @@ export const chat = defineMessages(
     'chat.starter.assistant.task3': 'Add a calendar entry tomorrow at 10:00 called Focus time.',
     'chat.starter.assistant.task4':
       'List the files in my workspace folder and save the list as files.md.',
-    'chat.starter.coder.name': 'Coder',
-    'chat.starter.coder.needs': 'A repository on one of your devices.',
-    'chat.starter.coder.task1':
-      "Find how this repository's checks are run and write it to CHECKS.md.",
-    'chat.starter.coder.task2': 'Run the tests and write a short report of what fails.',
-    'chat.starter.coder.task3': 'List the TODO comments in the code and save them as todo.md.',
-    'chat.starter.coder.task4':
-      'Describe the folder layout of this repository in a short README draft.',
-    'chat.starter.researcher.name': 'Researcher',
-    'chat.starter.researcher.needs':
-      'Nothing to set up. A connected web search makes answers fresher.',
-    'chat.starter.researcher.task1':
-      'Compare three note-taking apps and save a table with sources as notes.md.',
-    'chat.starter.researcher.task2':
-      'Find the latest stable version of Node.js and cite the source.',
-    'chat.starter.researcher.task3':
-      'Summarize the main arguments for and against remote work, with links.',
-    'chat.starter.researcher.task4':
-      'Write a one-page brief on how password managers work, with sources.',
-    'chat.starter.briefer.name': 'Briefer',
-    'chat.starter.briefer.needs': 'Gmail, Calendar, or a task list connected.',
-    'chat.starter.briefer.task1': 'Summarize my unread mail from the last day in ten lines.',
-    'chat.starter.briefer.task2': 'List what is on my calendar this week and flag conflicts.',
-    'chat.starter.briefer.task3': 'Set up a briefing every weekday at 8:00.',
-    'chat.starter.briefer.task4': "Write today's briefing now and save it as briefing.md.",
-    'chat.starter.writer.name': 'Writer',
-    'chat.starter.writer.needs':
-      'Nothing to set up. Paste a draft later, or point it at a folder of your notes.',
-    'chat.starter.writer.task1':
-      'Write a short, friendly out-of-office message and save it as ooo.md.',
-    'chat.starter.writer.task2':
-      'Draft a three-sentence bio for me and ask me one question to improve it.',
-    'chat.starter.writer.task3':
-      'Write an outline for a one-page project update and save it as update.md.',
-    'chat.starter.writer.task4':
-      "Rewrite this in plain words: 'We will leverage synergies going forward.'",
     'chat.reply.fallbackSender': 'message',
     'chat.reply.targetGone': 'The message you replied to is gone. Remove the quote and send again.',
     'chat.team.title': 'Team chat',
@@ -468,41 +431,12 @@ export const chat = defineMessages(
       '새 대화를 시작하세요. 파일을 아무 곳에나 끌어다 놓으면 첨부돼요.',
     'chat.starter.title': '이 중 하나를 해보세요',
     'chat.starter.needs': '필요한 것: {needs}',
-    'chat.starter.assistant.name': '비서',
     'chat.starter.assistant.needs':
       '쓰게 할 폴더 하나. 메일과 일정 작업은 Gmail이나 캘린더를 연결해야 해요.',
     'chat.starter.assistant.task1': '오늘 할 일을 정리한 today.md 파일을 만들어줘.',
     'chat.starter.assistant.task2': '읽지 않은 최근 메일 10통을 짧은 메모로 요약해줘.',
     'chat.starter.assistant.task3': '내일 10시에 "집중 시간" 일정을 캘린더에 추가해줘.',
     'chat.starter.assistant.task4': '작업 폴더의 파일 목록을 files.md로 저장해줘.',
-    'chat.starter.coder.name': '코더',
-    'chat.starter.coder.needs': '기기 중 하나에 있는 저장소.',
-    'chat.starter.coder.task1': '이 저장소의 검사를 어떻게 돌리는지 찾아서 CHECKS.md에 써줘.',
-    'chat.starter.coder.task2': '테스트를 돌리고 실패한 것을 짧게 보고해줘.',
-    'chat.starter.coder.task3': '코드의 TODO 주석을 모아 todo.md로 저장해줘.',
-    'chat.starter.coder.task4': '이 저장소의 폴더 구조를 README 초안으로 짧게 설명해줘.',
-    'chat.starter.researcher.name': '리서처',
-    'chat.starter.researcher.needs':
-      '따로 준비할 건 없어요. 웹 검색을 연결하면 답이 더 최신이에요.',
-    'chat.starter.researcher.task1':
-      '메모 앱 세 가지를 비교해서 출처가 달린 표를 notes.md로 저장해줘.',
-    'chat.starter.researcher.task2': 'Node.js 최신 안정 버전을 찾고 출처를 알려줘.',
-    'chat.starter.researcher.task3': '원격 근무의 찬반 주장을 링크와 함께 요약해줘.',
-    'chat.starter.researcher.task4':
-      '비밀번호 관리자가 어떻게 동작하는지 출처가 있는 한 쪽짜리 브리프로 써줘.',
-    'chat.starter.briefer.name': '브리퍼',
-    'chat.starter.briefer.needs': 'Gmail, 캘린더, 할 일 목록 중 하나를 연결해야 해요.',
-    'chat.starter.briefer.task1': '지난 하루 동안 읽지 않은 메일을 열 줄로 요약해줘.',
-    'chat.starter.briefer.task2': '이번 주 캘린더에 뭐가 있는지 알려주고 겹치는 일정을 표시해줘.',
-    'chat.starter.briefer.task3': '평일 아침 8시에 브리핑을 보내주도록 설정해줘.',
-    'chat.starter.briefer.task4': '오늘 브리핑을 지금 써서 briefing.md로 저장해줘.',
-    'chat.starter.writer.name': '작가',
-    'chat.starter.writer.needs':
-      '따로 준비할 건 없어요. 나중에 초안을 붙여 넣거나 메모 폴더를 알려주세요.',
-    'chat.starter.writer.task1': '짧고 친근한 부재중 자동 답장을 써서 ooo.md로 저장해줘.',
-    'chat.starter.writer.task2': '내 소개글을 세 문장으로 써주고, 더 좋게 만들 질문을 하나 해줘.',
-    'chat.starter.writer.task3': '한 쪽짜리 프로젝트 진행 보고서의 개요를 update.md로 써줘.',
-    'chat.starter.writer.task4': '"앞으로 시너지를 레버리지하겠습니다"를 쉬운 말로 고쳐 써줘.',
     'chat.reply.fallbackSender': '메시지',
     'chat.reply.targetGone': '답장한 메시지가 없어졌어요. 인용을 지우고 다시 보내세요.',
     'chat.team.title': '팀 채팅',

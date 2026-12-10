@@ -4618,7 +4618,7 @@ html:lang(ko) .composer-input {
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin: 0 auto var(--space-3);
   max-width: var(--column-width);
 }
 
