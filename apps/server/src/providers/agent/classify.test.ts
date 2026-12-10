@@ -45,7 +45,12 @@ describe("classify agent", () => {
   });
 
   it("reads the plan limit from the CLI's words when no reset is known", () => {
-    for (const words of ["You've hit your limit · resets 3pm", "You've reached your weekly limit", "Claude AI usage limit reached|1700000000"]) {
+    for (const words of [
+      "You've hit your limit · resets 3pm",
+      "You've reached your weekly limit",
+      "Claude AI usage limit reached|1700000000",
+      "Internal error: You've hit your weekly limit · resets Dec 10, 1am (UTC)",
+    ]) {
       expect(classifyAgent(new AgentError(words, -32603, null))).toEqual({
         failure: "quota",
         action: "skip",
