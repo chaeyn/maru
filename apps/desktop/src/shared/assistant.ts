@@ -6,7 +6,6 @@ import type {
   TeamRoute,
   WebSearchSuggestions,
 } from '@chaeyn/maru-protocol'
-import type { BotTemplateView } from './bot-templates'
 import { t } from './i18n'
 import type {
   ModelChainsView,
@@ -465,7 +464,6 @@ export type CreateAgentInput = {
   model?: string | null
   instructions?: string | null
   emoji?: string | null
-  template?: string | null
   greet?: boolean
 }
 
@@ -495,7 +493,6 @@ export interface AssistantApi extends Partial<MediaUploadApi> {
   editRoutine?(input: RoutineEditInput): Promise<RoutineActionResult>
   deleteRoutine?(id: string): Promise<RoutineActionResult>
   createAgent?(input: CreateAgentInput): Promise<CreateAgentResult>
-  botTemplates?(): Promise<BotTemplateView[]>
   newBotModels?(): Promise<NewBotModels>
   deleteAgent(agentId: string): Promise<DeleteAgentResult>
   createTeam?(input: SaveTeamInput): Promise<TeamResult>
@@ -529,7 +526,6 @@ export const ASSISTANT_CHANNELS = {
   editRoutine: 'assistant:edit-routine',
   deleteRoutine: 'assistant:delete-routine',
   createAgent: 'assistant:create-agent',
-  botTemplates: 'assistant:bot-templates',
   newBotModels: 'assistant:new-bot-models',
   deleteAgent: 'assistant:delete-agent',
   createTeam: 'assistant:create-team',

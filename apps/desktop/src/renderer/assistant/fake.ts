@@ -19,7 +19,6 @@ import type {
   Session,
   Subagent,
 } from '../../shared/assistant'
-import { SAMPLE_BOT_TEMPLATES } from '../../shared/bot-templates'
 import type { ServerMediaUpload } from '../../shared/media-upload'
 import { t } from '../i18n'
 import type { MaruServerStatus } from '../../shared/connection'
@@ -2871,10 +2870,7 @@ export function createFakeAssistant(options: FakeAssistantOptions = {}): Assista
         id: agentId,
         name,
         emoji: input.emoji?.trim() || null,
-        title:
-          input.title?.trim() ||
-          SAMPLE_BOT_TEMPLATES.find((template) => template.id === input.template)?.role ||
-          null,
+        title: input.title?.trim() || null,
         isDefault: false,
         status: 'idle',
         unread: 0,
@@ -2916,9 +2912,6 @@ export function createFakeAssistant(options: FakeAssistantOptions = {}): Assista
       botList.splice(indexOf, 1)
       emit({ type: 'index', index: index() })
       return { ok: true }
-    },
-    async botTemplates() {
-      return [...SAMPLE_BOT_TEMPLATES]
     },
     async newBotModels() {
       return {

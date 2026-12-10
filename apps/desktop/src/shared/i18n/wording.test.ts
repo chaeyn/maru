@@ -12,7 +12,6 @@ const OTHER_SENSE = new Set([
   'connectors.google.step2',
   'models.subs.labelChatgpt',
   'models.subs.labelOther',
-  'sidebar.template.coder.description',
   'system.cleanup.title',
   'system.devices.hint.noKey',
   'system.move.agentCli',

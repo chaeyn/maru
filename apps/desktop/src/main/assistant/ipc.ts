@@ -10,7 +10,6 @@ import {
   type AssistantPush,
   type Run,
 } from '../../shared/assistant'
-import { isBotTemplateId } from '../../shared/bot-templates'
 import { parseSaveTeamInput } from '../../shared/teams'
 import { createServerAssistant } from '../server/assistant'
 import { createServerControls, parseModelRef } from '../server/controls'
@@ -219,7 +218,6 @@ export function startAssistant(
       name: value.name,
       title: typeof value.title === 'string' ? value.title : null,
       emoji: typeof value.emoji === 'string' ? value.emoji : null,
-      template: isBotTemplateId(value.template) ? value.template : null,
       chain: isModelRef(value.model) ? parseModelRef(value.model) : null,
       instructions:
         typeof value.instructions === 'string' && value.instructions.trim() !== ''
@@ -229,7 +227,6 @@ export function startAssistant(
       ...(value.greet === true ? { greetingLanguage: currentLanguage() } : {}),
     })
   })
-  ipcMain.handle(ASSISTANT_CHANNELS.botTemplates, () => chat.botTemplates())
   ipcMain.handle(ASSISTANT_CHANNELS.newBotModels, () => controls.newBotModels())
   ipcMain.handle(ASSISTANT_CHANNELS.deleteAgent, (_event, agentId: unknown) =>
     typeof agentId === 'string' && agentId !== ''

@@ -63,7 +63,7 @@ A template adds nothing the user could not type. It writes one file in the bot f
 
 ### New bot (desktop)
 
-Under the name field the dialog shows a "Start from" row: Blank, then one chip per template the server returned. Choosing a template fills the name with the template's name unless the user already typed one, and shows the template's description. Create sends `template` and the role title. A server that does not know `bot.templates` returns no templates and the row is hidden.
+The dialog offers no templates (#1681). A new bot always starts blank: Create sends the name, and the user adds instructions later in the bot's files. Templates stay available through `maru bot add --template`.
 
 A **Model** row follows. A bot with no fallback chain and no task tier uses the default task model when one is set (spec 0043). With none, it cannot answer ("this bot has no model"), so the dialog asks once. The menu lists every model of the server's accounts. It starts on the model the newest bot uses, or on the only usable model; otherwise it reads "Pick a model" and Create waits for a choice. Create sends the choice as a one-entry chain. With no model account the row is hidden and the bot starts with no model, as `maru bot add` without `--chain` does.
 
@@ -102,9 +102,9 @@ Two things in that app were looked at and left out. It reads subscription usage 
 
 - Server: the catalog has unique slugs and the placeholder heading; a bot created from a template has the named instructions and the role; `instructions` wins over `template`; an unknown template creates nothing; a resend does not rewrite the file; `--template` parses for `bot add` only.
 - Protocol: samples and the settings parity list include `bot.templates`.
-- Desktop: the template picker (name fill, typed name kept, hidden without templates); the step model (order, details, completion); the stored record (new install, already paired, damaged record, close once, reopen); the steps component per server state; the chat area shows the steps, returns to the empty state after Skip, and closes the flow when all three are done.
-- UI audit: `first-run` (account step), `first-run-offline` (server step with the three cards), `place-ssh-check` (the ssh dialog in Check), `place-failed` (a failed Install), `first-run-bot` (bot step), and `new-bot` with the template row.
-- End to end: `npm run e2e:get-started` starts a real Maru Server and the real app in temporary folders with a local test model. It chooses This computer in the server step, where the probe finds the test server installed, so the dialog skips the install, gets a code with that server's `maru`, and pairs at the port in its `config.json`. It then adds an account with `maru`, creates the first bot from the dialog, sends a message, and checks the reply, the instructions on disk, the model request, the stored record, and a restart. The first run of this script found the missing model on a bot created in the app.
+- Desktop: the step model (order, details, completion); the stored record (new install, already paired, damaged record, close once, reopen); the steps component per server state; the chat area shows the steps, returns to the empty state after Skip, and closes the flow when all three are done.
+- UI audit: `first-run` (account step), `first-run-offline` (server step with the three cards), `place-ssh-check` (the ssh dialog in Check), `place-failed` (a failed Install), `first-run-bot` (bot step), and `new-bot`.
+- End to end: `npm run e2e:get-started` starts a real Maru Server and the real app in temporary folders with a local test model. It chooses This computer in the server step, where the probe finds the test server installed, so the dialog skips the install, gets a code with that server's `maru`, and pairs at the port in its `config.json`. It then adds an account with `maru`, creates the first bot from the dialog, sends a message, and checks the reply, the blank instructions on disk, the model request, the stored record, and a restart. The first run of this script found the missing model on a bot created in the app.
 
 ## Open questions
 
