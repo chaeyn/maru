@@ -2,7 +2,6 @@ import type { DatabaseSync } from "node:sqlite";
 import { historyTokens, parse } from "@chaeyn/maru-protocol";
 import { providerAccountFor } from "../accounts/accounts.js";
 import { listStoredMessages, type StoredMessage } from "../conversations/messages.js";
-import { recordTurnUsage } from "../conversations/turn-usage.js";
 import { withTransaction } from "../db/database.js";
 import { text, textOrNull, type Row } from "../db/rows.js";
 import {

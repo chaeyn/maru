@@ -19,6 +19,7 @@ import { settleSoulWork } from "../bots/soul-fast.js";
 import { applyTaskUpdate } from "../models/tasks.js";
 import { updateSettings } from "../settings/settings.js";
 import { SUMMARY_SECTIONS } from "./compact.js";
+import { readTokenUsage } from "../usage/tokens.js";
 import { sendConversation, type LoopHost } from "./engine.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
@@ -90,6 +91,11 @@ describe("compaction", () => {
     ]);
     const turn = readConversationPage(db, { conversation: conversationId }).turns.find((item) => item.id === sent.turn);
     expect(turn?.usage).toEqual({ input: 300, cacheRead: 250, cacheWrite: 0, output: 2, reports: 1 });
+    const day = readTokenUsage(db, "2026-01-02T00:00:00.000Z", new Date(NOW)).rows;
+    expect(day.map((row) => [row.kind, row.calls, row.input, row.output])).toEqual([
+      ["compaction", 1, 900, 40],
+      ["chat", 1, 300, 2],
+    ]);
   });
 
   it("counts Korean text as one token per character, and English text as before", async () => {
