@@ -14,6 +14,8 @@ import { ApprovalDock } from '../approvals'
 import { userBubbleName, type Agent, type Message } from '../../shared/assistant'
 import { stripTeamPreamble, type TeamMemberName } from '../../shared/teamRouting'
 import type { MaruServerApi, MaruServerStatus } from '../../shared/connection'
+import { CatchUpCard } from './CatchUpCard'
+import { useCatchUp } from './catchUpClient'
 import { botAppearanceStore, useResolvedAppearance } from './botAppearance'
 import { Avatar } from './Avatar'
 import { ModelControls } from './ChatControls'
@@ -645,6 +647,12 @@ export function Conversation({
     [store, threadKey],
   )
 
+  const opened = view?.session?.kind === 'existing' ? view.session : null
+  const catchUp = useCatchUp(
+    opened?.key ?? null,
+    opened?.unread.kind === 'at' ? (opened.unread.readSeq ?? null) : null,
+  )
+
   const conversationId =
     view?.session?.kind === 'existing'
       ? view.session.key
@@ -771,6 +779,9 @@ export function Conversation({
         onLoadOlder={onLoadOlder}
         onFollowingChange={reportFollowing}
         visible={visible}
+        header={
+          catchUp.view ? <CatchUpCard view={catchUp.view} onDismiss={catchUp.dismiss} /> : null
+        }
       />
     )
   } else if (transcript?.status === 'failed') {

@@ -1793,6 +1793,20 @@ INSERT OR IGNORE INTO settings (key, value) SELECT 'voice.notice', '"soniox_remo
 DELETE FROM settings WHERE key IN ('voice.api', 'voice.gpuServer');
 `,
   },
+  {
+    version: 67,
+    name: "catch_ups",
+    sql: `
+CREATE TABLE catch_ups (
+  conversation_id TEXT NOT NULL,
+  after_seq INTEGER NOT NULL CHECK (after_seq >= 0),
+  view TEXT CHECK (view IS NULL OR json_valid(view)),
+  dismissed INTEGER NOT NULL DEFAULT 0 CHECK (dismissed IN (0, 1)),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (conversation_id, after_seq)
+);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);

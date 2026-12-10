@@ -4,13 +4,7 @@ import { appendEvent, withTransaction } from "../db/database.js";
 import { int } from "../db/rows.js";
 import { MethodError } from "../protocol/errors.js";
 
-const RECOUNT_SQL = `
-UPDATE conversations
-SET unread_count = (
-  SELECT count(*) FROM messages
-  WHERE messages.conversation_id = conversations.id
-    AND messages.replaced_by IS NULL
-    AND messages.seq > conversations.read_through_seq
+export const UNREAD_ROW = `messages.replaced_by IS NULL
     AND (
       messages.kind IN ('assistant', 'card', 'file')
       OR (messages.kind = 'progress' AND json_extract(messages.data, '$.send') = 1)
@@ -18,7 +12,15 @@ SET unread_count = (
     AND NOT (
       messages.kind = 'assistant'
       AND json_extract(messages.data, '$.exchange.id') IS NOT NULL
-    )
+    )`;
+
+const RECOUNT_SQL = `
+UPDATE conversations
+SET unread_count = (
+  SELECT count(*) FROM messages
+  WHERE messages.conversation_id = conversations.id
+    AND messages.seq > conversations.read_through_seq
+    AND ${UNREAD_ROW}
 )
 WHERE id = ?
 RETURNING unread_count

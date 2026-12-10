@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import { flushSync } from 'react-dom'
 import type { Run, RunAttempt, RunFailure, RunStep } from '../../shared/assistant'
@@ -723,6 +724,7 @@ export function Thread({
   older = 'hidden',
   onLoadOlder,
   visible = true,
+  header = null,
 }: {
   items: ThreadItem[]
   pinLatestReplyActions?: boolean
@@ -737,6 +739,7 @@ export function Thread({
   older?: OlderStatus
   onLoadOlder?(): void
   visible?: boolean
+  header?: ReactNode
 }) {
   useT()
   const items = useStable(latestItems, reuseItems)
@@ -1332,6 +1335,7 @@ export function Thread({
 
   return (
     <ThreadContext.Provider value={services}>
+      {header}
       <div className="thread-frame">
         <div className="thread-scroll" ref={scroller} onScroll={onScroll}>
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}

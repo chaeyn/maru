@@ -186,6 +186,8 @@ export const HANDSHAKE_METHODS = [
   "machine.report",
   "server.update",
   "devices.update",
+  "conversation.catchUp",
+  "conversation.catchUp.dismiss",
   "document.sync",
   "document.push",
   "document.open",

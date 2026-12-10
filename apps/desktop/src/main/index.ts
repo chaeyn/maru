@@ -95,6 +95,8 @@ import { createVaultService } from './server/vault'
 import { registerVaultIpc } from './server/vault-ipc'
 import { createSoulService } from './server/soul'
 import { registerSoulIpc } from './server/soul-ipc'
+import { createCatchUpService } from './server/catch-up'
+import { registerCatchUpIpc } from './server/catch-up-ipc'
 import { createWebSearchService } from './server/websearch'
 import { registerWebSearchIpc } from './server/websearch-ipc'
 import { createTypesafeService, registerTypesafeIpc } from './server/typesafe'
@@ -647,6 +649,13 @@ async function runApp(): Promise<void> {
     ipc: ipcMain,
     service: createSoulService(maruServerAccountSource(maruServer)),
   })
+  const stopCatchUpIpc = registerCatchUpIpc({
+    ipc: ipcMain,
+    service: createCatchUpService({
+      ...maruServerAccountSource(maruServer),
+      roster: () => maruServer.roster(),
+    }),
+  })
   const stopWebSearchIpc = registerWebSearchIpc({
     ipc: ipcMain,
     service: createWebSearchService(maruServerAccountSource(maruServer)),
@@ -683,6 +692,7 @@ async function runApp(): Promise<void> {
     quickService.stopService()
     stopVaultIpc()
     stopSoulIpc()
+    stopCatchUpIpc()
     stopWebSearchIpc()
     stopTypesafeIpc()
     stopVoiceIpc()

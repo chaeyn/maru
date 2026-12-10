@@ -46,6 +46,7 @@ import {
   REPLY,
   WIDE_REPLY,
 } from './fakeText'
+import { catchUpThread, FAKE_CATCH_UP_READ_SEQ } from './fakeCatchUp'
 import { seedBotTeams } from './teams'
 import { applyQueueAction } from './messageQueueModel'
 import { workStepsFixture } from './workStepsFixture'
@@ -1834,6 +1835,7 @@ export type FakeAssistantOptions = {
   workerQuiet?: boolean
   fileReply?: boolean
   soulChange?: boolean
+  catchUp?: boolean
   handoff?: FakeHandoffKind
   choiceAfterMessage?: boolean
   uuidBots?: boolean
@@ -2033,6 +2035,19 @@ export function createFakeAssistant(options: FakeAssistantOptions = {}): Assista
         soul: { bot: 'chief', change: 'soul-3', section: 'outputs', status: 'pending' },
       }),
     ]
+  }
+  if (!empty && options.catchUp === true) {
+    transcripts[LONG_THREAD_KEY] = catchUpThread(at(0, 8, 0))
+    const index = sessions.findIndex((session) => session.key === LONG_THREAD_KEY)
+    const session = sessions[index]
+    if (session) {
+      sessions[index] = {
+        ...session,
+        unread: true,
+        unreadCount: 4,
+        readSeq: FAKE_CATCH_UP_READ_SEQ,
+      }
+    }
   }
   if (!empty && options.searchSuggestions === true) {
     transcripts[LONG_THREAD_KEY] = [

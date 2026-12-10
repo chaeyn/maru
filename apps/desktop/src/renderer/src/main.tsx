@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { awayClock } from '../assistant/away'
 import { resolveEnvironment } from '../assistant/environment'
 import { appearanceStore } from '../assistant/settings'
 import { languageStore } from '../i18n'
@@ -9,6 +10,7 @@ import './styles.css'
 
 preloadGhosttyModule()
 
+awayClock()
 appearanceStore.start()
 languageStore.start()
 

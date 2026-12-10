@@ -136,7 +136,7 @@ import { lastChatSelect, restoreReadiness, type LastChat, type LastChatStore } f
 export type UnreadMark =
   | { kind: 'none' }
   | { kind: 'pending'; lastReadAt: number | null; readSeq?: number }
-  | { kind: 'at'; messageId: string }
+  | { kind: 'at'; messageId: string; readSeq?: number }
 
 export type OpenSession =
   { kind: 'existing'; key: string; unread: UnreadMark } | { kind: 'draft'; key: string }
@@ -577,7 +577,10 @@ function resolveMark(mark: UnreadMark, transcript: Transcript | undefined): Unre
     mark.readSeq === undefined
       ? firstUnreadId(transcript.messages, mark.lastReadAt)
       : firstUnreadAfterSeq(transcript.messages, mark.readSeq)
-  return messageId ? { kind: 'at', messageId } : { kind: 'none' }
+  if (!messageId) return { kind: 'none' }
+  return mark.readSeq === undefined
+    ? { kind: 'at', messageId }
+    : { kind: 'at', messageId, readSeq: mark.readSeq }
 }
 
 function openExisting(state: AssistantState, session: Session): OpenSession {
