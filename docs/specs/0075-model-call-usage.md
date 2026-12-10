@@ -1,4 +1,4 @@
-# 0074. Usage of every model call
+# 0075. Usage of every model call
 
 - Status: accepted (with the implementation PR)
 - Date: 2026-12-11
@@ -58,7 +58,7 @@ Migration 69 replaces `turn_usage` with `model_usage`:
 | --- | --- |
 | `id` | Row id, in the order the reports arrived |
 | `kind` | One of the kinds above |
-| `turn_id` | The turn, only on rows of a turn's own requests. `ON DELETE SET NULL` |
+| `turn_id` | The turn, on rows of a turn's own requests and on its compaction summary calls. `ON DELETE SET NULL` |
 | `bot_id`, `conversation_id` | The bot and the conversation the call was for. Plain text with no foreign key, so a deleted bot keeps its totals |
 | `account_id`, `model`, `wire` | As in `turn_usage` |
 | `input`, `cache_read`, `cache_write`, `output` | As in spec 0064: `input` counts every input token, cached ones included, and a cache count is `NULL` when the wire did not report it |
@@ -67,7 +67,7 @@ Migration 69 replaces `turn_usage` with `model_usage`:
 
 The migration copies every `turn_usage` row. Its kind comes from the turn's trigger (`routine` → `routine`, `wake` → `check-in`, every other trigger → `chat`), and its bot and conversation come from the turn. Then it drops `turn_usage`.
 
-A background row has no `turn_id`, even when it runs inside a turn (compaction before a model call, a permission review between tool calls). `conversation.read` still sums only a turn's own requests, so the per-turn usage of spec 0064 and the token bench do not change.
+A compaction row carries the `turn_id` of the turn that folded the history, so the per-turn usage in `conversation.read` counts the summary calls too. Every other background row has no `turn_id`, even when it runs inside a turn (a permission review between tool calls), so the per-turn usage of those turns and the token bench do not change. Usage still shows compaction rows under the background kinds, by `kind`.
 
 ### One way to call a model
 

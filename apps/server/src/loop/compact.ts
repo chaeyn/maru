@@ -189,7 +189,7 @@ async function readSummary(
   let text = "";
   let stop: Stop | null = null;
   for await (const event of meteredStream(
-    { db: request.db, now: request.now, kind: "compaction", bot: request.botId, conversation: request.conversationId },
+    { db: request.db, now: request.now, kind: "compaction", bot: request.botId, conversation: request.conversationId, turn: request.turnId },
     loaded,
     {
       model: request.model,
