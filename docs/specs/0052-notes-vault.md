@@ -160,7 +160,7 @@ Bot memory moves from `bots/<id>/memory/` in the data directory into `Maru/<bot 
 
 ### 7. Obsidian skills
 
-Every bot gets the skills from [`obsidianmd/obsidian-skills`](https://github.com/obsidianmd/obsidian-skills) (MIT), pinned to 1.2.3 (`a53f5910`): `obsidian-markdown`, `obsidian-bases`, `json-canvas`, `defuddle`, and `knap`. They are copied unmodified into `skills/` with the upstream `LICENSE`, and Maru Server links them into every data directory like its own skills. `obsidian-cli` ships too, and is listed to a bot only when the server runs on a Mac where the Obsidian app is running (checked at most every 30 seconds). Markdownlint skips these folders so they stay byte-for-byte upstream.
+Every bot gets the skills from [`obsidianmd/obsidian-skills`](https://github.com/obsidianmd/obsidian-skills) (MIT), pinned to 1.2.3 (`a53f5910`): `obsidian-markdown`, `obsidian-bases`, `json-canvas`, `defuddle`, and `knap`. They are copied unmodified into `skills/` with the upstream `LICENSE`, and Maru Server links them into every data directory like its own skills. `obsidian-cli` ships too, and is listed to a bot only when the server runs on a Mac. Whether the Obsidian app runs is not checked while listing, so the skill list never changes with the app and the prompt cache stays valid. When a bot reads the skill, the server checks without blocking and adds a note to the result if the app is closed. Markdownlint skips these folders so they stay byte-for-byte upstream.
 
 ### 8. Protocol
 
