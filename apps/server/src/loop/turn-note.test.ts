@@ -106,9 +106,18 @@ function answering(requests: ModelRequest[]): Provider {
         { type: "text", text: "pong" },
         { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined },
       ];
-      return (async function* (): AsyncGenerator<ModelEvent> {
-        yield* list;
-      })();
+      return {
+        [Symbol.asyncIterator]() {
+          let index = 0;
+          return {
+            next(): Promise<IteratorResult<ModelEvent>> {
+              const value = list[index];
+              index += 1;
+              return Promise.resolve(value === undefined ? { done: true, value: undefined } : { done: false, value });
+            },
+          };
+        },
+      };
     },
     classify: () => ({ failure: "network", action: "stop", retryAfterSeconds: null, message: "failed" }),
   };
