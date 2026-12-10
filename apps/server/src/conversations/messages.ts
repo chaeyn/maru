@@ -38,7 +38,7 @@ import { choiceOf } from "./choice.js";
 import { readHandoffBrief, readHandoffLink } from "./handoff-fields.js";
 import { runOf } from "./run-card.js";
 import { routedText, storedRoute } from "./route-state.js";
-import { livePartial } from "../loop/partials.js";
+import { liveCardText, livePartial } from "../loop/partials.js";
 import { recountUnread } from "./read.js";
 import { readTurnUsage } from "../usage/model-usage.js";
 
@@ -395,7 +395,7 @@ function toMessage(row: Row): Message {
       value = {
         ...common,
         kind: "card",
-        text: body,
+        text: liveCardText(common.id) ?? body,
         routine: stringOrNull(data["routine"]),
         ...(routineName === null ? {} : { routineName }),
         ...(error === null ? {} : { error }),

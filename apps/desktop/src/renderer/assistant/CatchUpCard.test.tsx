@@ -27,7 +27,6 @@ function show(card: CatchUp, onDismiss = vi.fn()) {
     mentionMembers: EMPTY_MENTION_MEMBERS,
     mentionTeams: EMPTY_MENTION_MEMBERS,
     artifactVersions: new Map(),
-    has: () => true,
     jumpTo,
     announce: () => undefined,
   } as unknown as ThreadServices

@@ -20,7 +20,6 @@ const EMPTY_THREAD_SERVICES = {
   mentionMembers: [],
   mentionTeams: [],
   artifactVersions: EMPTY_ARTIFACT_VERSIONS,
-  has: () => false,
   jumpTo: () => undefined,
   announce: () => undefined,
 }

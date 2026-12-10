@@ -5,17 +5,22 @@ import { SourceMap } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  benchReplies,
   launch,
+  loadServerFakes,
   pageReady,
   scrollThread,
   sendFromComposer,
+  sendThroughBridge,
+  SERVER_BOTS,
   switchBot,
   waitForStreamEnd,
+  withServer,
 } from "./bench-desktop.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appDir = path.join(root, "apps", "desktop");
-const SCENARIOS = ["stream", "switch", "scroll", "idle"];
+const SCENARIOS = ["stream", "long-stream", "switch", "scroll", "idle"];
 
 /** @param {string[]} argv */
 export function parseArgs(argv) {
@@ -226,8 +231,11 @@ function threadComplete() {
 
 async function runScenario(scenario, cdp) {
   const mac = process.platform === "darwin";
-  if (scenario === "stream") {
-    const send = await sendFromComposer(cdp);
+  if (scenario === "stream" || scenario === "long-stream") {
+    const send =
+      scenario === "stream"
+        ? await sendFromComposer(cdp)
+        : await sendThroughBridge(`agent:${SERVER_BOTS[0].id}:main`)(cdp);
     return async () => {
       await send();
       await cdp.evaluate(waitForStreamEnd);
@@ -286,32 +294,55 @@ async function main() {
       );
       if (build.status) process.exit(build.status);
     }
-    const app = await launch({ messages: options.messages });
-    try {
-      const { cdp } = app;
-      await cdp.evaluate(pageReady);
-      await cdp.evaluate(threadComplete);
-      const run = await runScenario(options.scenario, cdp);
-      await cdp.send("Profiler.enable");
-      if (options.counts) {
-        await cdp.send("Profiler.startPreciseCoverage", {
-          callCount: true,
-          detailed: false,
-        });
-        await cdp.send("Profiler.takePreciseCoverage");
-        await run();
-        const { result } = await cdp.send("Profiler.takePreciseCoverage");
-        coverage = result;
-      } else {
-        await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
-        await cdp.send("Profiler.start");
-        await run();
-        ({ profile } = await cdp.send("Profiler.stop"));
-      }
-    } finally {
-      await app.close();
-    }
+    ({ profile, coverage } = await recordScenario(options));
   }
+  report(options, profile, coverage);
+}
+
+async function recordScenario(options) {
+  if (options.scenario !== "long-stream")
+    return record(options, { messages: options.messages });
+  const fakes = await loadServerFakes();
+  return withServer(
+    fakes,
+    options.messages,
+    (server) => record(options, { messages: options.messages, ...server }),
+    [benchReplies(fakes.text).longest],
+  );
+}
+
+async function record(options, launchOptions) {
+  let profile = null;
+  let coverage = null;
+  const app = await launch(launchOptions);
+  try {
+    const { cdp } = app;
+    await cdp.evaluate(pageReady);
+    await cdp.evaluate(threadComplete);
+    const run = await runScenario(options.scenario, cdp);
+    await cdp.send("Profiler.enable");
+    if (options.counts) {
+      await cdp.send("Profiler.startPreciseCoverage", {
+        callCount: true,
+        detailed: false,
+      });
+      await cdp.send("Profiler.takePreciseCoverage");
+      await run();
+      const { result } = await cdp.send("Profiler.takePreciseCoverage");
+      coverage = result;
+    } else {
+      await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
+      await cdp.send("Profiler.start");
+      await run();
+      ({ profile } = await cdp.send("Profiler.stop"));
+    }
+  } finally {
+    await app.close();
+  }
+  return { profile, coverage };
+}
+
+function report(options, profile, coverage) {
   if (options.out && profile) {
     writeFileSync(options.out, JSON.stringify(profile));
     console.log(`wrote ${options.out}`);

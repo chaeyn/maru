@@ -36,7 +36,6 @@ export type ThreadServices = {
   artifactVersions: ArtifactVersions
   visible?: boolean
   readAloud?: ReadAloud | null
-  has(messageId: string): boolean
   jumpTo(messageId: string): void
   announce(text: string): void
 }
@@ -47,10 +46,11 @@ export const ThreadContext = createContext<ThreadServices>({
   mentionMembers: EMPTY_MENTION_MEMBERS,
   mentionTeams: EMPTY_MENTION_MEMBERS,
   artifactVersions: EMPTY_ARTIFACT_VERSIONS,
-  has: () => false,
   jumpTo: () => undefined,
   announce: () => undefined,
 })
+
+export const LoadedContext = createContext<(messageId: string) => boolean>(() => false)
 
 export const MESSAGE_SHORTCUTS = 'R C Shift+C E G J +'
 

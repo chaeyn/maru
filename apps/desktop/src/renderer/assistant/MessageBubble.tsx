@@ -9,15 +9,15 @@ import {
   useState,
   type KeyboardEvent,
   type ReactElement,
+  type ReactNode,
 } from 'react'
 import { isOwnerUserTurn, userBubbleName, type Message } from '../../shared/assistant'
 import { useBotAccentStyle, useResolvedAppearance } from './botAppearance'
 import { isPreviewable } from './attachmentModel'
 import { AttachmentList } from './Attachments'
 import { AgentAvatar } from './Avatar'
-import { formatFullDate, MESSAGE_SHORTCUTS, ThreadContext } from './thread-context'
+import { formatFullDate, LoadedContext, MESSAGE_SHORTCUTS, ThreadContext } from './thread-context'
 import { useAssistantSelector, usePortalContainer } from './context'
-import type { AssistantState } from './store'
 import { Icon } from './icons'
 import { MentionText } from './MentionText'
 import { excerpt, markdownToPlain, reactionName, REACTIONS } from './messages'
@@ -34,12 +34,30 @@ import './direct-message-actions.css'
 
 const Markdown = lazy(() => import('./Markdown').then((mod) => ({ default: mod.Markdown })))
 
+function JumpToQuoteItem({
+  replyId,
+  onSelect,
+  children,
+}: {
+  replyId: string
+  onSelect(): void
+  children: ReactNode
+}) {
+  const has = useContext(LoadedContext)
+  return (
+    <DropdownMenu.Item className="menu-item" disabled={!has(replyId)} onSelect={onSelect}>
+      {children}
+    </DropdownMenu.Item>
+  )
+}
+
 function ReplyQuote({ message }: { message: Message }) {
   const t = useT()
   const thread = useContext(ThreadContext)
+  const has = useContext(LoadedContext)
   const reply = message.replyTo
   if (!reply) return null
-  const loaded = thread.has(reply.id)
+  const loaded = has(reply.id)
   const sender = reply.sender ?? t('chat.message.earlierSender')
   const text = excerpt(reply.text) || t('chat.message.earlierMessage')
   return (
@@ -180,8 +198,6 @@ function useCopy(announce: (text: string) => void) {
   return { copied, copy }
 }
 
-const selectIndexAgents = (state: AssistantState) => state.index.agents
-
 export const Bubble = memo(function Bubble({
   message,
   delivery,
@@ -203,7 +219,6 @@ export const Bubble = memo(function Bubble({
   const thread = useContext(ThreadContext)
   const { actions, compactDirectActions, mentionMembers, mentionTeams } = thread
   const marks = mentionMembers.length > 0 || mentionTeams.length > 0
-  const agents = useAssistantSelector(selectIndexAgents)
   const container = usePortalContainer()
   const role = message.role === 'user' ? 'user' : 'assistant'
   const ownerTurn = isOwnerUserTurn(message)
@@ -218,17 +233,16 @@ export const Bubble = memo(function Bubble({
   const editable = delivered && actions?.targets.editable === message.id
   const regenerable = delivered && actions?.targets.regenerable === message.id
   const speakerAgentId = speakerFromItem ?? actions?.speakerAgentId?.(message) ?? null
-  const speakerAgent = speakerAgentId
-    ? agents.find((agent) => agent.id === speakerAgentId)
-    : undefined
+  const speakerName = useAssistantSelector((state) =>
+    speakerAgentId
+      ? state.index.agents.find((agent) => agent.id === speakerAgentId)?.name
+      : undefined,
+  )
   const speakerAppearance = useResolvedAppearance(
     speakerAgentId ?? '',
-    speakerAgent?.name ?? speakerAgentId ?? '',
+    speakerName ?? speakerAgentId ?? '',
   )
-  const speakerAccent = useBotAccentStyle(
-    role === 'assistant' ? speakerAgentId : null,
-    speakerAgent?.name,
-  )
+  const speakerAccent = useBotAccentStyle(role === 'assistant' ? speakerAgentId : null, speakerName)
   const namedForeign = role === 'user' && !ownerTurn
   const sender =
     speakerAgentId && role === 'assistant'
@@ -410,15 +424,14 @@ export const Bubble = memo(function Bubble({
                 <span className="menu-item-detail">Shift+C</span>
               </DropdownMenu.Item>
               {message.replyTo && (
-                <DropdownMenu.Item
-                  className="menu-item"
-                  disabled={!thread.has(message.replyTo.id)}
+                <JumpToQuoteItem
+                  replyId={message.replyTo.id}
                   onSelect={() => message.replyTo && thread.jumpTo(message.replyTo.id)}
                 >
                   <Icon name="reply" />
                   <span className="menu-item-title">{t('chat.message.jumpToQuote')}</span>
                   <span className="menu-item-detail">J</span>
-                </DropdownMenu.Item>
+                </JumpToQuoteItem>
               )}
               {teamReroute.route && (
                 <TeamRerouteMenuItem
@@ -496,11 +509,7 @@ export const Bubble = memo(function Bubble({
       {((speakerAgentId && role === 'assistant') || namedForeign) && (
         <div className={continued ? 'sr-only' : 'message-speaker'}>
           {!continued && speakerAgentId && role === 'assistant' && (
-            <AgentAvatar
-              id={speakerAgentId}
-              name={speakerAgent?.name ?? speakerAgentId}
-              size="xs"
-            />
+            <AgentAvatar id={speakerAgentId} name={speakerName ?? speakerAgentId} size="xs" />
           )}
           <span className={continued ? undefined : 'message-speaker-name'}>{sender}</span>
         </div>

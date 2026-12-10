@@ -33,6 +33,7 @@ import {
 import type { SecretStore } from "../secrets/store.js";
 import { createTicketStore } from "../terminal/tickets.js";
 import { setAgentLog } from "../providers/agent/pool.js";
+import { registerHandoffs } from "../conversations/handoff.js";
 import { PARTIAL_SAVE_MS } from "./partials.js";
 import {
   executeTool,
@@ -691,6 +692,75 @@ describe("turn engine", () => {
     expect(page.messages.filter((message) => message.kind === "assistant").map((message) => message.text)).toEqual([
       "Half more text",
     ]);
+  });
+
+  it("mirrors a handoff reply onto its card at the partial pace while a read and a stop see all of it", async () => {
+    registerHandoffs();
+    const db = open();
+    const { conversationId } = seed(db);
+    createBot(db, { id: "bot-2", name: "Lead", chain: [{ account: "acct-1", model: "model-a" }] }, NOW);
+    const source = listBots(db).conversations.find((conversation) => conversation.bot === "bot-2")?.id;
+    if (source === undefined) throw new Error("no source conversation");
+    let clock = Date.parse(NOW);
+    const start = gate();
+    const hold = gate();
+    const late = gate();
+    const sink = recorder();
+    const host = {
+      ...makeHost(db, providerOf({
+        wire: "messages",
+        stream: async function* (request) {
+          await start.promise;
+          yield { type: "text", text: "Hal" };
+          yield { type: "text", text: "f" };
+          yield { type: "text", text: " more" };
+          await hold.promise;
+          clock += PARTIAL_SAVE_MS;
+          yield { type: "text", text: " text" };
+          yield { type: "text", text: " end" };
+          await late.promise;
+          if (request.signal?.aborted) throw new Cancelled();
+          yield done("end");
+        },
+      })),
+      now: () => new Date(clock),
+    };
+    host.hub.add(sink);
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: "hi" });
+    insertMessage(db, {
+      id: "inbound-1",
+      conversationId,
+      kind: "event",
+      authorBotId: null,
+      turnId: sent.turn,
+      text: "Message from Lead",
+      data: { type: "bot-message", handoff: { source } },
+      createdAt: NOW,
+      unread: false,
+    });
+    start.release();
+    const cardDeltas = () =>
+      sink.frames.flatMap((frame) =>
+        frame.event === "message.delta" && frame.data.conversation === source ? [frame.data.text] : [],
+      );
+    const card = () => readConversationPage(db, { conversation: source }).messages.find((message) => message.kind === "card");
+    const stored = () => {
+      const row = db.prepare("SELECT text FROM messages WHERE id = ?").get(card()?.id ?? "");
+      return row === undefined ? null : text(row, "text");
+    };
+    await until(() => cardDeltas().length === 2, "the first card deltas did not arrive");
+    expect(stored()).toBe("Hal");
+    expect(card()?.text).toBe("Half more");
+    hold.release();
+    await until(() => cardDeltas().length === 4, "the later card deltas did not arrive");
+    expect(stored()).toBe("Half more text");
+    expect(card()?.text).toBe("Half more text end");
+    stopConversation(host, { conversation: conversationId, key: "stop-1" });
+    late.release();
+    await settle(db, sent.turn);
+    expect(cardDeltas()).toEqual(["f", " more", " text", " end"]);
+    expect(stored()).toBe("Half more text end");
+    expect(card()?.text).toBe("Half more text end");
   });
 
   it("keeps the unsaved end of the partial when a turn is stopped between saves", async () => {

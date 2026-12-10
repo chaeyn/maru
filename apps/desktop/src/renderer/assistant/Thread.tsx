@@ -18,7 +18,7 @@ import type { Run, RunAttempt, RunFailure, RunStep } from '../../shared/assistan
 import { resolveBotAppearance } from '../../shared/bot-appearance'
 import type { TeamMemberName } from '../../shared/teamRouting'
 import { useBotAccentStyle, useBotAppearanceMap, useResolvedAppearance } from './botAppearance'
-import { artifactVersionsOf } from './artifactVersions'
+import { artifactVersionsOf, reuseVersions } from './artifactVersions'
 import { AgentAvatar } from './Avatar'
 import { AvatarStack } from './AvatarStack'
 import { BriefingCard } from './BriefingCard'
@@ -42,6 +42,7 @@ import { TeamAnswerRow } from './TeamAnswerRow'
 import { HandoffRouteRow } from './HandoffRouteRow'
 import {
   EMPTY_MENTION_MEMBERS,
+  LoadedContext,
   ThreadContext,
   type MentionTarget,
   type MessageActions,
@@ -76,7 +77,7 @@ import {
   type RowAnchor,
 } from './scrollAnchor'
 import { NEAR_TOP_PX, type OlderStatus } from './olderHistory'
-import { reuseItems, reuseList } from './stableItems'
+import { reuseItems, reuseList, reuseValue } from './stableItems'
 import { currentLiveStep, visibleSteps } from './work'
 import { WorkBody, WorkTrace } from './WorkTrace'
 import { t, useT } from '../i18n'
@@ -793,11 +794,17 @@ export function Thread({
     return start === 0 ? items : items.slice(start)
   }, [items, fromKey])
   const rowsRef = useRef(rows)
+  const anchorStale = useRef(false)
   const rememberAnchor = useCallback((element: HTMLElement, row?: HTMLElement) => {
     topEdge.current.scrollTop = element.scrollTop
     topEdge.current.scrollHeight = element.scrollHeight
+    if (!row && stickRef.current.following) {
+      anchorStale.current = true
+      return
+    }
     const next = row ? measureRow(element, row) : captureAnchor(element, pointerY.current)
     if (next) anchorRef.current = next
+    anchorStale.current = false
   }, [])
   const holdReadingPosition = useCallback(
     (element: HTMLElement, allowGrowthFallback: boolean) => {
@@ -833,19 +840,25 @@ export function Thread({
     const past = pastJumpDistance(element)
     setPastJump((current) => (current === past ? current : past))
   }, [])
-  const applyStick = useCallback((event: StickEvent) => {
-    const next = reduceStick(stickRef.current, event)
-    const prev = stickRef.current
-    if (
-      next.following === prev.following &&
-      next.hasNew === prev.hasNew &&
-      next.unseen === prev.unseen
-    ) {
-      return
-    }
-    stickRef.current = next
-    setStick(next)
-  }, [])
+  const applyStick = useCallback(
+    (event: StickEvent) => {
+      const next = reduceStick(stickRef.current, event)
+      const prev = stickRef.current
+      if (
+        next.following === prev.following &&
+        next.hasNew === prev.hasNew &&
+        next.unseen === prev.unseen
+      ) {
+        return
+      }
+      stickRef.current = next
+      if (prev.following && !next.following && anchorStale.current && scroller.current) {
+        rememberAnchor(scroller.current)
+      }
+      setStick(next)
+    },
+    [rememberAnchor],
+  )
   const holdWorkExpansion = useCallback(
     (header: HTMLButtonElement, automatic = false) => {
       if (automatic && stickRef.current.following) return
@@ -933,33 +946,44 @@ export function Thread({
     [items],
   )
   const ids = useStable(nextIds, reuseList)
+  const idsRef = useRef(ids)
+  useLayoutEffect(() => {
+    idsRef.current = ids
+  }, [ids])
+  const has = useMemo(() => {
+    const known = new Set(ids)
+    return (id: string) => known.has(id)
+  }, [ids])
   const tabStop = activeId && ids.includes(activeId) ? activeId : (ids.at(-1) ?? null)
 
   const bubbleMessages = useStable(
     useMemo(() => items.flatMap((item) => (item.kind === 'bubble' ? [item.message] : [])), [items]),
     reuseList,
   )
-  const artifactVersions = useMemo(() => artifactVersionsOf(bubbleMessages), [bubbleMessages])
+  const stableMentionMembers = useStable(mentionMembers, reuseValue)
+  const stableMentionTeams = useStable(mentionTeams, reuseValue)
+  const artifactVersions = useStable(
+    useMemo(() => artifactVersionsOf(bubbleMessages), [bubbleMessages]),
+    reuseVersions,
+  )
 
   const speech = useServerFeature('voice.tts.open')
   const readAloud = speech.kind === 'ready' ? sharedReadAloud() : null
   useAutoReadAloud(items, readAloud, visible)
 
   const services = useMemo<ThreadServices>(() => {
-    const known = new Set(ids)
     return {
       actions,
       compactDirectActions,
-      mentionMembers,
-      mentionTeams,
+      mentionMembers: stableMentionMembers,
+      mentionTeams: stableMentionTeams,
       openMention: onOpenMention,
       artifactVersions,
       visible,
       readAloud,
-      has: (id) => known.has(id),
       announce: setAnnouncement,
       jumpTo(id) {
-        if (known.has(id)) mountAll()
+        if (idsRef.current.includes(id)) mountAll()
         const element = scroller.current?.querySelector<HTMLElement>(
           `[data-message-id="${CSS.escape(id)}"]`,
         )
@@ -979,13 +1003,12 @@ export function Thread({
   }, [
     actions,
     compactDirectActions,
-    mentionMembers,
-    mentionTeams,
+    stableMentionMembers,
+    stableMentionTeams,
     onOpenMention,
     artifactVersions,
     visible,
     readAloud,
-    ids,
     mountAll,
     applyStick,
   ])
@@ -1347,69 +1370,71 @@ export function Thread({
 
   return (
     <ThreadContext.Provider value={services}>
-      {header}
-      <div className="thread-frame">
-        <div className="thread-scroll" ref={scroller} onScroll={onScroll}>
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-          <div
-            ref={contentRef}
-            className="thread"
-            role="log"
-            aria-label={label}
-            aria-live="polite"
-            onKeyDown={onKeyDown}
-          >
-            {fromKey === null && older === 'loading' && (
-              <p className="history-older">
-                <span className="spinner" aria-hidden="true" />
-                {t('chat.thread.loadingOlder')}
-              </p>
-            )}
-            {rows.map((item) => (
-              <Item
-                key={item.key}
-                item={item}
-                persistentActions={item === latestReply}
-                active={focusableId(item) === tabStop}
-                onActivate={setActiveId}
-                onExpandWork={holdWorkExpansion}
-                compactWorkTrace={compactWorkTrace}
-              />
-            ))}
+      <LoadedContext.Provider value={has}>
+        {header}
+        <div className="thread-frame">
+          <div className="thread-scroll" ref={scroller} onScroll={onScroll}>
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+            <div
+              ref={contentRef}
+              className="thread"
+              role="log"
+              aria-label={label}
+              aria-live="polite"
+              onKeyDown={onKeyDown}
+            >
+              {fromKey === null && older === 'loading' && (
+                <p className="history-older">
+                  <span className="spinner" aria-hidden="true" />
+                  {t('chat.thread.loadingOlder')}
+                </p>
+              )}
+              {rows.map((item) => (
+                <Item
+                  key={item.key}
+                  item={item}
+                  persistentActions={item === latestReply}
+                  active={focusableId(item) === tabStop}
+                  onActivate={setActiveId}
+                  onExpandWork={holdWorkExpansion}
+                  compactWorkTrace={compactWorkTrace}
+                />
+              ))}
+            </div>
+            <p className="sr-only" role="status">
+              {announcement}
+            </p>
           </div>
-          <p className="sr-only" role="status">
-            {announcement}
-          </p>
+          <div className="scroll-to-bottom-bar">
+            <button
+              type="button"
+              className="scroll-to-bottom"
+              data-visible={showScrollButton || undefined}
+              data-count={cue.count !== null || undefined}
+              aria-label={cue.label}
+              aria-hidden={!showScrollButton || undefined}
+              inert={!showScrollButton}
+              onClick={showScrollButton ? jumpToLatest : undefined}
+            >
+              {showActivity ? (
+                <span className="scroll-to-bottom-activity" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              ) : (
+                <Icon name="arrowDown" size={16} />
+              )}
+              {cue.count !== null && (
+                <span className="scroll-to-bottom-count" aria-hidden="true">
+                  {cue.count}
+                </span>
+              )}
+              {cue.dot && <span className="scroll-to-bottom-dot" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
-        <div className="scroll-to-bottom-bar">
-          <button
-            type="button"
-            className="scroll-to-bottom"
-            data-visible={showScrollButton || undefined}
-            data-count={cue.count !== null || undefined}
-            aria-label={cue.label}
-            aria-hidden={!showScrollButton || undefined}
-            inert={!showScrollButton}
-            onClick={showScrollButton ? jumpToLatest : undefined}
-          >
-            {showActivity ? (
-              <span className="scroll-to-bottom-activity" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-            ) : (
-              <Icon name="arrowDown" size={16} />
-            )}
-            {cue.count !== null && (
-              <span className="scroll-to-bottom-count" aria-hidden="true">
-                {cue.count}
-              </span>
-            )}
-            {cue.dot && <span className="scroll-to-bottom-dot" aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
+      </LoadedContext.Provider>
     </ThreadContext.Provider>
   )
 }

@@ -9,6 +9,7 @@ import {
   median,
   parseArgs,
   percentile,
+  replyOfLength,
   reportLines,
   seedServer,
   SERVER_BOTS,
@@ -237,4 +238,14 @@ test("treeRssMb adds up a process and everything below it", () => {
   assert.equal(treeRssMb(table, 10), 3.5);
   assert.equal(treeRssMb(table, 20), 4);
   assert.equal(treeRssMb(table, 99), 0);
+});
+
+test("replyOfLength repeats the long reply in numbered parts up to the length", async () => {
+  const fakes = await loadServerFakes();
+  const reply = replyOfLength(fakes.text, 20_000);
+  assert.ok(reply.length >= 20_000);
+  assert.ok(reply.length < 20_000 + fakes.text.LONG_REPLY.length + 20);
+  assert.ok(reply.startsWith(`## Part 1\n\n${fakes.text.LONG_REPLY}`));
+  const parts = reply.match(/^## Part \d+$/gm);
+  assert.equal(parts.at(-1), `## Part ${parts.length}`);
 });

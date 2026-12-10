@@ -601,11 +601,12 @@ export function Conversation({
   const paneWorkers = useMemo(() => chatWorkers(workers).reverse(), [workers])
   const slot = botComputerSlot(computerView?.focus ?? null, computer)
   const showChild = selectOpenSubagent(state) !== null
-  const targets = useMemo(() => {
+  const { editable, regenerable } = useMemo(() => {
     const own = messageTargets(messages ?? [], running || !connected)
     if (!isGroup || !connected) return own
     return { ...own, regenerable: teamRegenerable?.messageId ?? own.regenerable }
   }, [messages, running, connected, isGroup, teamRegenerable?.messageId])
+  const targets = useMemo(() => ({ editable, regenerable }), [editable, regenerable])
 
   useEffect(() => {
     if (!jobsSnapshot) return

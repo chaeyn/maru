@@ -49,3 +49,23 @@ export function artifactVersionsOf(messages: readonly Message[]): ArtifactVersio
   }
   return versions
 }
+
+export function reuseVersions(
+  previous: ArtifactVersions,
+  next: ArtifactVersions,
+): ArtifactVersions {
+  if (previous.size !== next.size) return next
+  for (const [mediaId, version] of next) {
+    const before = previous.get(mediaId)
+    if (
+      before === undefined ||
+      before.index !== version.index ||
+      before.total !== version.total ||
+      before.isLatest !== version.isLatest ||
+      before.siblingUrls.join('\n') !== version.siblingUrls.join('\n')
+    ) {
+      return next
+    }
+  }
+  return previous
+}

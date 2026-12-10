@@ -22,15 +22,25 @@ vi.mock('./botAppearance', async (importOriginal) => {
 
 const NOW = Date.UTC(2026, 10, 17, 12, 0, 0)
 
-function environment(): AssistantEnvironment {
-  const state = {
+function environment(): AssistantEnvironment & { replaceAgents(): void } {
+  let state = {
     index: { agents: [], sessions: [], server: { kind: 'connected' }, routines: [] },
   } as unknown as AssistantState
+  const listeners = new Set<() => void>()
   const store = {
     getState: () => state,
-    subscribe: () => () => undefined,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
   } as unknown as AssistantStore
-  return { store } as AssistantEnvironment
+  return {
+    store,
+    replaceAgents() {
+      state = { ...state, index: { ...state.index, agents: [...state.index.agents] } }
+      for (const listener of listeners) listener()
+    },
+  } as AssistantEnvironment & { replaceAgents(): void }
 }
 
 function bubble(id: string, role: Message['role'], text: string): ThreadItem {
@@ -101,5 +111,33 @@ describe('Thread while a reply streams', () => {
     }
 
     expect(bubbleRenders.count).toBe(afterMount)
+  })
+
+  it('re-renders only the bubbles whose place changes when the reply lands', () => {
+    const env = environment()
+    const history = [bubble('u1', 'user', 'Hello'), bubble('a1', 'assistant', 'Hi')]
+    const tree = (items: ThreadItem[]) => (
+      <AssistantContext.Provider value={env}>
+        <UiProvider container={null}>
+          <Thread
+            items={items.map((item) => ({ ...item }))}
+            label="Conversation"
+            mentionMembers={[{ id: 'test', name: 'Test', displayName: 'Test' }]}
+          />
+        </UiProvider>
+      </AssistantContext.Provider>
+    )
+    const view = render(tree([...history, streaming('One two')]))
+    const afterMount = bubbleRenders.count
+
+    act(() => {
+      env.replaceAgents()
+    })
+    expect(bubbleRenders.count).toBe(afterMount)
+
+    act(() => {
+      view.rerender(tree([...history, bubble('a2', 'assistant', 'One two')]))
+    })
+    expect(bubbleRenders.count).toBe(afterMount + 2)
   })
 })
