@@ -12,6 +12,7 @@ import {
   settleWorker,
   TEAM_FINISHED_WORKER_TTL_MS,
   workerActivityLine,
+  workerActivityTitle,
   workerDock,
   workerEndKey,
   workerEngineLabel,
@@ -156,6 +157,24 @@ describe('Worker row text', () => {
   })
 })
 
+describe('workerActivityTitle', () => {
+  const stepWorker = (tool: string, title: string) =>
+    worker('a', { transcript: [{ kind: 'tool', tool, title }] })
+
+  it('keeps the raw tool id for a tooltip when the line is readable', () => {
+    expect(workerActivityTitle(stepWorker('mcp__brain__search', 'mcp__brain__search notes'))).toBe(
+      'mcp__brain__search notes',
+    )
+    const gmail = stepWorker('gmail/work', 'gmail/work send_message')
+    expect(workerActivityLine(gmail)).toBe('Gmail (work): send message')
+    expect(workerActivityTitle(gmail)).toBe('gmail/work send_message')
+  })
+
+  it('has no tooltip when the line was already plain', () => {
+    expect(workerActivityTitle(stepWorker('Edit', 'Edit launch.mjs'))).toBeUndefined()
+  })
+})
+
 describe('workerActivityLine', () => {
   const steps = (...titles: [string, string][]) =>
     titles.map(([tool, title]) => ({ kind: 'tool' as const, tool, title }))
@@ -166,7 +185,7 @@ describe('workerActivityLine', () => {
     expect(line('Edit', 'Edit launch.mjs')).toBe('Editing launch.mjs')
     expect(line('Bash', 'Bash npm run check')).toBe('Running npm run check')
     expect(line('Bash', 'Bash Run the unit tests')).toBe('Run the unit tests')
-    expect(line('mcp__brain__search', 'mcp__brain__search notes')).toBe('mcp__brain__search notes')
+    expect(line('mcp__brain__search', 'mcp__brain__search notes')).toBe('Brain: search notes')
   })
 
   it('prefers progress over the last step once the Worker is finished', () => {

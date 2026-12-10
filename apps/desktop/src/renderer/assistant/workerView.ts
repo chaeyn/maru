@@ -3,6 +3,7 @@ import type { WorkerView } from '../../shared/jobs'
 import type { RunStep } from '../../shared/assistant'
 import type { RunsListing } from '../../shared/runs'
 import { t, type MessageKey } from '../i18n'
+import { toolDisplayName } from '../../shared/tool-name-words'
 import { isRoutineWorker } from './jobEvents'
 import type { ThreadItem } from './Thread'
 import type { Work } from './timeline'
@@ -187,16 +188,27 @@ const TOOL_VERBS: Record<string, MessageKey> = {
   Agent: 'work.step.delegating',
 }
 
-function stepLine(turn: Extract<WorkerTurn, { kind: 'tool' }>, live: boolean): string {
+type ToolTurn = Extract<WorkerTurn, { kind: 'tool' }>
+
+function readableTitle(turn: ToolTurn): string {
+  const whole = toolDisplayName(turn.title)
+  if (whole !== turn.title) return whole
+  const head = toolDisplayName(turn.tool)
+  return head !== turn.tool && turn.title.startsWith(`${turn.tool} `)
+    ? `${head} ${turn.title.slice(turn.tool.length + 1).trim()}`
+    : turn.title
+}
+
+function stepLine(turn: ToolTurn, live: boolean): string {
   const detail = turn.title.startsWith(`${turn.tool} `)
     ? turn.title.slice(turn.tool.length + 1).trim()
     : ''
-  if (!live || !detail) return turn.title
+  if (!live || !detail) return readableTitle(turn)
   if (turn.tool === 'Bash') {
     return /^\p{Lu}/u.test(detail) ? detail : t('work.step.running', { detail })
   }
   const verb = Object.hasOwn(TOOL_VERBS, turn.tool) ? TOOL_VERBS[turn.tool] : undefined
-  return verb ? t(verb, { detail }) : turn.title
+  return verb ? t(verb, { detail }) : readableTitle(turn)
 }
 
 const GLYPH_PREFIX = /^[\p{So}\u23bf*·•>❯|\s]+/u
@@ -219,6 +231,15 @@ export function workerActivityLine(worker: WorkerView): string | null {
       .map(meaningfulLine)
       .findLast((line) => line !== null) ?? null
   return (live ? (step ?? progress) : (progress ?? step)) ?? output
+}
+
+export function workerActivityTitle(worker: WorkerView): string | undefined {
+  const lastStep = worker.transcript?.findLast((turn) => turn.kind === 'tool')
+  if (lastStep?.kind !== 'tool') return undefined
+  const readable = readableTitle(lastStep)
+  return readable !== lastStep.title && workerActivityLine(worker) === readable
+    ? lastStep.title
+    : undefined
 }
 
 const WINDOW_CLOSED = 'tmux window closed'
