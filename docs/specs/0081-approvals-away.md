@@ -1,4 +1,4 @@
-# 0079. Answering approvals away from the Mac
+# 0081. Answering approvals away from the Mac
 
 - Status: accepted (with first implementation)
 - Issue: #1670
