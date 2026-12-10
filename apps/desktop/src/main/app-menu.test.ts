@@ -93,7 +93,34 @@ describe('Help menu', () => {
       const template = buildAppMenuTemplate({ platform, getMainWindow: () => null })
       expect(template.at(-1)?.label).toBe('Help')
       const labels = submenuOf(template, 'Help').map((item) => item.label)
-      expect(labels).toEqual(['Maru Guides', 'Send Feedback…'])
+      expect(labels).toEqual([
+        'Getting Started',
+        'Maru Guides',
+        'Keyboard Shortcuts',
+        "What's New",
+        undefined,
+        'Send Feedback…',
+      ])
+    }
+  })
+
+  it('sends each in-app Help item to the main window as its own action', () => {
+    const send = vi.fn()
+    const main = {
+      isDestroyed: () => false,
+      isFocused: () => true,
+      focus: vi.fn(),
+      webContents: { send },
+    } as unknown as BrowserWindow
+    const template = buildAppMenuTemplate({ platform: 'linux', getMainWindow: () => main })
+    const help = submenuOf(template, 'Help')
+    for (const [label, action] of [
+      ['Getting Started', 'get-started'],
+      ['Keyboard Shortcuts', 'shortcuts'],
+      ["What's New", 'whats-new'],
+    ] as const) {
+      help.find((entry) => entry.label === label)?.click?.({} as never, undefined, {} as never)
+      expect(send).toHaveBeenLastCalledWith(APP_MENU_CHANNELS.action, action)
     }
   })
 

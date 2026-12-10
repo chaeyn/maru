@@ -106,4 +106,29 @@ describe('update gate', () => {
     expect(unsigned.snapshot().gate).toEqual({ kind: 'hidden' })
     expect(unsigned.snapshot().status).toEqual({ kind: 'disabled', reason: 'unsigned' })
   })
+
+  it('keeps the notes of the running version once it is the latest release', async () => {
+    const seen: string[] = []
+    const current = createUpdaterService({
+      eligibility: signedMac,
+      currentVersion: '0.1.2',
+      settings: memorySettings(),
+      createAutoUpdater: fakeUpdater,
+      readManifest: async () => floor('0.1.0'),
+    })
+    current.onChange((snapshot) => seen.push(snapshot.releaseNotes))
+    await current.check()
+    expect(current.snapshot().releaseNotes).toBe('Update text.')
+    expect(seen).toContain('Update text.')
+
+    const behind = createUpdaterService({
+      eligibility: signedMac,
+      currentVersion: '0.1.1',
+      settings: memorySettings(),
+      createAutoUpdater: fakeUpdater,
+      readManifest: async () => floor('0.1.0'),
+    })
+    await behind.check()
+    expect(behind.snapshot().releaseNotes).toBe('')
+  })
 })

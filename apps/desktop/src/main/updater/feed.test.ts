@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideFeed, parseSupportManifest, readSupportManifest } from './feed'
+import { decideFeed, notesForVersion, parseSupportManifest, readSupportManifest } from './feed'
 
 const manifest = (latest: string, minSupported: string, text = 'Ship it.') =>
   parseSupportManifest({ latest, minSupported, notes: text })
@@ -60,5 +60,17 @@ describe('readSupportManifest', () => {
     } finally {
       globalThis.fetch = original
     }
+  })
+})
+
+describe('notesForVersion', () => {
+  it('returns the trimmed notes only when the running version is the latest release', () => {
+    expect(notesForVersion('0.1.2', manifest('0.1.2', '0.1.0', '  Faster start.\n'))).toBe(
+      'Faster start.',
+    )
+    expect(notesForVersion('0.1.1', manifest('0.1.2', '0.1.0', 'Not yet.'))).toBe('')
+    expect(notesForVersion('0.1.3', manifest('0.1.2', '0.1.0', 'Older.'))).toBe('')
+    expect(notesForVersion('0.1.2', null)).toBe('')
+    expect(notesForVersion('nope', manifest('0.1.2', '0.1.0'))).toBe('')
   })
 })

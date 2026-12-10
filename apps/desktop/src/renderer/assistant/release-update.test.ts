@@ -17,6 +17,7 @@ function snapshot(kind: UpdaterSnapshot['status']['kind'], version = '0.1.1'): U
     status,
     settings: { autoCheck: true, channel: 'stable' },
     currentVersion: '0.1.0',
+    releaseNotes: '',
     allowed: true,
     gate: { kind: 'optional', latest: '0.1.1', text: 'Ready.' },
     server: null,

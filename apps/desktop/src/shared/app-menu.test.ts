@@ -10,6 +10,9 @@ describe('parseAppMenuAction', () => {
     expect(parseAppMenuAction('sign-in-models')).toBe('sign-in-models')
     expect(parseAppMenuAction('sign-in-connectors')).toBe('sign-in-connectors')
     expect(parseAppMenuAction('feedback')).toBe('feedback')
+    expect(parseAppMenuAction('get-started')).toBe('get-started')
+    expect(parseAppMenuAction('shortcuts')).toBe('shortcuts')
+    expect(parseAppMenuAction('whats-new')).toBe('whats-new')
   })
 
   it('rejects other values', () => {

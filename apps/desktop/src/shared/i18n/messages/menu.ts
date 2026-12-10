@@ -28,7 +28,10 @@ export const menu = defineMessages(
     'menu.front': 'Bring All to Front',
     'menu.closeWindow': 'Close Window',
     'menu.help': 'Help',
+    'menu.gettingStarted': 'Getting Started',
     'menu.guides': 'Maru Guides',
+    'menu.shortcuts': 'Keyboard Shortcuts',
+    'menu.whatsNew': "What's New",
     'menu.feedback': 'Send Feedback…',
   },
   {
@@ -58,7 +61,10 @@ export const menu = defineMessages(
     'menu.front': '모두 앞으로 가져오기',
     'menu.closeWindow': '윈도우 닫기',
     'menu.help': '도움말',
+    'menu.gettingStarted': '시작하기',
     'menu.guides': 'Maru 가이드',
+    'menu.shortcuts': '키보드 단축키',
+    'menu.whatsNew': '새로운 기능',
     'menu.feedback': '피드백 보내기…',
   },
 )

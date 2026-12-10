@@ -31,7 +31,7 @@ import { hasClosedTab } from '../workspace/closedTabs'
 import { reopenClosedTab } from '../workspace/reopenClosedTab'
 import { paneTabTitle } from '../workspace/paneLabel'
 import { botComputerStore } from './botComputerModel'
-import { requestFeedback } from './settingsNav'
+import { requestFeedback, requestHelp } from './settingsNav'
 import { selectCurrentAgent, type AssistantStore } from './store'
 import { t } from '../i18n'
 
@@ -417,6 +417,28 @@ export function registerBuiltinPaletteActions(): void {
     icon: 'chat',
     keywords: ['feedback', 'bug', 'report', 'problem', 'logs', 'screenshot', 'issue'],
     run: () => requestFeedback(),
+  })
+
+  registerPaletteAction({
+    id: 'open:shortcuts',
+    group: 'open',
+    get title() {
+      return t('help.shortcuts.title')
+    },
+    icon: 'chat',
+    keywords: ['keyboard', 'shortcuts', 'keys', 'help'],
+    run: () => requestHelp('shortcuts'),
+  })
+
+  registerPaletteAction({
+    id: 'open:whats-new',
+    group: 'open',
+    get title() {
+      return t('help.whatsNew.title')
+    },
+    icon: 'chat',
+    keywords: ['new', 'release', 'notes', 'changes', 'help'],
+    run: () => requestHelp('whats-new'),
   })
 
   registerPaletteAction({
