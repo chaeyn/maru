@@ -49,7 +49,13 @@ async function setup(server?: FakeMaruServer) {
     newId: () => `id-${String(++ids)}`,
   })
   await vi.waitFor(() => expect(client.roster().bots.map((bot) => bot.id)).toEqual(['scout']))
-  const runs = () => pushes.flatMap((push) => (push.type === 'run' ? [push.run] : []))
+  const runs = () =>
+    pushes.reduce<Run[]>((all, push) => {
+      if (push.type === 'run') return [...all, push.run]
+      if (push.type !== 'draft') return all
+      const last = all.findLast((run) => run.runId === push.runId)
+      return last ? [...all, { ...last, draft: last.draft + push.text }] : all
+    }, [])
   const messages = () => pushes.flatMap((push) => (push.type === 'message' ? [push.message] : []))
   const lastRun = (runId: string): Run | undefined => runs().findLast((run) => run.runId === runId)
   return { server, client, chat, pushes, runs, messages, lastRun }
@@ -318,7 +324,7 @@ describe('Maru Server chat: a reply that lands while history loads', () => {
 })
 
 describe('Maru Server chat: streaming', () => {
-  it('sends a streamed reply to the app only as run updates, one per delta', async () => {
+  it('sends a fast streamed reply to the app as a few pushes of only the new text', async () => {
     const h = await setup()
     await h.chat.openSession(KEY)
     await h.chat.send({ sessionKey: KEY, text: 'Plan my day', attachments: [] })
@@ -331,7 +337,14 @@ describe('Maru Server chat: streaming', () => {
     await until(() => h.lastRun('turn-id-1')?.draft.endsWith('word99 ') ?? false)
 
     const streamed = h.pushes.slice(before)
-    expect(streamed.map((push) => push.type)).toEqual(Array(100).fill('run'))
+    expect(streamed.length).toBeLessThan(10)
+    expect(new Set(streamed.map((push) => push.type))).toEqual(new Set(['run', 'draft']))
+    const sent = streamed.flatMap((push) =>
+      push.type === 'draft' ? [push.text] : push.type === 'run' ? [push.run.draft] : [],
+    )
+    expect(sent.join('')).toBe(
+      Array.from({ length: 100 }, (_, token) => `word${String(token)} `).join(''),
+    )
   })
 
   it('streams deltas into the draft and completes it with the reply under the same id', async () => {

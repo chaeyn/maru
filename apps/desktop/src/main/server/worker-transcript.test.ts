@@ -98,7 +98,7 @@ describe('a Worker transcript on the desktop', () => {
     chat.apply(turn('done', null))
 
     const runs = pushes.flatMap((push) => (push.type === 'run' ? [push.run] : []))
-    expect(runs.map((run) => run.draft)).toEqual(['', 'Hel', 'Hello', '', ''])
+    expect(runs.map((run) => run.draft)).toEqual(['', 'Hel', '', ''])
     expect(runs.at(-1)?.state).toBe('done')
     const messages = pushes.flatMap((push) => (push.type === 'message' ? [push.message] : []))
     expect(messages).toHaveLength(1)

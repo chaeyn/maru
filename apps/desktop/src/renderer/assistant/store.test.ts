@@ -174,6 +174,17 @@ describe('applyPush', () => {
     }
   })
 
+  it('appends a draft push to the running reply and ignores one for a finished run', () => {
+    const first = reduce({ type: 'index', index }, { type: 'run', run: run('running', 'Here') })
+    const second = applyPush(first, { type: 'draft', runId: 'run-1', text: ' is' })
+    expect(second.runs['run-1']?.draft).toBe('Here is')
+    for (const key of Object.keys(second) as (keyof typeof second)[]) {
+      if (key !== 'runs') expect(second[key], key).toBe(first[key])
+    }
+    const done = applyPush(second, { type: 'run', run: run('done', '') })
+    expect(applyPush(done, { type: 'draft', runId: 'run-1', text: ' late' })).toBe(done)
+  })
+
   it('shows the streamed draft while a run is active and the final message in its place', () => {
     const key = 'agent:chief:main'
     const streaming = reduce(

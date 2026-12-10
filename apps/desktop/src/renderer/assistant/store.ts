@@ -819,6 +819,14 @@ export function applyPush(state: AssistantState, event: StoreEvent): AssistantSt
     }
     case 'run':
       return applyRun(state, event.run)
+    case 'draft': {
+      const run = state.runs[event.runId]
+      if (run?.state !== 'running') return state
+      return {
+        ...state,
+        runs: { ...state.runs, [run.runId]: { ...run, draft: run.draft + event.text } },
+      }
+    }
     case 'subagent':
       return applySubagent(state, event.subagent)
     case 'message': {
