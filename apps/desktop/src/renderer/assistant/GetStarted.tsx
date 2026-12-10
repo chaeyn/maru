@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { MaruServerStatus } from '../../shared/connection'
 import { type GetStartedStep, type GetStartedStepId } from '../../shared/get-started'
 import {
@@ -30,6 +30,7 @@ type Props = {
   onOpenAccount(): void
   onNewBot(): void
   onSkip(): void
+  namePrompt?: ReactNode
 }
 
 const STATE_LABELS: Record<GetStartedStep['state'], MessageKey> = {
@@ -170,6 +171,7 @@ export function GetStarted({
   onOpenAccount,
   onNewBot,
   onSkip,
+  namePrompt,
 }: Props) {
   const t = useT()
   const [choice, setChoice] = useState<PlaceChoice | null>(null)
@@ -234,6 +236,7 @@ export function GetStarted({
           </li>
         ))}
       </ol>
+      {namePrompt}
       <button type="button" className="link-button" onClick={onSkip}>
         {t('sidebar.getStarted.skip')}
       </button>

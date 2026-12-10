@@ -459,6 +459,13 @@ export const STATES = [
     enter: ["settings", "General"],
     reveal: ".settings-group:has(.switch) .settings-row:last-of-type",
   },
+  {
+    id: "settings-account-name",
+    scenario: "server-settings",
+    enter: ["settings", "Models"],
+    reveal: ".settings-group:has(input.text-input[maxlength=\"40\"])",
+  },
+  { id: "sidebar-account-chip", scenario: "server-settings", enter: null, reveal: ".user-chip-row" },
   { id: "memory-empty", scenario: "memory-empty", enter: ["memory", "Profile"], reveal: ".memory-settings-panel .settings-group:last-child" },
   { id: "memory-empty-episodic", scenario: "memory-empty", enter: ["memory", "Episodic"], reveal: ".memory-settings-panel .settings-group:last-child" },
   { id: "memory-few-facts", scenario: "default", enter: ["memory", "Facts"] },

@@ -9,6 +9,7 @@ import { botFolder, contained } from "../permissions/paths.js";
 import { listSkills } from "../skills/skills.js";
 import type { TurnSources } from "../loop/context.js";
 import { soulPromptText } from "./soul.js";
+import { personLine } from "../settings/person.js";
 
 const OUTSIDE = "that path is outside the bot folder";
 const LIST_CAP = 10_000;
@@ -151,7 +152,7 @@ export async function removeBotFolder(dataDir: string, botId: string): Promise<v
   await rm(root, { recursive: true, force: true });
 }
 
-export function readTurnSources(dataDir: string, botId: string): TurnSources {
+export function readTurnSources(dataDir: string, botId: string, person: string | null = null): TurnSources {
   const root = botFolder(dataDir, botId);
   const instructions = readCapped(join(root, "instructions.md"), root);
   const profile = readCapped(join(dataDir, "profile.md"), dataDir);
@@ -159,7 +160,7 @@ export function readTurnSources(dataDir: string, botId: string): TurnSources {
   return {
     instructions: instructions.text,
     soul: soulPromptText(dataDir, botId),
-    profile: profile.text,
+    profile: [personLine(person), profile.text].filter((part) => part.length > 0).join("\n\n"),
     facts: facts.text,
     brief: "",
     decisions: "",

@@ -79,6 +79,7 @@ import {
   type SendOptions,
 } from './store'
 import { GetStarted } from './GetStarted'
+import { PersonNamePrompt } from './PersonName'
 import { resolvePlaceApi } from './fakePlace'
 import { macServerApi, useMacServer } from './useMacServer'
 import { closeGetStarted, useGetStartedPrefs } from './getStartedPrefs'
@@ -782,6 +783,7 @@ export function Conversation({
           if (!requestNewBot()) onNewBot?.()
         }}
         onSkip={() => void closeGetStarted('dismissed')}
+        namePrompt={<PersonNamePrompt />}
       />
     )
   } else if (!view) {

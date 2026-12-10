@@ -115,4 +115,14 @@ describe("bot folder paths", () => {
     expect(system).toContain("- `demo`: A demo.");
     expect(system).not.toContain("BODY-SENTINEL");
   });
+
+  it("adds the person's name to the profile section and omits it when unset", () => {
+    const dataDir = tempDir();
+    writeFileSync(join(dataDir, "profile.md"), "Likes short answers.\n");
+    const named = readTurnSources(dataDir, "bot-1", "Test Person");
+    expect(named.profile).toContain('"Test Person"');
+    expect(named.profile).toContain("Likes short answers.");
+    expect(composeSystem(named)).toContain("Test Person");
+    expect(readTurnSources(dataDir, "bot-1").profile).toBe("Likes short answers.\n");
+  });
 });
