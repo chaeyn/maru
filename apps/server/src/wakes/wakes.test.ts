@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { isPlainObject } from "@chaeyn/maru-protocol";
 import { postConversation } from "../approvals/post.js";
 import { createBot, deleteBot, listBots, readBot, updateBot } from "../bots/bots.js";
+import { insertMessage } from "../conversations/messages.js";
 import { unavailableMcpClient } from "../connectors/connectors.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { int, text, textOrNull } from "../db/rows.js";
@@ -201,6 +202,79 @@ describe("check-ins", () => {
     updateBot(db, { id: "bot-1", key: "k-2", checkIn: null }, clock.now().toISOString());
     expect(readBot(db, "bot-1")?.checkIn).toBeNull();
     expect(nextCheckIn(db)).toBeNull();
+  });
+
+  it("skips a check-in when nothing changed, and fires again after a new message or a day", async () => {
+    const db = open();
+    const { conversationId } = seed(db);
+    const clock = mutableClock(Date.parse(NOW));
+    const host = hostAt(db, clock, () => answer("Nothing to report"));
+    const timer = fakeLater();
+    stops.push(startScheduler(host, timer.later));
+    updateBot(db, { id: "bot-1", key: "k-1", checkIn: 15 }, NOW);
+    noteSchedule(db);
+    const wakeTurns = () => countOf(db, "SELECT count(*) AS n FROM turns WHERE trigger = 'wake'");
+
+    clock.set(Date.parse(NOW) + 15 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(1);
+
+    clock.set(Date.parse(NOW) + 30 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    clock.set(Date.parse(NOW) + 45 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(1);
+    expect(nextCheckIn(db)).toBe(iso(Date.parse(NOW) + 60 * MINUTE));
+
+    insertMessage(db, {
+      id: "msg-new",
+      conversationId,
+      kind: "user",
+      authorBotId: null,
+      turnId: null,
+      text: "any news?",
+      data: {},
+      createdAt: iso(Date.parse(NOW) + 50 * MINUTE),
+      unread: false,
+    });
+    clock.set(Date.parse(NOW) + 60 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(2);
+
+    clock.set(Date.parse(NOW) + 75 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(2);
+
+    clock.set(Date.parse(NOW) + 60 * MINUTE + 24 * 60 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(wakeTurns()).toBe(3);
+  });
+
+  it("fires again when a Worker of the bot changed", async () => {
+    const db = open();
+    const { conversationId: conversation } = seed(db);
+    const clock = mutableClock(Date.parse(NOW));
+    const host = hostAt(db, clock, () => answer("ok"));
+    const timer = fakeLater();
+    stops.push(startScheduler(host, timer.later));
+    updateBot(db, { id: "bot-1", key: "k-1", checkIn: 15 }, NOW);
+    noteSchedule(db);
+    clock.set(Date.parse(NOW) + 15 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    db.prepare(
+      "INSERT INTO workers (id, bot_id, conversation_id, kind, prompt, status, title, capabilities, started_at, updated_at) VALUES ('w-1', 'bot-1', ?, 'terminal', 'p', 'done', 't', '[]', ?, ?)",
+    ).run(conversation, iso(Date.parse(NOW) + 20 * MINUTE), iso(Date.parse(NOW) + 20 * MINUTE));
+    clock.set(Date.parse(NOW) + 30 * MINUTE);
+    timer.tick();
+    await settleAll(db);
+    expect(countOf(db, "SELECT count(*) AS n FROM turns WHERE trigger = 'wake'")).toBe(2);
   });
 
   it("skips a check-in missed while the server was off to the next interval", () => {

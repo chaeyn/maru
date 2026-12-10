@@ -104,6 +104,8 @@ Upcoming routines in the Activity tab shows the routines from `routine.list` as 
 
 Schedules are edited from Activity → Upcoming routines. There is no Settings → Briefings section. Keyboard focus uses a neutral fill on routine names and weekly schedule day buttons.
 
+Bounds and failures (issue #1659): an `every` schedule is at least 5 minutes (`invalid_params` otherwise; a routine stored with a shorter interval keeps running until its schedule is edited), and a bot has at most 20 routines (`conflict` on the 21st). After 5 failed runs in a row (`routines.failures`; a `done` or `quiet` run resets it) the server turns the routine off, clears its next run, and writes an unread `event` row of type `routine-paused` with a `notice` in the bot's main conversation. Turning the routine on again (the Activity switch, `routine.update { enabled: true }`) is the one-press resume and resets the count. A pre-check command that can skip the model call is not built yet.
+
 Plain-words schedule ↔ `weekly` schedule: parsed and assembled as a set of days + a list of `HH:MM` times. What is stored is a structured schedule, not a cron expression. The server has no cron parser (spec 0027 §2.5).
 
 The protocol has no `routine.enable` and no separate `routine.patch` method. On/off and the schedule are both fields of `routine.update`. On failure, the error code (such as `invalid_params`) and the message from the server are shown instead of a generic "request failed". There are no scopes (spec 0027 §1 item 4, §2.4).

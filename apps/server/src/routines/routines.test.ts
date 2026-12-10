@@ -35,6 +35,30 @@ afterEach(async () => {
   removeTempHomes();
 });
 
+describe("routine bounds", () => {
+  it("refuses an interval under 5 minutes and a 21st routine for one bot", () => {
+    const db = openDb();
+    addBot(db, "bot-a", "conv-a");
+    const now = new Date("2026-01-07T01:00:00.000Z");
+    const fast = refusal(() =>
+      createRoutine(db, local, { id: "fast", bot: "bot-a", name: "Fast", prompt: "p", schedule: { kind: "every", minutes: 4 } }, now),
+    );
+    expect(fast.code).toBe("invalid_params");
+    createRoutine(db, local, { id: "ok", bot: "bot-a", name: "Ok", prompt: "p", schedule: { kind: "every", minutes: 5 } }, now);
+    const slowed = refusal(() =>
+      updateRoutine(db, local, { id: "ok", key: "k-fast", schedule: { kind: "every", minutes: 1 } }, now),
+    );
+    expect(slowed.code).toBe("invalid_params");
+    for (let index = 1; index < 20; index += 1) {
+      createRoutine(db, local, { id: `r${String(index)}`, bot: "bot-a", name: `R${String(index)}`, prompt: "p", schedule: every }, now);
+    }
+    const extra = refusal(() =>
+      createRoutine(db, local, { id: "r-extra", bot: "bot-a", name: "Extra", prompt: "p", schedule: every }, now),
+    );
+    expect(extra.code).toBe("conflict");
+  });
+});
+
 describe("routine rows", () => {
   it("stores a sorted schedule and leaves nextRunAt empty when the routine is off or the once is past", () => {
     const db = openDb();

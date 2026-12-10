@@ -11,6 +11,8 @@ import { noteSchedule } from "./scheduler.js";
 import { canonicalize, nextRun } from "./schedule.js";
 
 const KEY_LIMIT = 256;
+export const MIN_EVERY_MINUTES = 5;
+export const MAX_ROUTINES_PER_BOT = 20;
 const updateKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 const deleteKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 
@@ -65,6 +67,11 @@ export function createRoutine(db: DatabaseSync, caller: Caller, params: Params<"
     }
     assertOwn(caller, params.bot);
     if (readBot(db, params.bot) === null) throw new MethodError("not_found", `no bot ${params.bot}`);
+    assertEveryInterval(params.schedule);
+    const count = db.prepare("SELECT count(*) AS n FROM routines WHERE bot_id = ?").get(params.bot);
+    if (count !== undefined && int(count, "n") >= MAX_ROUTINES_PER_BOT) {
+      throw new MethodError("conflict", `a bot can have at most ${String(MAX_ROUTINES_PER_BOT)} routines`);
+    }
     const conversationId = mainConversation(db, params.bot);
     const enabled = params.enabled ?? true;
     const createdAt = now.toISOString();
@@ -104,6 +111,7 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
     if (params.schedule !== undefined && params.schedule.kind !== current.schedule.kind) {
       throw new MethodError("invalid_params", "an edit keeps the schedule kind");
     }
+    if (params.schedule !== undefined) assertEveryInterval(params.schedule);
     const schedule = params.schedule === undefined ? current.schedule : canonicalize(params.schedule);
     const enabled = params.enabled ?? current.enabled;
     const name = params.name ?? current.name;
@@ -120,7 +128,7 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
       const next =
         params.schedule !== undefined || params.enabled !== undefined ? due(schedule, enabled, now) : current.nextRunAt;
       db.prepare(
-        "UPDATE routines SET name = ?, prompt = ?, schedule = ?, enabled = ?, next_run_at = ?, model_tier = ? WHERE id = ?",
+        "UPDATE routines SET name = ?, prompt = ?, schedule = ?, enabled = ?, next_run_at = ?, model_tier = ?, failures = CASE WHEN ? = 1 AND enabled = 0 THEN 0 ELSE failures END WHERE id = ?",
       ).run(
         name,
         prompt,
@@ -128,6 +136,7 @@ export function updateRoutine(db: DatabaseSync, caller: Caller, params: Params<"
         enabled ? 1 : 0,
         next,
         tier,
+        enabled ? 1 : 0,
         current.id,
       );
       writeNote(db, mainConversation(db, current.bot), "changed", name, createdAt);
@@ -169,6 +178,12 @@ function listRoutines(db: DatabaseSync, botId: string | undefined): Routine[] {
       ? db.prepare(`SELECT ${COLUMNS} FROM routines ORDER BY name, id`).all()
       : db.prepare(`SELECT ${COLUMNS} FROM routines WHERE bot_id = ? ORDER BY name, id`).all(botId);
   return rows.map((row) => toRoutine(db, row));
+}
+
+function assertEveryInterval(schedule: Schedule): void {
+  if (schedule.kind === "every" && schedule.minutes < MIN_EVERY_MINUTES) {
+    throw new MethodError("invalid_params", `a routine runs at most every ${String(MIN_EVERY_MINUTES)} minutes`);
+  }
 }
 
 function due(schedule: Schedule, enabled: boolean, now: Date): string | null {
