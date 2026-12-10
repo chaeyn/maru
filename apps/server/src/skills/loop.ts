@@ -22,6 +22,7 @@ import { MethodError } from "../protocol/errors.js";
 import type { FetchLike, ModelRequest, Provider, ProviderAccount } from "../providers/types.js";
 import type { SecretStore } from "../secrets/store.js";
 import { containsSecret } from "../tools/redact.js";
+import { meteredStream } from "../usage/model-usage.js";
 import { evidenceByIds, evidenceSince, turnLoaded } from "./evidence.js";
 import {
   applySkillChange,
@@ -417,12 +418,13 @@ function reflectRequest(db: DatabaseSync, catalog: readonly CatalogEntry[], evid
 async function complete(
   host: SkillLoopHost,
   loaded: { readonly provider: Provider; readonly account: ProviderAccount },
-  model: string,
+  bot: { readonly id: string; readonly model: string },
   request: ModelRequest,
 ): Promise<string | null> {
   let body = "";
   let ended = false;
-  for await (const event of loaded.provider.stream({ ...request, model }, loaded.account, { fetch: host.fetch })) {
+  const meter = { db: host.db, now: host.now, kind: "skill-loop" as const, bot: bot.id, conversation: null };
+  for await (const event of meteredStream(meter, loaded, { ...request, model: bot.model }, { fetch: host.fetch })) {
     if (event.type === "text") body += event.text;
     if (event.type === "tool_call") return null;
     if (event.type === "done") {
@@ -501,7 +503,7 @@ async function reflectOnce(host: SkillLoopHost, input: ReflectionInput): Promise
   let answer: string | null;
   try {
     loaded = await (host.loadProvider ?? providerAccountFor)(db, host.secrets, bot.account);
-    answer = await complete(host, loaded, bot.model, reflectRequest(db, catalog, evidence));
+    answer = await complete(host, loaded, bot, reflectRequest(db, catalog, evidence));
   } catch {
     return endRun(host, runId, "error", "the model call failed");
   }
@@ -518,7 +520,7 @@ async function reflectOnce(host: SkillLoopHost, input: ReflectionInput): Promise
     let judge: SkillProposal["judge"] = null;
     const judged = raw.action !== "update" || sampled(host, readLoopState(db).judge);
     if (verified.checks.every((check) => check.ok) && judged) {
-      judge = await judgeProposal(host, loaded, bot.model, raw, verified.occurrences);
+      judge = await judgeProposal(host, loaded, bot, raw, verified.occurrences);
     }
     const passed = verified.checks.every((check) => check.ok) && (judge === null || judge.verdict === "cleared");
     const status: SkillProposal["status"] = passed ? "verified" : "rejected";
@@ -576,7 +578,7 @@ function sampled(host: SkillLoopHost, percent: number): boolean {
 async function judgeProposal(
   host: SkillLoopHost,
   loaded: { readonly provider: Provider; readonly account: ProviderAccount },
-  model: string,
+  bot: { readonly id: string; readonly model: string },
   raw: RawProposal,
   occurrences: number,
 ): Promise<NonNullable<SkillProposal["judge"]>> {
@@ -593,7 +595,7 @@ async function judgeProposal(
     ...(raw.content === null ? [] : ["New SKILL.md:", raw.content]),
   ];
   try {
-    const answer = await complete(host, loaded, model, {
+    const answer = await complete(host, loaded, bot, {
       model: "",
       system: JUDGE_SYSTEM,
       messages: [{ role: "user", text: lines.join("\n") }],

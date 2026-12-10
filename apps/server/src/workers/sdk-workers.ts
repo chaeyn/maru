@@ -5,7 +5,8 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Account, PermissionMode, Worker } from "@chaeyn/maru-protocol";
 import { providerAccountFor, readAccount } from "../accounts/accounts.js";
-import { costDelta, recordSpend } from "../accounts/spend.js";
+import { costDelta } from "../accounts/spend.js";
+import { recordModelUsage } from "../usage/model-usage.js";
 import { agentsReady } from "../agents/detect.js";
 import { requestApproval } from "../approvals/store.js";
 import { readBot } from "../bots/bots.js";
@@ -142,7 +143,14 @@ export async function launchSdkWorker(host: WorkerHost, worker: Worker, place: W
       onUsage: (usage, model) => {
         const cost = costDelta(billed.cost, usage.costUsd);
         billed.cost = usage.costUsd;
-        recordSpend(host.db, known.id, { ...usage, costUsd: cost });
+        const input = usage.input + usage.cacheRead + usage.cacheWrite;
+        if (input + usage.output > 0 || cost > 0) {
+          recordModelUsage(
+            host.db,
+            { kind: "worker", bot: worker.bot, conversation: worker.conversation, account: known.id, model: model ?? "", wire: "agent", at: host.now().toISOString() },
+            { input, output: usage.output, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite, costUsd: cost },
+          );
+        }
         host.log?.("info", "sdk-worker-usage", { worker: worker.id, account: known.id, model: model ?? "", input: String(usage.input), output: String(usage.output), costUsd: cost.toFixed(4) });
       },
       ...(sdk === undefined ? {} : { sdk }),

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { SdkUsage } from "../engines/claude-sdk-events.js";
+import { int } from "../db/rows.js";
 
 export type AccountSpend = {
   readonly input: number;
@@ -10,26 +10,27 @@ export type AccountSpend = {
   readonly runs: number;
 };
 
-const stores = new WeakMap<DatabaseSync, Map<string, AccountSpend>>();
-
-export function recordSpend(db: DatabaseSync, accountId: string, usage: SdkUsage): AccountSpend {
-  const accounts = stores.get(db) ?? new Map<string, AccountSpend>();
-  stores.set(db, accounts);
-  const before = accounts.get(accountId) ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, costUsd: 0, runs: 0 };
-  const after: AccountSpend = {
-    input: before.input + usage.input,
-    output: before.output + usage.output,
-    cacheRead: before.cacheRead + usage.cacheRead,
-    cacheWrite: before.cacheWrite + usage.cacheWrite,
-    costUsd: before.costUsd + usage.costUsd,
-    runs: before.runs + 1,
-  };
-  accounts.set(accountId, after);
-  return after;
-}
-
 export function readSpend(db: DatabaseSync, accountId: string): AccountSpend | null {
-  return stores.get(db)?.get(accountId) ?? null;
+  const row = db
+    .prepare(
+      `SELECT count(*) AS runs,
+         sum(input - coalesce(cache_read, 0) - coalesce(cache_write, 0)) AS input,
+         sum(output) AS output,
+         coalesce(sum(cache_read), 0) AS cache_read,
+         coalesce(sum(cache_write), 0) AS cache_write,
+         sum(cost_usd) AS cost_usd
+       FROM model_usage WHERE account_id = ? AND cost_usd IS NOT NULL`,
+    )
+    .get(accountId);
+  if (row === undefined || int(row, "runs") === 0) return null;
+  return {
+    input: int(row, "input"),
+    output: int(row, "output"),
+    cacheRead: int(row, "cache_read"),
+    cacheWrite: int(row, "cache_write"),
+    costUsd: Number(row["cost_usd"]),
+    runs: int(row, "runs"),
+  };
 }
 
 export function costDelta(previous: number | null, reported: number): number {

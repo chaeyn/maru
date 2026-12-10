@@ -238,6 +238,8 @@ describe("quick chat", () => {
         account: account(),
       });
     const common = {
+      botId: "ada",
+      now: () => new Date(),
       account: "acct-1",
       model: "model-a",
       db: world.db,
@@ -247,7 +249,6 @@ describe("quick chat", () => {
       signal: new AbortController().signal,
       reason: "too-long" as const,
       extraTokens: 0,
-      now: () => new Date(),
     };
     const folded: number[] = [];
     expect(await compactTurn({ ...common, conversationId: quick, turnId: "none", onFolded: (fold) => folded.push(fold.length) })).toBe(false);

@@ -946,6 +946,7 @@ async function runApp(): Promise<void> {
     ipc: ipcMain,
     getWindow: () => mainWindow,
     call: (refresh) => maruServer.call('usage.list', refresh ? { refresh: true } : {}),
+    tokens: (since) => maruServer.call('usage.tokens', { since }),
     onEvent: (listener) => maruServer.onEvent(listener),
   })
   app.on('will-quit', stopUsageIpc)

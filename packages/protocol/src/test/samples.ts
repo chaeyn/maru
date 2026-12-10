@@ -2120,6 +2120,44 @@ export const METHOD_SAMPLES: MethodSamples = {
       },
     ],
   },
+  "usage.tokens": {
+    params: [{ since: at }],
+    result: [
+      { since: at, until: at, rows: [] },
+      {
+        since: at,
+        until: at,
+        rows: [
+          {
+            bot: "bot-1",
+            botName: "Test Bot",
+            model: "claude-sonnet",
+            kind: "chat",
+            calls: 3,
+            input: 12_000,
+            output: 400,
+            cacheRead: 10_500,
+            cacheWrite: 900,
+            cacheInput: 12_000,
+            costUsd: null,
+          },
+          {
+            bot: "bot-gone",
+            botName: null,
+            model: null,
+            kind: "compaction",
+            calls: 1,
+            input: 3_000,
+            output: 200,
+            cacheRead: null,
+            cacheWrite: null,
+            cacheInput: 0,
+            costUsd: 0.0125,
+          },
+        ],
+      },
+    ],
+  },
   "desktop.list": {
     params: [{}],
     result: [

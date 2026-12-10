@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { formatUsage, parseUsageCommand, runUsage, USAGE_CALL_TIMEOUT_MS } from "./usage.js";
+import { formatUsage, parseUsageCommand, runTokenUsage, runUsage, USAGE_CALL_TIMEOUT_MS } from "./usage.js";
 
 const callMethod = vi.hoisted(() => vi.fn());
 
@@ -42,6 +42,28 @@ describe("parseUsageCommand", () => {
     expect(parseUsageCommand([])).toEqual({ command: "usage", refresh: false });
     expect(parseUsageCommand(["--refresh"])).toEqual({ command: "usage", refresh: true });
     expect(() => parseUsageCommand(["--all"])).toThrow("usage: maru usage [--refresh]");
+  });
+
+  it("reads tokens with an optional number of days", () => {
+    expect(parseUsageCommand(["tokens"])).toEqual({ command: "usage-tokens", days: 1 });
+    expect(parseUsageCommand(["tokens", "--days", "30"])).toEqual({ command: "usage-tokens", days: 30 });
+    for (const bad of [["tokens", "--days", "0"], ["tokens", "--days", "7.5"], ["tokens", "--days"], ["tokens", "--all"]]) {
+      expect(() => parseUsageCommand(bad)).toThrow("usage: maru usage tokens [--days <1-366>]");
+    }
+  });
+});
+
+describe("runTokenUsage", () => {
+  beforeEach(() => {
+    callMethod.mockReset();
+  });
+
+  it("asks from the start of the local day n-1 days ago and prints CSV", async () => {
+    const now = new Date(2026, 2, 10, 15, 30);
+    callMethod.mockResolvedValue({ since: AT, until: AT, rows: [] });
+    const text = await runTokenUsage(7, "test.sock", undefined, now);
+    expect(callMethod).toHaveBeenCalledWith("test.sock", "usage.tokens", { since: new Date(2026, 2, 4).toISOString() }, undefined, undefined);
+    expect(text.split("\r\n")[0]).toMatch(/^since,until,bot_id,bot_name,model,kind,/);
   });
 });
 

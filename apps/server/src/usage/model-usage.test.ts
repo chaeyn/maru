@@ -1,0 +1,103 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { createBot } from "../bots/bots.js";
+import { migrate, openDatabase } from "../db/database.js";
+import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
+import type { ModelEvent, Provider, ProviderAccount } from "../providers/types.js";
+import { meteredStream, recordModelUsage, turnUsageKind } from "./model-usage.js";
+
+const NOW = "2026-03-10T09:00:00.000Z";
+const SOURCE = join(import.meta.dirname, "..");
+const dbs: DatabaseSync[] = [];
+
+afterEach(() => {
+  for (const db of dbs.splice(0)) db.close();
+  removeTempDirs();
+});
+
+describe("metered model calls", () => {
+  it("passes every event through and stores one row per usage report with the call's kind", async () => {
+    const db = open();
+    const reported: ModelEvent[] = [
+      { type: "text", text: "summary" },
+      { type: "usage", input: 1_200, output: 80, cacheRead: 1_000, cacheWrite: 150 },
+      { type: "usage", input: 300, output: 5, cacheRead: null, cacheWrite: null, costUsd: 0.0042 },
+      { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined },
+    ];
+    const seen: ModelEvent[] = [];
+    const meter = { db, now: () => new Date(NOW), kind: "compaction" as const, bot: "bot-1", conversation: "conv-1" };
+    for await (const event of meteredStream(meter, loaded(reported), { model: "model-a", messages: [] }, {})) seen.push(event);
+
+    expect(seen).toEqual(reported);
+    expect(rows(db)).toEqual([
+      { kind: "compaction", turn_id: null, bot_id: "bot-1", conversation_id: "conv-1", account_id: "acct-1", model: "model-a", wire: "messages", input: 1_200, cache_read: 1_000, cache_write: 150, output: 80, cost_usd: null, created_at: NOW },
+      { kind: "compaction", turn_id: null, bot_id: "bot-1", conversation_id: "conv-1", account_id: "acct-1", model: "model-a", wire: "messages", input: 300, cache_read: null, cache_write: null, output: 5, cost_usd: 0.0042, created_at: NOW },
+    ]);
+  });
+
+  it("keeps the counts of a turn that is already gone, without the link", () => {
+    const db = open();
+    const report = { kind: "chat" as const, bot: "bot-1", conversation: "conv-1", turn: "turn-gone", account: "acct-1", model: "model-a", wire: "messages", at: NOW };
+    recordModelUsage(db, report, { input: 10.4, output: -3, cacheRead: 2, cacheWrite: null, costUsd: Number.NaN });
+    expect(rows(db)).toEqual([
+      { kind: "chat", turn_id: null, bot_id: "bot-1", conversation_id: "conv-1", account_id: "acct-1", model: "model-a", wire: "messages", input: 10, cache_read: 2, cache_write: null, output: 0, cost_usd: null, created_at: NOW },
+    ]);
+  });
+
+  it("names a turn's kind by what started it", () => {
+    expect(turnUsageKind("user")).toBe("chat");
+    expect(turnUsageKind("retry")).toBe("chat");
+    expect(turnUsageKind("bot")).toBe("chat");
+    expect(turnUsageKind("routine")).toBe("routine");
+    expect(turnUsageKind("wake")).toBe("check-in");
+  });
+
+  it("is the only way the server calls a model outside a turn", () => {
+    const callers = serverSources()
+      .filter((file) => /\bprovider\.stream\(/.test(readFileSync(join(SOURCE, file), "utf8")))
+      .sort();
+    expect(callers).toEqual(["loop/engine.ts", "usage/model-usage.ts"]);
+  });
+});
+
+function open(): DatabaseSync {
+  const db = openDatabase(tempDatabaseFile());
+  dbs.push(db);
+  migrate(db);
+  createBot(db, { id: "bot-1", name: "Bot" }, NOW);
+  return db;
+}
+
+function rows(db: DatabaseSync): unknown[] {
+  return db
+    .prepare(
+      "SELECT kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at FROM model_usage ORDER BY id",
+    )
+    .all();
+}
+
+function loaded(events: readonly ModelEvent[]): { provider: Provider; account: ProviderAccount } {
+  return {
+    provider: {
+      wire: "messages",
+      models: () => Promise.resolve({ models: [], builtIn: false }),
+      async *stream() {
+        await Promise.resolve();
+        yield* events;
+      },
+      classify: () => ({ failure: "invalid_request", action: "stop", retryAfterSeconds: null, message: "failed" }),
+    },
+    account: { id: "acct-1", provider: "anthropic", wire: "messages", baseUrl: "https://example.test/v1", apiKey: "test-not-a-key" },
+  };
+}
+
+function serverSources(dir = SOURCE): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return serverSources(path);
+    if (!entry.name.endsWith(".ts") || /\.test(-util)?\.ts$/.test(entry.name)) return [];
+    return [relative(SOURCE, path)];
+  });
+}

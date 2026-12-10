@@ -2,7 +2,6 @@ import type { DatabaseSync } from "node:sqlite";
 import { historyTokens, parse } from "@chaeyn/maru-protocol";
 import { providerAccountFor } from "../accounts/accounts.js";
 import { listStoredMessages, type StoredMessage } from "../conversations/messages.js";
-import { recordTurnUsage } from "../conversations/turn-usage.js";
 import { withTransaction } from "../db/database.js";
 import { text, textOrNull, type Row } from "../db/rows.js";
 import {
@@ -15,6 +14,7 @@ import {
 } from "../providers/index.js";
 import type { SecretStore } from "../secrets/store.js";
 import { redactStoredText } from "../tools/redact.js";
+import { meteredStream } from "../usage/model-usage.js";
 import { toContents } from "./context.js";
 import { sentResult } from "./sent-result.js";
 import { estimateTokens } from "./tokens.js";
@@ -58,6 +58,8 @@ type AccountLoader = (
 export interface CompactRequest {
   readonly conversationId: string;
   readonly turnId: string;
+  readonly botId: string;
+  readonly now: () => Date;
   readonly account: string;
   readonly model: string;
   readonly db: DatabaseSync;
@@ -68,7 +70,6 @@ export interface CompactRequest {
   readonly reason: "near-window" | "too-long";
   readonly extraTokens: number;
   readonly effort?: string | null;
-  readonly now: () => Date;
   readonly onFolded?: (fold: readonly StoredMessage[]) => void;
 }
 
@@ -110,7 +111,7 @@ async function summarize(request: CompactRequest, previous: string, fold: readon
     const load = request.loadProvider ?? providerAccountFor;
     const loaded = await load(request.db, request.secrets, request.account);
     if (isAborted(request.signal)) throw new Cancelled();
-    return await condense(loaded.provider, loaded.account, request, sourceParts(previous, fold));
+    return await condense(loaded, request, sourceParts(previous, fold));
   } catch (error) {
     if (error instanceof Cancelled) throw error;
     if (isAborted(request.signal)) throw new Cancelled();
@@ -119,8 +120,7 @@ async function summarize(request: CompactRequest, previous: string, fold: readon
 }
 
 async function condense(
-  provider: Provider,
-  account: ProviderAccount,
+  loaded: { readonly provider: Provider; readonly account: ProviderAccount },
   request: CompactRequest,
   parts: readonly string[],
 ): Promise<string | null> {
@@ -131,7 +131,7 @@ async function condense(
     if (texts !== parts && chunks.length >= texts.length) return null;
     const next: string[] = [];
     for (const chunk of chunks) {
-      const summary = await readSummary(provider, account, request, chunk, maxTokens);
+      const summary = await readSummary(loaded, request, chunk, maxTokens);
       if (summary === null) return null;
       next.push(summary);
     }
@@ -181,15 +181,16 @@ function splitPart(part: string): string[] {
 }
 
 async function readSummary(
-  provider: Provider,
-  account: ProviderAccount,
+  loaded: { readonly provider: Provider; readonly account: ProviderAccount },
   request: CompactRequest,
   source: string,
   maxTokens: number,
 ): Promise<string | null> {
   let text = "";
   let stop: Stop | null = null;
-  for await (const event of provider.stream(
+  for await (const event of meteredStream(
+    { db: request.db, now: request.now, kind: "compaction", bot: request.botId, conversation: request.conversationId, turn: request.turnId },
+    loaded,
     {
       model: request.model,
       system: SUMMARY_SYSTEM,
@@ -200,7 +201,6 @@ async function readSummary(
         ? {}
         : { effort: request.effort }),
     },
-    account,
     { fetch: request.fetch },
   )) {
     if (isAborted(request.signal)) throw new Cancelled();
@@ -215,15 +215,6 @@ async function readSummary(
         text = "";
         break;
       case "usage":
-        recordTurnUsage(request.db, {
-          turn: request.turnId,
-          account: account.id,
-          model: request.model,
-          wire: account.wire,
-          usage: event,
-          at: request.now().toISOString(),
-        });
-        break;
       case "tool_call":
       case "activity":
         break;

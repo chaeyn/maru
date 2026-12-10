@@ -154,6 +154,9 @@ describe("catch-up with a model", () => {
     const prompt = world.requests[0]?.messages[0];
     expect(prompt?.role === "user" ? prompt.text : "").toContain("[2] Dev: Should I also tag a release?");
     expect(world.requests[0]?.model).toBe("fast-model");
+    expect(world.host.db.prepare("SELECT kind, bot_id, conversation_id, turn_id, model, input, output FROM model_usage").all()).toEqual([
+      { kind: "catch-up", bot_id: "bot-1", conversation_id: world.conversation, turn_id: null, model: "fast-model", input: 640, output: 70 },
+    ]);
 
     const later = put(world, "assistant", "later", {});
     const again = await readCatchUp(world.host, { conversation: world.conversation, after, awayMinutes: 75 });
@@ -303,6 +306,7 @@ function seed(options: { fast: boolean }): World {
       world.requests.push(request);
       const events: ModelEvent[] = [
         { type: "text", text: world.answer },
+        { type: "usage", input: 640, output: 70, cacheRead: 0, cacheWrite: null },
         { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined },
       ];
       return (async function* () {

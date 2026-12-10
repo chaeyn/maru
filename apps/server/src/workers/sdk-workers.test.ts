@@ -1,9 +1,12 @@
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Message } from "@chaeyn/maru-protocol";
 import { callMethod } from "../cli/client.js";
 import { apiError, assistantText, init, success, tick, toolResult, toolUse } from "../engines/claude-sdk-fake.test-util.js";
 import { until } from "./copilot-world.test-util.js";
 import { readSpend } from "../accounts/spend.js";
+import { DATABASE_FILENAME } from "../daemon/paths.js";
+import { openDatabase } from "../db/database.js";
 import { putEnvSetting } from "../envsettings/env-settings.js";
 import { routeClaudeWorker } from "./sdk-workers.js";
 import { bootSdkWorld, closeSdkWorlds, readWorker, startSdk, type SdkWorld } from "./sdk-world.test-util.js";
@@ -77,6 +80,21 @@ describe("Claude Workers on the Agent SDK for an API-key bot", () => {
     await until(() => readSpend(world.services.db, "key-1"), (spend) => spend?.runs === 2, "the second result");
     const spend = readSpend(world.services.db, "key-1");
     expect(spend).toEqual({ input: 20, output: 10, cacheRead: 4, cacheWrite: 2, costUsd: 0.03, runs: 2 });
+    const worker = await readWorker(world, "wrk-spend");
+    const rows = world.services.db.prepare("SELECT kind, bot_id, conversation_id, turn_id, account_id, input FROM model_usage ORDER BY id").all();
+    const row = { kind: "worker", bot_id: worker.bot, conversation_id: worker.conversation, turn_id: null, account_id: "key-1", input: 13 };
+    expect(rows).toEqual([row, row]);
+    const costs = world.services.db.prepare("SELECT cost_usd FROM model_usage ORDER BY id").all().map((item) => Number(item["cost_usd"]));
+    expect(costs[0]).toBe(0.01);
+    expect(costs[1]).toBeCloseTo(0.02, 10);
+
+    await world.daemon.close();
+    const reopened = openDatabase(join(world.dataDir, DATABASE_FILENAME));
+    try {
+      expect(readSpend(reopened, "key-1")).toEqual(spend);
+    } finally {
+      reopened.close();
+    }
   }, 30_000);
 
   it("fails with the error text from the SDK result", async () => {

@@ -1,4 +1,4 @@
-import type { Result, UsageLimit } from "@chaeyn/maru-protocol";
+import { tokenUsageCsv, usagePeriodStart, type Result, type UsageLimit } from "@chaeyn/maru-protocol";
 import { UsageError } from "../daemon/errors.js";
 import { DEVICE_OFFLINE } from "../usage/place.js";
 import { READ_TIMEOUT_MS } from "../usage/read.js";
@@ -7,14 +7,33 @@ import { callMethod } from "./client.js";
 export const USAGE_CALL_TIMEOUT_MS = READ_TIMEOUT_MS + 15_000;
 export const USAGE_POLL_MS = 1_000;
 
-export const USAGE_COMMAND_USAGE = "  usage [--refresh]                    print each agent's plan usage, one line per device or account\n";
+export const USAGE_COMMAND_USAGE =
+  "  usage [--refresh]                    print each agent's plan usage, one line per device or account\n" +
+  "  usage tokens [--days <n>]            print the tokens of every model call since the start of the day n-1 days ago as CSV\n";
 
-export type UsageCommand = { readonly command: "usage"; readonly refresh: boolean };
+const TOKEN_DAYS_MAX = 366;
+
+export type UsageCommand =
+  | { readonly command: "usage"; readonly refresh: boolean }
+  | { readonly command: "usage-tokens"; readonly days: number };
 
 export function parseUsageCommand(argv: readonly string[]): UsageCommand {
   if (argv.length === 0) return { command: "usage", refresh: false };
   if (argv.length === 1 && argv[0] === "--refresh") return { command: "usage", refresh: true };
-  throw new UsageError("usage: maru usage [--refresh]");
+  if (argv[0] === "tokens") return parseTokensCommand(argv.slice(1));
+  throw new UsageError("usage: maru usage [--refresh] | maru usage tokens [--days <n>]");
+}
+
+function parseTokensCommand(argv: readonly string[]): UsageCommand {
+  if (argv.length === 0) return { command: "usage-tokens", days: 1 };
+  const days = argv.length === 2 && argv[0] === "--days" && /^\d+$/.test(argv[1] ?? "") ? Number(argv[1]) : 0;
+  if (days < 1 || days > TOKEN_DAYS_MAX) throw new UsageError(`usage: maru usage tokens [--days <1-${String(TOKEN_DAYS_MAX)}>]`);
+  return { command: "usage-tokens", days };
+}
+
+export async function runTokenUsage(days: number, socketPath: string, env?: NodeJS.ProcessEnv, now = new Date()): Promise<string> {
+  const since = usagePeriodStart(now, days).toISOString();
+  return tokenUsageCsv(await callMethod(socketPath, "usage.tokens", { since }, undefined, env));
 }
 
 export async function runUsage(

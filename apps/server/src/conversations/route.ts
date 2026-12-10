@@ -270,7 +270,7 @@ async function decide(host: LoopHost, held: Held): Promise<void> {
     .slice(0, 30)
     .map((bot) => rosterBot(host, bot.id))
     .filter((bot): bot is RosterBot => bot !== null);
-  const route = await checker(host, { text: held.text, current, others, choices: pastChoices(host.db, held.botId), target });
+  const route = await checker(host, { conversation: held.conversationId, text: held.text, current, others, choices: pastChoices(host.db, held.botId), target });
   if (route.kind === "keep" || !stillHeld(host.db, held.turnId)) {
     launchHeld(host, held.turnId);
     return;

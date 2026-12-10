@@ -52,7 +52,7 @@ describe("the API-key main model on the Agent SDK", () => {
     const events = await collect(streamSdk(REQUEST, ACCOUNT, { cwd: "/tmp" }, { sdk, env: { PATH: "/bin" } }));
     expect(events.map((event) => event.type)).toEqual(["text", "usage", "done"]);
     expect(events[0]).toEqual({ type: "text", text: "Hi there" });
-    expect(events[1]).toEqual({ type: "usage", input: 13, output: 5, cacheRead: 2, cacheWrite: 1 });
+    expect(events[1]).toEqual({ type: "usage", input: 13, output: 5, cacheRead: 2, cacheWrite: 1, costUsd: 0.01 });
     expect(events[2]).toMatchObject({ type: "done", stop: "end" });
     expect(sdk.last.inputs).toEqual(["hello"]);
   });
@@ -73,14 +73,15 @@ describe("the API-key main model on the Agent SDK", () => {
     expect(sdk.last.closed).toBe(true);
   });
 
-  it("reports tokens and cost of the turn through onSpend", async () => {
+  it("reports the cost of the turn on its usage event", async () => {
     const sdk = new FakeSdk();
     sdk.onQuery = (query) => {
       query.push(success("ok", {}, 0.25));
     };
-    const spent: unknown[] = [];
-    await collect(streamSdk(REQUEST, ACCOUNT, { cwd: "/tmp", onSpend: (usage) => spent.push(usage) }, { sdk, env: {} }));
-    expect(spent).toEqual([{ input: 10, output: 5, cacheRead: 2, cacheWrite: 1, costUsd: 0.25 }]);
+    const events = await collect(streamSdk(REQUEST, ACCOUNT, { cwd: "/tmp" }, { sdk, env: {} }));
+    expect(events.filter((event) => event.type === "usage")).toEqual([
+      { type: "usage", input: 13, output: 5, cacheRead: 2, cacheWrite: 1, costUsd: 0.25 },
+    ]);
   });
 
   it("runs tools, system prompt, and the key the way the contract says", async () => {

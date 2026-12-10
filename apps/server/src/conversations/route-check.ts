@@ -1,6 +1,7 @@
 import type { HandoffChoice } from "@chaeyn/maru-protocol";
 import { providerAccountFor } from "../accounts/accounts.js";
 import type { LoopHost } from "../loop/engine.js";
+import { meteredStream } from "../usage/model-usage.js";
 import { SELF } from "./route-state.js";
 
 export const ROUTE_TIMEOUT_MS = 4000;
@@ -22,6 +23,7 @@ export interface PastChoice {
 }
 
 export interface RouteInput {
+  readonly conversation: string;
   readonly text: string;
   readonly current: RosterBot;
   readonly others: readonly RosterBot[];
@@ -68,7 +70,9 @@ export async function checkRoute(host: LoopHost, input: RouteInput, timeoutMs = 
     const load = host.loadProvider ?? ((db, secrets, account) => providerAccountFor(db, secrets, account, { fetch: host.fetch, now: host.now() }));
     const loaded = await load(host.db, host.secrets, input.target.account);
     let answer = "";
-    for await (const event of loaded.provider.stream(
+    for await (const event of meteredStream(
+      { db: host.db, now: host.now, kind: "routing", bot: input.current.id, conversation: input.conversation },
+      loaded,
       {
         model: input.target.model,
         system: ROUTE_SYSTEM,
@@ -77,7 +81,6 @@ export async function checkRoute(host: LoopHost, input: RouteInput, timeoutMs = 
         signal: controller.signal,
         ...(input.target.effort === null || input.target.effort.length === 0 ? {} : { effort: input.target.effort }),
       },
-      loaded.account,
       { fetch: host.fetch },
     )) {
       if (controller.signal.aborted) return KEEP;

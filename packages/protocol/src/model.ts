@@ -1779,3 +1779,37 @@ export type UsageAgent = Infer<typeof usageAgent>;
 
 export const usageList = object({ agents: array(usageAgent, { max: MAX_USAGE_ROWS }), checkedAt: timestamp });
 export type UsageList = Infer<typeof usageList>;
+
+export const TURN_USAGE_KINDS = ["chat", "routine", "check-in"] as const;
+export const BACKGROUND_USAGE_KINDS = ["compaction", "routing", "permission-review", "soul", "catch-up", "skill-loop"] as const;
+export const USAGE_KINDS = [...TURN_USAGE_KINDS, "worker", ...BACKGROUND_USAGE_KINDS] as const;
+export type UsageKind = (typeof USAGE_KINDS)[number];
+export type BackgroundUsageKind = (typeof BACKGROUND_USAGE_KINDS)[number];
+
+export function isBackgroundUsage(kind: UsageKind): kind is BackgroundUsageKind {
+  return (BACKGROUND_USAGE_KINDS as readonly string[]).includes(kind);
+}
+
+export const MAX_TOKEN_USAGE_ROWS = 2000;
+
+export const tokenUsageRow = object({
+  bot: nullable(id),
+  botName: nullable(label),
+  model: nullable(modelId),
+  kind: oneOf(USAGE_KINDS),
+  calls: integer({ min: 1 }),
+  input: count,
+  output: count,
+  cacheRead: nullable(count),
+  cacheWrite: nullable(count),
+  cacheInput: count,
+  costUsd: nullable(number({ min: 0 })),
+});
+export type TokenUsageRow = Infer<typeof tokenUsageRow>;
+
+export const tokenUsage = object({
+  since: timestamp,
+  until: timestamp,
+  rows: array(tokenUsageRow, { max: MAX_TOKEN_USAGE_ROWS }),
+});
+export type TokenUsage = Infer<typeof tokenUsage>;

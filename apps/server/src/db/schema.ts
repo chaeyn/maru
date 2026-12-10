@@ -1423,6 +1423,62 @@ CREATE TABLE turn_usage (
 );
 `;
 
+export const MODEL_USAGE_KINDS = [
+  "chat",
+  "routine",
+  "check-in",
+  "worker",
+  "compaction",
+  "routing",
+  "permission-review",
+  "soul",
+  "catch-up",
+  "skill-loop",
+] as const;
+
+const MODEL_USAGE_SQL = `
+CREATE TABLE model_usage (
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN (${sqlTextList(MODEL_USAGE_KINDS)})),
+  turn_id TEXT REFERENCES turns (id) ON DELETE SET NULL,
+  bot_id TEXT,
+  conversation_id TEXT,
+  account_id TEXT NOT NULL,
+  model TEXT NOT NULL,
+  wire TEXT NOT NULL,
+  input INTEGER NOT NULL CHECK (input >= 0),
+  cache_read INTEGER CHECK (cache_read IS NULL OR cache_read >= 0),
+  cache_write INTEGER CHECK (cache_write IS NULL OR cache_write >= 0),
+  output INTEGER NOT NULL CHECK (output >= 0),
+  cost_usd REAL CHECK (cost_usd IS NULL OR cost_usd >= 0),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX model_usage_turn ON model_usage (turn_id);
+CREATE INDEX model_usage_created ON model_usage (created_at);
+CREATE INDEX model_usage_spend ON model_usage (account_id) WHERE cost_usd IS NOT NULL;
+
+INSERT INTO model_usage (kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, created_at)
+SELECT
+  CASE turns.trigger WHEN 'routine' THEN 'routine' WHEN 'wake' THEN 'check-in' ELSE 'chat' END,
+  turn_usage.turn_id,
+  conversations.bot_id,
+  turns.conversation_id,
+  turn_usage.account_id,
+  turn_usage.model,
+  turn_usage.wire,
+  turn_usage.input,
+  turn_usage.cache_read,
+  turn_usage.cache_write,
+  turn_usage.output,
+  turn_usage.created_at
+FROM turn_usage
+JOIN turns ON turns.id = turn_usage.turn_id
+LEFT JOIN conversations ON conversations.id = turns.conversation_id
+ORDER BY turn_usage.created_at, turn_usage.turn_id, turn_usage.seq;
+
+DROP TABLE turn_usage;
+`;
+
 const AGENT_CONNECTED_DEFAULT_SQL = `
 CREATE TABLE agent_disconnects (
   device_id TEXT NOT NULL REFERENCES devices (id),
@@ -1815,6 +1871,11 @@ ALTER TABLE bots ADD COLUMN check_in_fingerprint TEXT;
 ALTER TABLE bots ADD COLUMN check_in_fired_at TEXT;
 ALTER TABLE routines ADD COLUMN failures INTEGER NOT NULL DEFAULT 0 CHECK (failures >= 0);
 `,
+  },
+  {
+    version: 69,
+    name: "model_usage",
+    sql: MODEL_USAGE_SQL,
   },
 ];
 

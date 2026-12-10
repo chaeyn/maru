@@ -22,7 +22,8 @@ import {
 import { runOptimisticMutation } from './optimisticMutation'
 import { ChoiceMenu } from './ChatControls'
 import { MemoryFactsPanel } from './MemoryFactsPanel'
-import { ConfirmDelete, ItemEditor, downloadText } from './MemoryFileDialogs'
+import { downloadText, MARKDOWN } from '../download'
+import { ConfirmDelete, ItemEditor } from './MemoryFileDialogs'
 import { historyLabel, itemDetail, pickMemoryAgent } from './memorySettingsText'
 import { selectCurrentAgent } from './store'
 import { Group, Row } from './ui'
@@ -99,7 +100,7 @@ function TypePanel({
       if ('error' in file) continue
       chunks.push(`# ${item.name}\n\n${file.content}\n`)
     }
-    downloadText(`${agentId}-${type}.md`, chunks.join('\n---\n\n'))
+    downloadText(`${agentId}-${type}.md`, chunks.join('\n---\n\n'), MARKDOWN)
     setStatus(t('memory.exported'))
   }
 

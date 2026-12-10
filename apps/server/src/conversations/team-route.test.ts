@@ -126,6 +126,9 @@ describe("team routing", () => {
       expect(turnsIn(world.db, teamId)).toBe(1);
       expect(userTexts(world.turnRequests[beforeLeadTurn])).toContain(`${TEAM_PASSIVE_READ_LINE}\nand the budget?`);
       expect(routeOf(await teamPost(world, teamId, "p2")).done).toEqual(["ada", "lead"]);
+      const routing = world.db.prepare("SELECT bot_id, conversation_id, turn_id, input FROM model_usage WHERE kind = 'routing'").all();
+      expect(routing).toEqual(world.routerPrompts.map(() => ({ bot_id: "lead", conversation_id: teamId, turn_id: null, input: 500 })));
+      if (backend === "leader") expect(routing.length).toBeGreaterThan(0);
     });
 
     it(`routes an explicit mention only to the named members while the leader is busy (${backend})`, async () => {
@@ -646,7 +649,11 @@ function provider(script: Script, routerPrompts: string[], systems: string[], tu
           read: pick.read ?? [],
           alert: pick.alert ?? [],
         });
-        return events([{ type: "tool_call", call: { id: "call-1", name: "team_route", arguments: args } }, done("tool_use")]);
+        return events([
+          { type: "tool_call", call: { id: "call-1", name: "team_route", arguments: args } },
+          { type: "usage", input: 500, output: 20, cacheRead: null, cacheWrite: null },
+          done("tool_use"),
+        ]);
       }
       turnRequests.push(request);
       systems.push(system);

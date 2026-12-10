@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { isPlainObject } from "@chaeyn/maru-protocol";
 import { createBot, listBots } from "../bots/bots.js";
 import { insertMessage, readConversationPage } from "../conversations/messages.js";
-import { readTurnUsage } from "../conversations/turn-usage.js";
+import { readTurnUsage } from "../usage/model-usage.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { Hub } from "../protocol/hub.js";
@@ -19,6 +19,7 @@ import { settleSoulWork } from "../bots/soul-fast.js";
 import { applyTaskUpdate } from "../models/tasks.js";
 import { updateSettings } from "../settings/settings.js";
 import { SUMMARY_SECTIONS } from "./compact.js";
+import { readTokenUsage } from "../usage/tokens.js";
 import { sendConversation, type LoopHost } from "./engine.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
@@ -65,6 +66,36 @@ describe("compaction", () => {
       context_summary: SUMMARY,
       summarized_through_seq: oldSeq,
     });
+  });
+
+  it("stores the summary call as a compaction row of the bot and of the turn", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    insertWindow(db);
+    insertOld(db, conversationId);
+    const host = makeHost(db, {
+      wire: "messages",
+      models: () => Promise.resolve({ models: [], builtIn: false }),
+      stream: (request) =>
+        isSummary(request)
+          ? events([{ type: "text", text: SUMMARY }, { type: "usage", input: 900, output: 40, cacheRead: null, cacheWrite: null }, done("end")])
+          : events([{ type: "text", text: "pong" }, { type: "usage", input: 300, output: 2, cacheRead: 250, cacheWrite: 0 }, done("end")]),
+      classify: () => failure("network", "stop", "failed"),
+    });
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await settle(db, sent.turn);
+
+    expect(db.prepare("SELECT kind, turn_id, bot_id, conversation_id, model, input, output, cache_read FROM model_usage ORDER BY id").all()).toEqual([
+      { kind: "compaction", turn_id: sent.turn, bot_id: "bot-1", conversation_id: conversationId, model: "model-a", input: 900, output: 40, cache_read: null },
+      { kind: "chat", turn_id: sent.turn, bot_id: "bot-1", conversation_id: conversationId, model: "model-a", input: 300, output: 2, cache_read: 250 },
+    ]);
+    const turn = readConversationPage(db, { conversation: conversationId }).turns.find((item) => item.id === sent.turn);
+    expect(turn?.usage).toEqual({ input: 1200, cacheRead: 250, cacheWrite: 0, output: 42, reports: 2 });
+    const day = readTokenUsage(db, "2026-01-02T00:00:00.000Z", new Date(NOW)).rows;
+    expect(day.map((row) => [row.kind, row.calls, row.input, row.output])).toEqual([
+      ["compaction", 1, 900, 40],
+      ["chat", 1, 300, 2],
+    ]);
   });
 
   it("counts Korean text as one token per character, and English text as before", async () => {

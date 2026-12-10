@@ -94,6 +94,7 @@ import { backupStatus, setBackupSchedule, type DeviceOf } from "../backup/schedu
 import { queryCollection } from "../documents/collections.js";
 import { listUsage, usageAccountsChanged, usageChanged } from "../usage/list.js";
 import type { UsageDeps } from "../usage/read.js";
+import { readTokenUsage } from "../usage/tokens.js";
 import { backlinksFor, searchDocuments } from "../documents/search.js";
 import { documentImport } from "../documents/import/core.js";
 import type { VaultHost } from "../vault/host.js";
@@ -679,6 +680,7 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
   "backup.status": (services) => backupStatus(services),
   "backup.schedule": (services, _caller, params) => setBackupSchedule(services, params),
   "usage.list": (services, _caller, params) => listUsage(services, params),
+  "usage.tokens": ({ db, now }, _caller, params) => readTokenUsage(db, params.since, now()),
   "media.size": ({ db }) => mediaSize(db),
   "document.move": ({ db, now, hub }, caller, params) => documentStore(db, now, hub).move(params, caller),
   "document.trash": ({ db, now, hub }, caller, params) => documentStore(db, now, hub).trash(params, caller),

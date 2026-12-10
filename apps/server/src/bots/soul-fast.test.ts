@@ -47,6 +47,9 @@ describe("first SOUL draft", () => {
     expect(soulHistory(world.soulHost, world.botId, undefined).map((change) => change.source)).toEqual(["draft", "draft", "draft"]);
     expect(readConversationPage(world.host.db, { conversation: world.conversationId }).messages.filter((row) => row.kind === "event")).toEqual([]);
     expect(world.requests[0]?.messages.map((message) => ("text" in message ? message.text : "")).join("")).toContain("Do not touch billing.");
+    expect(world.host.db.prepare("SELECT kind, bot_id, conversation_id, turn_id, account_id, model, input, output FROM model_usage").all()).toEqual([
+      { kind: "soul", bot_id: "bot-1", conversation_id: null, turn_id: null, account_id: "acct-1", model: "fast-model", input: 120, output: 30 },
+    ]);
   });
 
   it("holds the draft as pending when SOUL changes need approval", async () => {
@@ -211,7 +214,11 @@ async function seed(options: { fast: boolean; instructions: string }): Promise<W
     models: () => Promise.resolve({ models: [], builtIn: false }),
     stream(request) {
       world.requests.push(request);
-      const events: ModelEvent[] = [{ type: "text", text: world.answer }, { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined }];
+      const events: ModelEvent[] = [
+        { type: "text", text: world.answer },
+        { type: "usage", input: 120, output: 30, cacheRead: null, cacheWrite: null },
+        { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined },
+      ];
       return (async function* () {
         await Promise.resolve();
         yield* events;

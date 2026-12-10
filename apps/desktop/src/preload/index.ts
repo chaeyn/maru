@@ -33,6 +33,8 @@ import { MEDIA_SIZE_CHANNEL, type MediaApi, type MediaSizeResult } from '../shar
 import {
   USAGE_CHANNEL,
   USAGE_EVENT_CHANNEL,
+  USAGE_TOKENS_CHANNEL,
+  type TokenUsageResult,
   type UsageApi,
   type UsageListResult,
   type UsageListView,
@@ -691,6 +693,7 @@ const importApi: ImportApi = {
 
 const usage: UsageApi = {
   list: (refresh) => ipcRenderer.invoke(USAGE_CHANNEL, refresh) as Promise<UsageListResult>,
+  tokens: (since) => ipcRenderer.invoke(USAGE_TOKENS_CHANNEL, since) as Promise<TokenUsageResult>,
   onList: (callback) => {
     const listener = (_event: IpcRendererEvent, list: UsageListView) => callback(list)
     ipcRenderer.on(USAGE_EVENT_CHANNEL, listener)

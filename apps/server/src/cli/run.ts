@@ -14,7 +14,7 @@ import { APPROVAL_USAGE, parseApprovalArgs, runApproval, type ApprovalArgs } fro
 
 import { parseBackupCommand, parseBackupFile, runBackupSchedule, runBackupStatus, type BackupCommand } from "./backup.js";
 import { MEDIA_COMMAND_USAGE, parseMediaCommand, runMediaSize, type MediaCommand } from "./media.js";
-import { parseUsageCommand, runUsage, USAGE_COMMAND_USAGE, type UsageCommand } from "./usage.js";
+import { parseUsageCommand, runTokenUsage, runUsage, USAGE_COMMAND_USAGE, type UsageCommand } from "./usage.js";
 import { BOT_USAGE, parseBotArgs, runBot, type BotArgs } from "./bot.js";
 import { parseImportArgs, type ImportArgs } from "./import.js";
 import { CONNECTOR_USAGE, parseConnectorArgs, runConnector, type ConnectorArgs } from "./connector.js";
@@ -472,6 +472,9 @@ export async function run(argv: readonly string[], options: RunOptions = {}): Pr
     }
     if (parsed.command === "usage") {
       return { exitCode: 0, stdout: await runUsage(parsed.refresh, dataPaths(dataDir).socketPath, env), stderr: "" };
+    }
+    if (parsed.command === "usage-tokens") {
+      return { exitCode: 0, stdout: await runTokenUsage(parsed.days, dataPaths(dataDir).socketPath, env), stderr: "" };
     }
     if (parsed.command === "media") {
       return { exitCode: 0, stdout: await runMediaSize(dataPaths(dataDir).socketPath, env), stderr: "" };

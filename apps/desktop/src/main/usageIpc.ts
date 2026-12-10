@@ -1,6 +1,12 @@
 import type { IpcMain } from 'electron'
 import { engineName, type EventFrame, type Result } from '@chaeyn/maru-protocol'
-import { USAGE_CHANNEL, USAGE_EVENT_CHANNEL, type UsageListResult } from '../shared/usage'
+import {
+  USAGE_CHANNEL,
+  USAGE_EVENT_CHANNEL,
+  USAGE_TOKENS_CHANNEL,
+  type TokenUsageResult,
+  type UsageListResult,
+} from '../shared/usage'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
@@ -11,6 +17,7 @@ export type UsageIpcDeps = {
     webContents: { send?(channel: string, ...args: unknown[]): void }
   } | null
   call: (refresh: boolean) => Promise<Result<'usage.list'>>
+  tokens: (since: string) => Promise<Result<'usage.tokens'>>
   onEvent?: (listener: (frame: EventFrame) => void) => () => void
 }
 
@@ -62,6 +69,16 @@ export function registerUsageIpc(deps: UsageIpcDeps): () => void {
       return { ok: false, reason: usageReason(error) }
     }
   })
+  deps.ipc.handle(USAGE_TOKENS_CHANNEL, async (event, raw: unknown): Promise<TokenUsageResult> => {
+    if (!fromAppWindow(deps.getWindow, event.sender) || typeof raw !== 'string') {
+      return { ok: false, reason: 'Usage is not available' }
+    }
+    try {
+      return { ok: true, usage: await deps.tokens(raw) }
+    } catch (error) {
+      return { ok: false, reason: usageReason(error) }
+    }
+  })
   const stopEvents = deps.onEvent?.((frame) => {
     if (frame.event !== 'usage') return
     const window = deps.getWindow()
@@ -71,5 +88,6 @@ export function registerUsageIpc(deps: UsageIpcDeps): () => void {
   return () => {
     stopEvents?.()
     deps.ipc.removeHandler(USAGE_CHANNEL)
+    deps.ipc.removeHandler(USAGE_TOKENS_CHANNEL)
   }
 }

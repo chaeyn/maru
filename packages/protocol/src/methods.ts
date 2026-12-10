@@ -137,6 +137,7 @@ import {
   collectionRow,
   collectionSort,
   usageList,
+  tokenUsage,
   releaseVersion,
 } from "./model.js";
 import { COMPUTER_METHODS } from "./computer.js";
@@ -1265,6 +1266,10 @@ export const METHODS = {
   "usage.list": {
     params: object({}, { refresh: onlyTrue }),
     result: usageList,
+  },
+  "usage.tokens": {
+    params: object({ since: timestamp }),
+    result: tokenUsage,
   },
   "media.size": {
     params: empty,

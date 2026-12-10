@@ -19,6 +19,7 @@ import { system } from './messages/system'
 import { voice } from './messages/voice'
 import { websearch } from './messages/websearch'
 import { typesafe } from './messages/typesafe'
+import { usage } from './messages/usage'
 import { work } from './messages/work'
 import { workspace } from './messages/workspace'
 
@@ -45,6 +46,7 @@ export const CATALOGS = {
   typesafe,
   voice,
   feedback,
+  usage,
 } as const
 
 type Parts = (typeof CATALOGS)[keyof typeof CATALOGS]['en']

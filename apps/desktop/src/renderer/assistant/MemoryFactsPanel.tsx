@@ -21,7 +21,8 @@ import {
 import { formatBytes } from '../../shared/memory-prefs'
 import { useT } from '../i18n'
 import { appendMemoryHistory } from './memoryPrefs'
-import { ConfirmDelete, ItemEditor, downloadText } from './MemoryFileDialogs'
+import { downloadText, MARKDOWN } from '../download'
+import { ConfirmDelete, ItemEditor } from './MemoryFileDialogs'
 
 type LoadedFacts = {
   factsFile: MemoryFile
@@ -404,6 +405,7 @@ export function MemoryFactsPanel({
     downloadText(
       `${agentId}-facts.md`,
       `# ${loaded.factsFile.name}\n\n${loaded.factsFile.content}\n`,
+      MARKDOWN,
     )
     setStatus({ text: t('memory.exported'), failed: false })
   }
