@@ -124,6 +124,31 @@ describe("one Claude Agent SDK session per conversation", () => {
     expect(existsSync(sessionFile(ACCOUNT, query(sdk, 0).options.sessionId ?? ""))).toBe(false);
   });
 
+  it("keeps a chat session for 1 hour and a background session for 5 minutes, and tells the engine which", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-06T10:00:00.000Z"));
+    const sdk = engine();
+    const chat = (request: ModelRequest): ModelRequest => ({ ...request, cacheTtl: "1h" });
+    const routine = (request: ModelRequest): ModelRequest => ({ ...request, cacheTtl: "5m" });
+    await turn(sdk, chat(FIRST));
+    vi.setSystemTime(new Date("2026-12-06T10:00:00.000Z").getTime() + 60 * MINUTE);
+    await turn(sdk, chat(SECOND));
+    vi.setSystemTime(new Date("2026-12-06T11:00:00.000Z").getTime() + 60 * MINUTE + 1_000);
+    await turn(sdk, chat(THIRD));
+
+    expect(query(sdk, 1).options.resume).toBe(query(sdk, 0).options.sessionId);
+    expect(query(sdk, 2).options.resume).toBeUndefined();
+    expect(query(sdk, 0).options.env["CLAUDE_CODE_PROMPT_CACHE_TTL"]).toBe("1h");
+
+    await forgetSdkSessions({});
+    vi.setSystemTime(new Date("2026-12-06T13:00:00.000Z"));
+    await turn(sdk, routine(FIRST));
+    vi.setSystemTime(new Date("2026-12-06T13:00:00.000Z").getTime() + 5 * MINUTE + 1_000);
+    await turn(sdk, routine(SECOND));
+    expect(query(sdk, 4).options.resume).toBeUndefined();
+    expect(query(sdk, 3).options.env["CLAUDE_CODE_PROMPT_CACHE_TTL"]).toBe("5m");
+  });
+
   it("forgets the session and deletes its file when the conversation is closed", async () => {
     const sdk = engine();
     await turn(sdk, FIRST);

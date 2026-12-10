@@ -20,7 +20,7 @@ import { classifyAgent } from "./classify.js";
 import { isSdkAccount, streamSdk } from "./sdk.js";
 import { CHAT_ENGINES } from "./engines.js";
 import { AgentError, STEP_LIMIT_FAILURE, fromEngine } from "./error.js";
-import { LIVE_IDLE_MS, MAX_LIVE, closeAgentConversations as closeLiveConversations, listAgentModels, readAgentSignIn, runAgentSession, type AgentCommand, type AgentSession } from "./pool.js";
+import { MAX_LIVE, closeAgentConversations as closeLiveConversations, listAgentModels, readAgentSignIn, runAgentSession, type AgentCommand, type AgentSession } from "./pool.js";
 import { forgetSdkSessions } from "./sdk-sessions.js";
 
 export { classifyAgent };
@@ -40,7 +40,7 @@ type AgentRuntime = {
   readonly command: readonly string[] | undefined;
   readonly env: Readonly<Record<string, string>>;
   readonly idleMs: number;
-  readonly liveIdleMs: number;
+  readonly liveIdleMs: number | undefined;
   readonly maxLive: number;
 };
 
@@ -98,7 +98,7 @@ function resolveRuntime(options: AgentProviderOptions): AgentRuntime {
     command: picked.command,
     env: picked.env ?? {},
     idleMs: picked.idleMs ?? CLAUDE_IDLE_MS,
-    liveIdleMs: picked.liveIdleMs ?? LIVE_IDLE_MS,
+    liveIdleMs: picked.liveIdleMs,
     maxLive: picked.maxLive ?? maxLiveFrom(process.env),
   };
 }
@@ -153,10 +153,12 @@ async function* streamAgent(
     wake = undefined;
     if (resolve !== undefined) resolve();
   };
+  const command = await agentCommand(provider, account);
   const task = runAgentSession({
-    ...(await agentCommand(provider, account)),
+    ...command,
+    env: account.provider === "claude" && request.cacheTtl !== undefined ? { CLAUDE_CODE_PROMPT_CACHE_TTL: request.cacheTtl, ...command.env } : command.env,
     cwd,
-    liveIdleMs: provider.liveIdleMs,
+    ...(provider.liveIdleMs === undefined ? {} : { liveIdleMs: provider.liveIdleMs }),
     maxLive: provider.maxLive,
     request,
     ...(callOptions?.conversation === undefined ? {} : { conversation: callOptions.conversation }),

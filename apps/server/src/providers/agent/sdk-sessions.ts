@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { sdkHomeRoot } from "../../engines/claude-sdk.js";
-import { PROMPT_CACHE_MS, type ModelContent, type ModelRequest } from "../types.js";
+import { CACHE_TTL_MS, type CacheTtl, type ModelContent, type ModelRequest } from "../types.js";
 import { deltaFrom, digest, messagePrint } from "./delta.js";
 import type { AgentConversation } from "./pool.js";
 
@@ -15,6 +15,7 @@ export type SdkTurn = {
   readonly model: string;
   readonly system: string;
   readonly messages: readonly ModelContent[];
+  readonly ttl: CacheTtl;
 };
 
 export type SdkSession = {
@@ -25,6 +26,7 @@ export type SdkSession = {
   readonly model: string;
   readonly system: string;
   readonly cost: number;
+  readonly ttl: CacheTtl;
   readonly lastUsedAt: number;
 };
 
@@ -45,6 +47,7 @@ export function sdkTurn(conversation: AgentConversation, account: string, cwd: s
     model: request.model,
     system: digest(request.system ?? ""),
     messages: request.messages,
+    ttl: request.cacheTtl ?? "5m",
   };
 }
 
@@ -99,6 +102,7 @@ async function keepSession(turn: SdkTurn, id: string, sent: readonly string[], c
     model: turn.model,
     system: turn.system,
     cost,
+    ttl: turn.ttl,
     lastUsedAt: now,
   });
   if (replaced !== undefined && replaced.id !== id) await dropSession(replaced.id);
@@ -132,7 +136,7 @@ function resumeFrom(
   if (known.cwd !== turn.cwd) return { from: null, reason: "folder changed" };
   if (known.model !== turn.model) return { from: null, reason: "model changed" };
   if (known.system !== turn.system) return { from: null, reason: "system prompt changed" };
-  if (now - known.lastUsedAt > PROMPT_CACHE_MS) return { from: null, reason: "idle" };
+  if (now - known.lastUsedAt > CACHE_TTL_MS[known.ttl]) return { from: null, reason: "idle" };
   const from = deltaFrom(known.sent, turn.messages);
   if (from === null) return { from: null, reason: "history changed" };
   return { from, reason: "" };
@@ -140,7 +144,7 @@ function resumeFrom(
 
 async function removeIdle(now: number): Promise<void> {
   for (const [key, session] of [...sessions]) {
-    if (now - session.lastUsedAt <= PROMPT_CACHE_MS) continue;
+    if (now - session.lastUsedAt <= CACHE_TTL_MS[session.ttl]) continue;
     sessions.delete(key);
     await dropSession(session.id);
   }

@@ -6,7 +6,7 @@ import { createBot } from "../bots/bots.js";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import type { ModelEvent, Provider, ProviderAccount } from "../providers/types.js";
-import { meteredStream, recordModelUsage, turnUsageKind } from "./model-usage.js";
+import { meteredStream, recordModelUsage, turnCacheTtl, turnUsageKind } from "./model-usage.js";
 
 const NOW = "2026-03-10T09:00:00.000Z";
 const SOURCE = join(import.meta.dirname, "..");
@@ -52,6 +52,12 @@ describe("metered model calls", () => {
     expect(turnUsageKind("bot")).toBe("chat");
     expect(turnUsageKind("routine")).toBe("routine");
     expect(turnUsageKind("wake")).toBe("check-in");
+  });
+
+  it("keeps the cache 1 hour for a person's chat and 5 minutes for a turn the bot or a schedule starts", () => {
+    for (const trigger of ["user", "retry", "bot", "worker", "connect", "resume"] as const) expect(turnCacheTtl(trigger)).toBe("1h");
+    expect(turnCacheTtl("routine")).toBe("5m");
+    expect(turnCacheTtl("wake")).toBe("5m");
   });
 
   it("is the only way the server calls a model outside a turn", () => {

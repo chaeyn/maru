@@ -19,7 +19,7 @@ import {
 } from "../../engines/resolve.js";
 import type { UsageWindow } from "@chaeyn/maru-protocol";
 import { MODEL_TOOLS } from "../../tools/catalog.js";
-import { PROMPT_CACHE_MS, endedByBot, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelContent, type ModelRequest, type Usage } from "../types.js";
+import { CACHE_TTL_MS, endedByBot, type AgentToolCall, type AgentToolResult, type ContentBlock, type ModelContent, type ModelRequest, type Usage } from "../types.js";
 import { AUTH_REQUIRED, isAgentAuthError } from "./classify.js";
 import { deltaFrom, digest, messagePrint } from "./delta.js";
 import { CHAT_ENGINES, type AfterReply, type ChatEngine } from "./engines.js";
@@ -53,7 +53,6 @@ export function setAgentWritingBeatMs(next: number | null): void {
   writingBeatMs = next;
 }
 
-export const LIVE_IDLE_MS = PROMPT_CACHE_MS;
 export const MAX_LIVE = 6;
 
 const CALLS_AFTER_LIMIT = 2;
@@ -633,7 +632,7 @@ async function afterTurn(live: Live, clean: boolean, agentFailed: boolean, input
   } else {
     live.failed = false;
   }
-  armLiveIdle(live, input.liveIdleMs ?? LIVE_IDLE_MS);
+  armLiveIdle(live, input.liveIdleMs ?? CACHE_TTL_MS[input.request.cacheTtl ?? "5m"]);
 }
 
 function brokenAfterFailure(live: Live, agentFailed: boolean, signal: AbortSignal | undefined): string | null {
