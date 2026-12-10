@@ -29,7 +29,7 @@ When the person comes back after an hour or more and three or more new messages 
 
 The rule lives on the server, in `catchUpDue(awayMinutes, count)`: a catch-up is due when `awayMinutes` is at least 60 (`CATCH_UP_AWAY_MINUTES`) and `count` is at least 3 (`CATCH_UP_MIN_MESSAGES`).
 
-- **Away.** The app keeps the time of the last input in the window (key, pointer, wheel, or window focus) in `localStorage` (`maru.lastActiveAt`, written at most every 30 seconds). Input that comes 60 minutes or more after the last one is a return, and its gap is the away time. Opening the app counts the gap since the last saved input, so a closed app counts as away. A return counts for chats opened during the next hour.
+- **Away.** The renderer starts the clock when it loads and keeps the time of the last input in the window (a key or pointer press, or pointer movement and wheel while the window has focus, or the window gaining focus) in `localStorage` (`maru.lastActiveAt`, written at most every 30 seconds). Input that comes 60 minutes or more after the last one is a return, and its gap is the away time. Opening the app counts the gap since the last saved input, so a closed app counts as away. A return counts for chats opened during the next hour.
 - **Count.** The rows after the read position that the unread count counts (spec 0024: assistant, card, and file rows, sent progress, no exchange rows). In a team chat the count also takes the seat rows written after the read position's time.
 - **Read position.** The `readSeq` the app captured when it opened the chat, before the open marks it read. It is the key for the cache and the dismissal.
 
@@ -47,14 +47,14 @@ Both methods are app methods with no CLI command (`HANDSHAKE_METHODS`). Only the
 | Kind | List | From |
 | --- | --- | --- |
 | `note` | done | a model line |
-| `worker` | done | a Worker of the chat that ended `done` after the read position |
+| `worker` | done | a Worker of the chat that ended `done` after the read position and that the person has not seen |
 | `file` | done | an assistant row with attachments or a file post |
 | `question` | decide | a model line |
 | `ask` | decide | a choice card with no answer |
 | `approval` | decide | a run card with no outcome, or a secret card with no outcome that has not expired |
-| `failed` | decide | a card with an error (a failed routine run), or a Worker that ended `failed` after the read position |
+| `failed` | decide | a card with an error (a failed routine run), or an unseen Worker that ended `failed` after the read position |
 
-A Worker item points at the first bubble written at or after the Worker ended, so the jump lands on the bot's report.
+A Worker counts as ended after the read position when its last change is later than the row at the read position and its `seen` flag is still off, so a Worker the person opened before leaving stays out. A Worker item points at the first bubble written at or after that change, so the jump lands on the bot's report.
 
 The server answers `null` when the rule is not met or when the catch-up was dismissed for that read position. An unknown conversation is `not_found`.
 
@@ -62,13 +62,13 @@ The server answers `null` when the rule is not met or when the catch-up was dism
 
 With a fast task model set (`backgroundTarget`), the server sends the rows after the read position to that model, one line per user, assistant, and card row (`[n] Author: text`, each cut at 300 characters). When the lines pass 12,000 characters, the oldest are left out. The model answers JSON with `done` and `decide` lines that name a row by number. Lines that name an unknown row are dropped. The view keeps the structural decisions first, then adds the model's questions for other rows. `done` holds the model's lines.
 
-The answer is stored in `catch_ups` (migration 67) under the conversation and read position, so a second read answers the same view without a model call. The model call shares the 8-second limit of the other fast calls. With no fast model, a timeout, or an answer that is not the JSON shape, the server answers the structural lists with `source: "structure"` and stores nothing, so a later read can still get a summary.
+The model's lines are stored in `catch_ups` (migration 67) under the conversation and read position, so a second read makes no model call. The count and the structural lists are worked out again on every read, so a card answered since then leaves the decisions. Model questions about a row that already has a structural decision are not stored. The model call shares the 8-second limit of the other fast calls. With no fast model, a timeout, or an answer that is not the JSON shape, the server answers the structural lists with `source: "structure"` and stores nothing, so a later read can still get a summary.
 
 `conversation.catchUp.dismiss` sets `dismissed` on the same row, so the view does not come back for that read position. A later read position is a new row.
 
 ## Desktop
 
-- `useCatchUp(sessionKey, readSeq)` asks once per opened chat and read position when the server lists `conversation.catchUp` (`useServerFeature`) and the away time is at least an hour. A server without the method shows nothing: the person did not ask for the view, so it shows no update notice.
+- `useCatchUp(sessionKey, readSeq)` asks when a chat opens at a new read position when the server lists `conversation.catchUp` (`useServerFeature`) and the away time is at least an hour. A card for an earlier read position is dropped when the chat opens at a new one. A server without the method shows nothing: the person did not ask for the view, so it shows no update notice.
 - The main process maps the session key to the conversation (`main/server/catch-up.ts`) over the `catch-up:get` and `catch-up:dismiss` channels.
 - The card sits above the thread, inside the conversation column, and stays when the chat is marked read. It is described in DESIGN.md (Catch-up card).
 
