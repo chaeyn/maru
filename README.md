@@ -52,28 +52,28 @@ Stable releases are published for the macOS arm64 desktop app (current: see [rel
 
 ## Install
 
-Full guide: [docs/install.md](docs/install.md). An AI coding agent can follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md) ([llms.txt](llms.txt)).
+About 5 minutes. Full guide: [docs/install.md](docs/install.md). An AI coding agent can follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md) ([llms.txt](llms.txt)); it needs no GitHub sign-in.
 
-**1. Maru Server** on the computer that stays on (a home server, or your Mac). Needs Node 24+ and npm; on Linux also `make`, `python3`, and a C++ compiler.
+**On a Mac (Apple Silicon).** Install the desktop app. It installs and runs Maru Server on this Mac when it first opens, so you need no Node or npm.
+
+```sh
+curl -fsSL https://maru.chaeyn.com/install.sh | sh
+```
+
+It downloads the signed and notarized app from [`releases.maru.chaeyn.com`](https://releases.maru.chaeyn.com), checks its SHA-512, and installs it into Applications. `MARU_CHANNEL=beta` installs the Beta line. To install by hand, download the stable DMG from the [latest release](https://github.com/chaeyn/maru/releases/latest). Open Maru and follow **Get started**.
+
+**On a Linux server** that stays on. Needs Node 24+, npm, `make`, `python3`, and a C++ compiler.
 
 ```sh
 curl -fsSL https://maru.chaeyn.com/install.sh | sh -s -- --server --service
 maru status
 ```
 
-The installer downloads the release source from GitHub, builds the server into `~/.local/share/maru-server`, and links `~/.local/bin/maru`.
-
-**2. Desktop app** (macOS, Apple Silicon):
-
-```sh
-curl -fsSL https://maru.chaeyn.com/install.sh | sh
-```
-
-It downloads the signed and notarized app from [`releases.maru.chaeyn.com`](https://releases.maru.chaeyn.com), checks its SHA-512, and installs it into Applications. `MARU_CHANNEL=beta` installs the Beta line. To install by hand, download the stable DMG from the [latest release](https://github.com/chaeyn/maru/releases/latest).
+The installer downloads the release source from GitHub, builds the server into `~/.local/share/maru-server`, and links `~/.local/bin/maru`. On a Mac, `--server` only prints a note that the app installs the server.
 
 **From a checkout.** To install your own build, clone the repository and run the installer from it: `MARU_SERVER_SOURCE=<checkout> sh scripts/install.sh --server --service`.
 
-**3. Pair and sign in.** On the server, run `maru device pair <name>` and enter the code in the app. Then connect a model account on the **Models** page and send your first message.
+**Pair and sign in.** In **Get started**, pick **This computer** or your server over ssh. To pair by hand, run `maru device pair <name>` on the server and enter the code in the app. Then connect a model account on the **Models** page and send your first message.
 
 The app updates itself. If it cannot connect, **Settings → Connection → Diagnostics** names the cause and has **Copy diagnostics**.
 

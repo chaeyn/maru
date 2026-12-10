@@ -145,30 +145,30 @@
                   <button
                     type="button"
                     role="tab"
-                    id="hero-tab-server"
+                    id="hero-tab-desktop"
                     class="tab-button"
                     aria-selected="true"
-                    aria-controls="hero-panel-server"
-                    data-note="Linux or macOS: builds Maru Server and starts the user service"
+                    aria-controls="hero-panel-desktop"
+                    data-note="macOS Apple Silicon (arm64): verifies SHA-512 and installs Maru.app"
                   >
-                    Server
+                    Desktop
                   </button>
                   <button
                     type="button"
                     role="tab"
-                    id="hero-tab-desktop"
+                    id="hero-tab-server"
                     class="tab-button"
                     aria-selected="false"
-                    aria-controls="hero-panel-desktop"
+                    aria-controls="hero-panel-server"
                     tabindex="-1"
-                    data-note="macOS Apple Silicon (arm64): verifies SHA-256 and installs Maru.app"
+                    data-note="Linux: builds Maru Server and starts the user service"
                   >
-                    Desktop
+                    Server
                   </button>
                 </div>
                 <span class="install-note" data-install-note
-                  >Linux or macOS: builds Maru Server and starts the user
-                  service</span
+                  >macOS Apple Silicon (arm64): verifies SHA-512 and installs
+                  Maru.app</span
                 >
               </div>
 
@@ -215,8 +215,8 @@
             </div>
 
             <div class="requirements-line">
-              <span>Server: Linux or macOS, Node.js 24+, npm, tmux 3.2+</span>
-              <span>Desktop: macOS on Apple Silicon (arm64)</span>
+              <span>Server: Linux, Node.js 24+, npm</span>
+              <span>Desktop: macOS on Apple Silicon (arm64), installs its own server</span>
               <a href="https://github.com/chaeyn/maru/blob/main/docs/install.md"
                 >Install guide</a
               >
@@ -262,9 +262,9 @@
       <section id="try" class="section section-alt">
         <div class="container">
           <div class="section-header">
-            <h2 class="section-title">Try it in 3 minutes</h2>
+            <h2 class="section-title">Try it in 5 minutes</h2>
             <p class="section-lead">
-              Four steps from a Linux box or Mac to your first reply.
+              Four steps from a Mac or a Linux server to your first reply.
             </p>
           </div>
 
@@ -272,23 +272,19 @@
             <article class="step-card">
               <div class="step-head">
                 <span class="step-number">1</span>
-                <h3 class="step-title">Install Maru Server</h3>
+                <h3 class="step-title">Install the Mac app</h3>
               </div>
               <p class="step-body">
-                Installs into <code>~/.local/share/maru-server</code>, binds
-                <code>127.0.0.1:8787</code>, and registers a launchd or systemd
-                user service.
+                On a Mac the app installs and runs Maru Server for you when it
+                first opens, so you need no Node or npm.
               </p>
               <div class="inline-cmd">
-                <code
-                  >curl -fsSL https://maru.chaeyn.com/install.sh | sh -s --
-                  --server --service</code
-                >
+                <code>curl -fsSL https://maru.chaeyn.com/install.sh | sh</code>
                 <button
                   type="button"
                   class="copy-button"
-                  data-copy-text="curl -fsSL https://maru.chaeyn.com/install.sh | sh -s -- --server --service"
-                  aria-label="Copy step 1 server install command"
+                  data-copy-text="curl -fsSL https://maru.chaeyn.com/install.sh | sh"
+                  aria-label="Copy step 1 desktop install command"
                 >
                   <span data-copy-label>Copy</span>
                 </button>
@@ -317,20 +313,26 @@
             <article class="step-card">
               <div class="step-head">
                 <span class="step-number">2</span>
-                <h3 class="step-title">Pair the desktop app</h3>
+                <h3 class="step-title">Pair, or add a Linux server</h3>
               </div>
               <p class="step-body">
                 Pick <strong>This computer</strong> or an ssh host in Get
                 started, or print a 10-minute one-time code with
-                <code>maru device pair</code>.
+                <code>maru device pair</code>. A Linux server installs with the
+                command below into <code>~/.local/share/maru-server</code>,
+                binds <code>127.0.0.1:8787</code>, and registers a systemd user
+                service.
               </p>
               <div class="inline-cmd">
-                <code>curl -fsSL https://maru.chaeyn.com/install.sh | sh</code>
+                <code
+                  >curl -fsSL https://maru.chaeyn.com/install.sh | sh -s --
+                  --server --service</code
+                >
                 <button
                   type="button"
                   class="copy-button"
-                  data-copy-text="curl -fsSL https://maru.chaeyn.com/install.sh | sh"
-                  aria-label="Copy step 2 desktop install command"
+                  data-copy-text="curl -fsSL https://maru.chaeyn.com/install.sh | sh -s -- --server --service"
+                  aria-label="Copy step 2 server install command"
                 >
                   <span data-copy-label>Copy</span>
                 </button>
@@ -1456,9 +1458,10 @@ npm run dev -w @chaeyn/maru-desktop</code></pre>
               <div class="faq-answer">
                 <p>
                   <strong>Desktop app:</strong> macOS on Apple Silicon (arm64).
-                  <strong>Maru Server:</strong> Linux or macOS with Node.js 24
-                  or newer, npm, tmux 3.2 or newer, and at least 1 GB of free
-                  disk space. On Linux, the server installer also needs
+                  <strong>Maru Server:</strong> on a Mac the app installs it, with
+                  no Node or npm. On Linux it needs Node.js 24 or newer, npm,
+                  and at least 1 GB of free disk space; Maru installs tmux in
+                  the background. The Linux installer also needs
                   <code>make</code>, <code>python3</code>, and a C++ compiler to
                   build <code>node-pty</code> (<a
                     href="https://github.com/chaeyn/maru/blob/main/docs/install.md"
@@ -1513,30 +1516,30 @@ npm run dev -w @chaeyn/maru-desktop</code></pre>
                 <button
                   type="button"
                   role="tab"
-                  id="footer-tab-server"
+                  id="footer-tab-desktop"
                   class="tab-button"
                   aria-selected="true"
-                  aria-controls="footer-panel-server"
-                  data-note="Linux or macOS: builds Maru Server and starts the user service"
+                  aria-controls="footer-panel-desktop"
+                  data-note="macOS Apple Silicon (arm64): verifies SHA-512 and installs Maru.app"
                 >
-                  Server
+                  Desktop
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  id="footer-tab-desktop"
+                  id="footer-tab-server"
                   class="tab-button"
                   aria-selected="false"
-                  aria-controls="footer-panel-desktop"
+                  aria-controls="footer-panel-server"
                   tabindex="-1"
-                  data-note="macOS Apple Silicon (arm64): verifies SHA-256 and installs Maru.app"
+                  data-note="Linux: builds Maru Server and starts the user service"
                 >
-                  Desktop
+                  Server
                 </button>
               </div>
               <span class="install-note" data-install-note
-                >Linux or macOS: builds Maru Server and starts the user
-                service</span
+                >macOS Apple Silicon (arm64): verifies SHA-512 and installs
+                  Maru.app</span
               >
             </div>
 
