@@ -68,7 +68,7 @@ Check each shot for:
    wrapping onto a second line in a cramped way.
 5. Missing states: empty lists with no message, loading that never resolves,
    error text without a next action.
-6. Consistency with DESIGN.md: the component spec there is the source of truth.
+6. Consistency with DESIGN.md: the component specs in `docs/design/` (listed in the DESIGN.md index) are the source of truth.
 7. Language: compare each Korean shot with its English twin. Labels must not
    wrap a button onto two lines or lose their ellipsis, and no English UI text
    may remain (see `untranslated.md`).

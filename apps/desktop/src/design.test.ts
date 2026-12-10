@@ -1,9 +1,18 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const tokensCss = read('./renderer/assistant/tokens.css')
-const designMarkdown = read('../../../DESIGN.md')
+const DESIGN_DIR = new URL('../../../docs/design/', import.meta.url)
+const designIndex = read('../../../DESIGN.md')
+const areaFiles = readdirSync(DESIGN_DIR)
+  .filter((name) => name.endsWith('.md'))
+  .sort()
+const designMarkdown = areaFiles
+  .filter((name) => name.startsWith('tokens'))
+  .map((name) => read(`../../../docs/design/${name}`))
+  .join('\n')
+const MAX_DESIGN_FILE_BYTES = 48 * 1024
 const RENDERER_CSS = [
   './renderer/assistant/panel.css',
   './renderer/assistant/task-models.css',
@@ -153,6 +162,19 @@ describe('DESIGN.md', () => {
       expect(design[scope]).toEqual(css[scope])
     },
   )
+
+  it('keeps every design file under the size limit', () => {
+    const sizes = [
+      '../../../DESIGN.md',
+      ...areaFiles.map((name) => `../../../docs/design/${name}`),
+    ].map((path) => [path, statSync(new URL(path, import.meta.url)).size] as const)
+    expect(sizes.filter(([, size]) => size > MAX_DESIGN_FILE_BYTES)).toEqual([])
+  })
+
+  it('lists every area file in the DESIGN.md index', () => {
+    expect(areaFiles.length).toBeGreaterThan(0)
+    expect(areaFiles.filter((name) => !designIndex.includes(`(docs/design/${name})`))).toEqual([])
+  })
 
   it('defines the same token names in the dark and light themes', () => {
     expect(Object.keys(css.light).sort()).toEqual(Object.keys(css.dark).sort())

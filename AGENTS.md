@@ -16,7 +16,7 @@ This repository is public. Never commit real names, email addresses, phone numbe
 - No code comments except tool directives and the kept security notes.
 - One logical change per commit, Conventional Commits ([commit-titles skill](.claude/skills/commit-titles/SKILL.md)).
 - Copied code or assets, including from the `lkh0310kr/workspace` design reference, get a row in `docs/PROVENANCE.md`. Never copy that repo's vendored third-party bundles.
-- UI work follows [DESIGN.md](DESIGN.md) and updates it in the same PR. Build on Radix Primitives; add a UI dependency only for a proven part that is hard to build.
+- UI work follows [DESIGN.md](DESIGN.md). Read that index, then open only the area file in `docs/design/` you touch, and update that file in the same PR. Keep every design file under 48 KiB. Build on Radix Primitives; add a UI dependency only for a proven part that is hard to build.
 - Transient errors and notices use `showToast` / `ToastHost` (the title-bar toast for composer feedback). Inline errors only for something the user can fix in that field. No new toast, banner, or alert placement.
 - A new protocol method, event kind, or device request is a feature for peers that update later ([spec 0048](docs/specs/0048-joint-update.md#feature-lists)). Show a missing feature with the `UpdateNeeded` notice, check it in a screen with `useServerFeature(method)`, and reach a joined device only through `deviceAsks`. Raise `minServer` only for a change that breaks the whole app.
 - Risky actions (sending mail, publishing, deleting, changing production) go through the approval and audit path in PRODUCT.md §4.
