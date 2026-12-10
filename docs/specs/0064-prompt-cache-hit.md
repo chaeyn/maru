@@ -4,6 +4,8 @@
 - Issue: #1498, #1518, #1514, #1640
 - Related: specs [0027](0027-maru-server.md)·[0062](0062-long-term-memory.md)·[0063](0063-token-use.md), reports [2026-12-tokens](../perf/2026-12-tokens.md)·[2026-12-cache-hit](../perf/2026-12-cache-hit.md)·[2026-12-history-budget](../perf/2026-12-history-budget.md)
 
+Updated 2026-12-11: `turn_usage` became `model_usage`, which also counts background calls and Workers on the Claude Agent SDK, and Settings → Usage shows the totals (spec [0074](0074-model-call-usage.md)). The per-turn sum in `conversation.read` still reads only the turn's own requests.
+
 ## Goal
 
 From the second model request of a conversation on, 99% of the input tokens of a bot turn are read from the provider's prompt cache. The measure is cache read tokens / input tokens, summed over every request after the first. No bot feature is removed and answers do not get worse.

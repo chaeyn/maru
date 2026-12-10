@@ -474,6 +474,7 @@ One WebSocket per client, JSON text frames, plus plain HTTP for bytes. Joined de
 | Notices | — | `notice` (reply finished, turn failed, Worker needs input, approval needed) |
 | Media | `media.size` (the number of stored media files and their total bytes, summed from the `media` table; `maru media size`; spec [0051](0051-large-attachments.md)) | — |
 | Usage | `usage.list` (each agent CLI's plan limits on every device where it is connected and signed in, one row per device or account, primary first, answered from the readings the server keeps in the background; `maru usage`; §2.14) | `usage` |
+| Model calls | `usage.tokens` (tokens in and out, cache read and write, and reported cost of every model call since a time, summed by bot, model, and kind; `maru usage tokens`; spec [0074](0074-model-call-usage.md)) | — |
 
 #### Chat with a server bot: the client contract (task 1.7)
 
