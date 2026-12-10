@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { chmod, mkdir, open, readFile, readdir, stat, writeFile } from "node:fs/promises";
@@ -41,6 +42,7 @@ import { IMAGE_LIMIT_BYTES, imageContent, imageMediaType, imagePayload, sizeText
 import { searchHistory } from "./history.js";
 import { historyConversation, isQuickConversation, QUICK_REFUSAL, quickToolRefused } from "../quick/context.js";
 import { redactStoredText } from "./redact.js";
+import { ShellOutput } from "./shell-output.js";
 import { runWebSearch } from "../websearch/search.js";
 
 const TEXT_LIMIT = 40_000;
@@ -48,7 +50,6 @@ const SUMMARY_LIMIT = 200;
 const DIRECTORY_CAP = 200;
 const READ_LIMIT = 2_000;
 const SEARCH_CAP = 50;
-const SHELL_BYTE_CAP = TEXT_LIMIT * 4;
 const TRUNCATED = "\n[truncated]";
 
 export interface ToolEnvironment {
@@ -942,14 +943,9 @@ function runShell(
       resolvePromise(outcome("failed", message, message));
       return;
     }
-    const chunks: Buffer[] = [];
-    let bytes = 0;
+    const captured = new ShellOutput(cwd, `${turnId}-${randomUUID()}`);
     const capture = (chunk: Buffer | string): void => {
-      if (bytes >= SHELL_BYTE_CAP) return;
-      const buffer = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
-      const slice = buffer.subarray(0, SHELL_BYTE_CAP - bytes);
-      chunks.push(slice);
-      bytes += slice.length;
+      captured.add(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
     };
     child.stdout?.on("data", capture);
     child.stderr?.on("data", capture);
@@ -981,11 +977,11 @@ function runShell(
       finish(outcome("failed", error.message, error.message));
     });
     child.once("close", (code) => {
+      const output = captured.finish();
       if (isAborted(signal)) {
         finish(stopped());
         return;
       }
-      const output = Buffer.concat(chunks).toString("utf8").slice(0, TEXT_LIMIT);
       if (code === 0) {
         finish(outcome("done", output, output));
         return;
