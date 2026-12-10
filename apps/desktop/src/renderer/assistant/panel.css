@@ -8709,6 +8709,8 @@ p.subscription-add-note {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  width: min(100%, calc(1.5 * var(--dialog-width)));
+  text-align: left;
 }
 
 .get-started-offer {
