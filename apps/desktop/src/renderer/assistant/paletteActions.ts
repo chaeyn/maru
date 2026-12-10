@@ -31,6 +31,7 @@ import { hasClosedTab } from '../workspace/closedTabs'
 import { reopenClosedTab } from '../workspace/reopenClosedTab'
 import { paneTabTitle } from '../workspace/paneLabel'
 import { botComputerStore } from './botComputerModel'
+import { requestFeedback } from './settingsNav'
 import { selectCurrentAgent, type AssistantStore } from './store'
 import { t } from '../i18n'
 
@@ -405,6 +406,17 @@ export function registerBuiltinPaletteActions(): void {
     keywords: ['artifact', 'page', 'html', 'markdown', 'svg', 'file'],
     nested: 'open-artifact',
     disabled: () => artifactListSupport() !== 'yes',
+  })
+
+  registerPaletteAction({
+    id: 'open:feedback',
+    group: 'open',
+    get title() {
+      return t('feedback.palette')
+    },
+    icon: 'chat',
+    keywords: ['feedback', 'bug', 'report', 'problem', 'logs', 'screenshot', 'issue'],
+    run: () => requestFeedback(),
   })
 
   registerPaletteAction({

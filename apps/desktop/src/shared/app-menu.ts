@@ -13,6 +13,7 @@ export type AppMenuAction =
   | 'settings'
   | 'sign-in-models'
   | 'sign-in-connectors'
+  | 'feedback'
 
 export type AppMenuApi = {
   onAction(listener: (action: AppMenuAction) => void): () => void
@@ -29,7 +30,8 @@ export function parseAppMenuAction(raw: unknown): AppMenuAction | null {
     raw === 'previous-tab' ||
     raw === 'settings' ||
     raw === 'sign-in-models' ||
-    raw === 'sign-in-connectors'
+    raw === 'sign-in-connectors' ||
+    raw === 'feedback'
   ) {
     return raw
   }
