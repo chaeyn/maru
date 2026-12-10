@@ -196,6 +196,17 @@ describe("one Claude Agent SDK session per conversation", () => {
     expect(query(sdk, 2).options.resume).toBeUndefined();
   });
 
+  it("resumes when only the turn note changed and sends the new note before the new message", async () => {
+    const sdk = engine();
+    await turn(sdk, { ...FIRST, note: "Ongoing work: draft the plan." });
+    await turn(sdk, { ...SECOND, note: "Ongoing work: review the plan." });
+
+    expect(query(sdk, 0).inputs).toEqual(["Ongoing work: draft the plan.\n\nfirst question"]);
+    expect(query(sdk, 1).options.resume).toBe(query(sdk, 0).options.sessionId);
+    expect(query(sdk, 1).inputs).toEqual(["Ongoing work: review the plan.\n\nsecond question"]);
+    expect(query(sdk, 1).options.systemPrompt).toBe(query(sdk, 0).options.systemPrompt);
+  });
+
   it("counts only the cost a resumed turn added", async () => {
     const totals = [0.25, 0.4];
     const sdk = engine((query) => {

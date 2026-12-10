@@ -36,11 +36,13 @@ type ChangeSource = SoulChange["source"];
 
 export const SOUL_PROMPT_LINE =
   "This is what you learned about your own job. Keep it current with maru soul set. When it conflicts with Instructions, follow Instructions.";
+export const SOUL_NOTE_LINE = "Your ongoing work and where your outputs live are sent with each turn, not here.";
 export const SOUL_EMPTY_LINE =
   "Your SOUL is empty. In a turn the person started, fill in Role, In scope, and Out of scope from your instructions with maru soul set.";
 export const COPY_RUN = 60;
 
 const STANDING: ReadonlySet<SoulSection> = new Set(["role", "in-scope", "out-of-scope", "how-i-work"]);
+const STANDING_SECTIONS: readonly SoulSection[] = SOUL_SECTIONS.filter((section) => STANDING.has(section));
 const PROMPT_READ_CAP = SOUL_CAP * 4;
 const UNTRUSTED_CAP = 2_000_000;
 const HISTORY_LIMIT = 50;
@@ -84,8 +86,8 @@ export function parseSoul(input: string): ParsedSoul {
   return { sections, extra: extra.join("\n\n") };
 }
 
-export function renderSoul(soul: ParsedSoul): string {
-  const blocks = SOUL_SECTIONS.map((section) => {
+export function renderSoul(soul: ParsedSoul, sections: readonly SoulSection[] = SOUL_SECTIONS): string {
+  const blocks = sections.map((section) => {
     const body = soul.sections[section].trim();
     return body.length === 0 ? `## ${SOUL_HEADINGS[section]}\n` : `## ${SOUL_HEADINGS[section]}\n${body}\n`;
   });
@@ -105,8 +107,17 @@ export function soulPromptText(dataDir: string, botId: string): string {
   const stored = readSoulText(dataDir, botId, PROMPT_READ_CAP);
   const parsed = parseSoul(stored);
   const empty = SOUL_SECTIONS.every((section) => parsed.sections[section].length === 0);
-  const body = renderSoul(parsed).trimEnd();
-  return empty ? `${SOUL_PROMPT_LINE}\n${SOUL_EMPTY_LINE}\n\n${body}` : `${SOUL_PROMPT_LINE}\n\n${body}`;
+  const body = renderSoul(parsed, STANDING_SECTIONS).trimEnd();
+  const lead = `${SOUL_PROMPT_LINE}\n${SOUL_NOTE_LINE}`;
+  return empty ? `${lead}\n${SOUL_EMPTY_LINE}\n\n${body}` : `${lead}\n\n${body}`;
+}
+
+export function soulNoteText(dataDir: string, botId: string): string {
+  const parsed = parseSoul(readSoulText(dataDir, botId, PROMPT_READ_CAP));
+  const blocks = SOUL_SECTIONS.filter((section) => !STANDING.has(section) && parsed.sections[section].length > 0).map(
+    (section) => `## ${SOUL_HEADINGS[section]}\n${parsed.sections[section]}`,
+  );
+  return blocks.length === 0 ? "" : `# Soul, current work\n${blocks.join("\n\n")}`;
 }
 
 export function soulScope(dataDir: string, botId: string, name: string, instructions: string): string {

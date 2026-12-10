@@ -633,7 +633,7 @@ function provider(script: Script, routerPrompts: string[], systems: string[], tu
     wire: "messages",
     models: () => Promise.resolve({ models: [], builtIn: false }),
     stream(request) {
-      const system = request.system ?? "";
+      const system = [request.system ?? "", request.note ?? ""].join("\n\n");
       if (request.tools?.some((tool) => tool.name === "team_route") === true) {
         const prompt = request.messages[0]?.role === "user" ? request.messages[0].text : "";
         routerPrompts.push(prompt);

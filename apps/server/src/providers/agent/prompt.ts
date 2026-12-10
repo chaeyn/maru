@@ -9,8 +9,11 @@ export type { PromptBlock } from "./image-part.js";
 export function promptBlocks(request: ModelRequest, images: boolean, from = 0): PromptBlock[] {
   const blocks: PromptBlock[] = [];
   const fresh = newTurnFrom(request.messages);
+  const note = request.note ?? "";
+  const noteAt = note.length === 0 ? -1 : Math.min(Math.max(from, fresh), request.messages.length);
   if (from === 0 && request.system !== undefined && request.system.length > 0) blocks.push({ type: "text", text: request.system });
-  for (let index = from; index < request.messages.length; index += 1) {
+  for (let index = from; index <= request.messages.length; index += 1) {
+    if (index === noteAt) blocks.push({ type: "text", text: note });
     const message = request.messages[index];
     if (message === undefined) continue;
     blocks.push({ type: "text", text: blockText(message) });

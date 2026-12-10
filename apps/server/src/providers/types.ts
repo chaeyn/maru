@@ -67,6 +67,7 @@ export type ModelRequest = {
   readonly model: string;
   readonly system?: string;
   readonly messages: readonly ModelContent[];
+  readonly note?: string;
   readonly tools?: readonly ModelTool[];
   readonly maxTokens?: number;
   readonly signal?: AbortSignal;

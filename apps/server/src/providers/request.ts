@@ -26,7 +26,7 @@ export function buildRequest(wire: Wire, request: ModelRequest): BuiltRequest {
       model: request.model,
       max_tokens: maxTokens,
       stream: true,
-      messages: messagesOf(request.messages),
+      messages: [...messagesOf(request.messages), ...noteOf(request)],
     };
     if (request.system !== undefined && request.system.length > 0) body.system = request.system;
     const tools = request.tools?.map(messageTool);
@@ -41,7 +41,7 @@ export function buildRequest(wire: Wire, request: ModelRequest): BuiltRequest {
     store: false,
     max_output_tokens: maxTokens,
     include: ["reasoning.encrypted_content"],
-    input: responsesOf(request.messages),
+    input: [...responsesOf(request.messages), ...noteOf(request)],
   };
   if (request.system !== undefined && request.system.length > 0) body.instructions = request.system;
   const tools = request.tools?.map(responseTool);
@@ -95,7 +95,11 @@ function chatMessagesOf(request: ModelRequest): unknown[] {
     }
     out.push(chatAssistant(message));
   }
-  return out;
+  return [...out, ...noteOf(request)];
+}
+
+function noteOf(request: ModelRequest): unknown[] {
+  return request.note === undefined || request.note.length === 0 ? [] : [{ role: "user", content: request.note }];
 }
 
 function chatAssistant(message: Extract<ModelContent, { role: "assistant" }>): Readonly<Record<string, unknown>> {
