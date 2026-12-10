@@ -1,3 +1,4 @@
+import { toolDisplayName } from '../../shared/tool-name-words'
 import type { ApprovalRequest } from '../../shared/approvals'
 import { useT } from '../i18n'
 import { formatCountdown } from './countdown'
@@ -63,7 +64,7 @@ function ApprovalPrompt({
         )}
       </header>
       <pre className="approval-action approval-prompt-action">
-        <code>{request.detail ?? request.action}</code>
+        <code title={request.action}>{request.detail ?? toolDisplayName(request.action)}</code>
       </pre>
       {destructive && <p className="approval-warning">{t('approvals.destructive')}</p>}
       <div className="approval-prompt-actions">

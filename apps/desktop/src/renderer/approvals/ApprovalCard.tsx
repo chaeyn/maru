@@ -1,4 +1,5 @@
 import type { ApprovalRequest } from '../../shared/approvals'
+import { toolDisplayName } from '../../shared/tool-name-words'
 import { useT, type MessageKey } from '../i18n'
 import { formatCountdown } from './countdown'
 import { useDecision } from './useDecision'
@@ -32,7 +33,7 @@ export function ApprovalCard({ request, now, canResolve }: ApprovalCardProps) {
         )}
       </header>
       <pre className="approval-action">
-        <code>{request.action}</code>
+        <code title={request.action}>{toolDisplayName(request.action)}</code>
       </pre>
       {request.detail && <p className="approval-detail">{request.detail}</p>}
       <dl className="approval-meta">
@@ -40,7 +41,7 @@ export function ApprovalCard({ request, now, canResolve }: ApprovalCardProps) {
           <>
             <dt>{t(TARGET_LABEL[request.kind])}</dt>
             <dd>
-              <code>{request.target}</code>
+              <code title={request.target}>{toolDisplayName(request.target)}</code>
             </dd>
           </>
         )}

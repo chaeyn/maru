@@ -103,4 +103,22 @@ describe('ApprovalDock', () => {
     await Promise.resolve()
     expect(container.firstChild).toBeNull()
   })
+
+  it('shows readable words for a tool id and keeps the raw id in the tooltip', async () => {
+    stub({
+      state: 'connected',
+      pending: [
+        {
+          ...request('ap-3', 'agent:scout:main', 'gmail/work send_message'),
+          target: 'gmail/work send_message',
+        },
+      ],
+    })
+    render(<ApprovalDock sessionKeys={['agent:scout:main']} botName="Scout" />)
+
+    const words = await screen.findAllByText('Gmail (work): send message')
+    expect(words.length).toBeGreaterThan(0)
+    expect(words[0]?.getAttribute('title')).toBe('gmail/work send_message')
+    expect(screen.queryByText('gmail/work send_message')).toBeNull()
+  })
 })
