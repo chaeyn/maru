@@ -88,6 +88,28 @@ describe('createUpdaterService', () => {
     expect(createAutoUpdater).not.toHaveBeenCalled()
   })
 
+  it('does not check for updates until a pending eligibility resolves', async () => {
+    let resolve: (value: UpdateEligibility) => void = () => {}
+    const pending = new Promise<UpdateEligibility>((done) => (resolve = done))
+    const auto = fakeUpdater()
+    const checkForUpdates = vi.fn(async () => null)
+    auto.checkForUpdates = checkForUpdates
+    const service = createUpdaterService({
+      eligibility: pending,
+      currentVersion: '0.3.0',
+      settings: memorySettings(),
+      createAutoUpdater: () => auto,
+      setIntervalFn: vi.fn() as unknown as typeof setInterval,
+    })
+    service.start()
+    await Promise.resolve()
+    expect(service.snapshot().allowed).toBe(false)
+    expect(checkForUpdates).not.toHaveBeenCalled()
+    resolve(signedMac)
+    await vi.waitFor(() => expect(checkForUpdates).toHaveBeenCalledOnce())
+    expect(service.snapshot().allowed).toBe(true)
+  })
+
   it('checks, downloads, and marks ready', async () => {
     const auto = fakeUpdater()
     auto.checkForUpdates = async () => {

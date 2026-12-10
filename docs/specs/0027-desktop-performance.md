@@ -51,6 +51,12 @@ Three more scripts find the cause behind a number:
 | `npm run bench:bundle`   | The JS files `index.html` loads before first paint, and which packages and app files they hold, from a source-map build.                                                                                                                                                                                                                                                                                             |
 | `npm run bench:doc-text` | Office text extraction of generated DOCX and XLSX files, in the calling thread and in the built worker: total time and the longest stall of the calling thread.                                                                                                                                                                                                                                                      |
 
+## Baselines and regressions
+
+`perf/baselines.json` holds the committed numbers and the margin each may grow by. `npm run check:perf` (run by the `build` job of `PR checks` after the build) compares the built startup JS size with its baseline and fails past the margin. To raise a baseline on purpose, edit the file in the same PR and say why.
+
+The `desktop-build` workflow runs `bench:desktop --startup-only` on a `macos-15` runner for each release and attaches `startup-mac.json` to the release, so the macOS startup number is recorded per release. The update eligibility check (`codesign --verify`) runs asynchronously, so the first window does not wait for it.
+
 ## Rules
 
 ### A thread renders only what changed

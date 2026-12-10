@@ -56,6 +56,8 @@ jobs:
           ignore-scripts: "true"
       - name: Build
         run: node scripts/check.mjs build
+      - name: Startup JS stays within its baseline
+        run: npm run check:perf
 
   test:
     name: test (${{ matrix.shard }}/4)
