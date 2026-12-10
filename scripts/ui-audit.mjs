@@ -462,9 +462,9 @@ export const STATES = [
     reveal: ".settings-group:has(.switch) .settings-row:last-of-type",
   },
   {
-    id: "settings-account-name",
+    id: "settings-general-name",
     scenario: "server-settings",
-    enter: ["settings", "Models"],
+    enter: ["settings", "General"],
     reveal: ".settings-group:has(input.text-input[maxlength=\"40\"])",
   },
   { id: "get-started-offers", scenario: "get-started-offers", enter: null, reveal: ".get-started-offers" },

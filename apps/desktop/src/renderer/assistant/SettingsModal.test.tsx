@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AssistantApi } from '../../shared/assistant'
 import { NO_OVERRIDES, type ControlsView } from '../../shared/session-settings'
 import { UPDATER_DEFAULTS, type UpdaterSnapshot } from '../../shared/updater'
+import type { ServerSettingsApi } from '../../shared/server-settings'
 import { AssistantContext } from './context'
+import { createFakeServerSettings } from './fakeServerSettings'
 import { chatDefaultsStore } from './settings'
 import { SettingsModal } from './SettingsModal'
 import type { SettingsSection } from './Sidebar'
@@ -78,7 +80,10 @@ function api(): AssistantApi {
   }
 }
 
-async function renderSettings(section: SettingsSection = 'general') {
+async function renderSettings(
+  section: SettingsSection = 'general',
+  serverSettings?: ServerSettingsApi,
+) {
   const store = createAssistantStore(api())
   store.start()
   function Settings() {
@@ -103,6 +108,7 @@ async function renderSettings(section: SettingsSection = 'general') {
         memory: null,
         workers: null,
         workspaceLayout: null,
+        serverSettings,
       }}
     >
       <UiProvider container={null}>
@@ -117,6 +123,16 @@ const root = document.documentElement
 const savedAppearance = () => JSON.parse(window.localStorage.getItem('maru.appearance') ?? 'null')
 
 describe('SettingsModal', () => {
+  it('shows the Name row in General and not in Account', async () => {
+    await renderSettings('general', createFakeServerSettings())
+    const general = screen.getByRole('tabpanel', { name: 'General' })
+    expect(await within(general).findByRole('textbox', { name: 'Name' })).toBeTruthy()
+    cleanup()
+    await renderSettings('account', createFakeServerSettings())
+    await act(async () => undefined)
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull()
+  })
+
   it('finds a settings section by a control label and opens the result with Enter', async () => {
     await renderSettings()
     const search = screen.getByRole('searchbox', { name: 'Search settings' }) as HTMLInputElement

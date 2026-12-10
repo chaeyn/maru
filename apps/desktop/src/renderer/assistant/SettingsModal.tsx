@@ -43,6 +43,7 @@ import { requestOpenConnectApps } from './connectAppsNav'
 import { useServerConnectors, useServerConnectorsApi } from './useServerConnectors'
 import { DiscordPresenceSettings } from './DiscordPresenceSettings'
 import { UpdateSettings } from './UpdateSettings'
+import { PersonNameSettings } from './PersonName'
 import { Group, IconButton, Row } from './ui'
 import { UsageSettings } from '../usage/UsageSettings'
 import {
@@ -293,6 +294,7 @@ function General() {
 
   return (
     <>
+      <PersonNameSettings />
       <Group title={t('settings.appearance')}>
         <Row label={t('settings.language')} description={t('settings.languageDescription')}>
           <LanguagePicker />
