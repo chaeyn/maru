@@ -10,6 +10,7 @@ import {
   type UpdaterSettings,
   type UpdaterSnapshot,
 } from '../../shared/updater'
+import { requestFeedback } from './settingsNav'
 import { Group, Row } from './ui'
 import { t, useT, type MessageKey } from '../i18n'
 
@@ -28,6 +29,28 @@ function channelDescription(channel: UpdateChannel): string {
 }
 
 export function UpdateSettings() {
+  return (
+    <>
+      <UpdaterGroup />
+      <FeedbackGroup />
+    </>
+  )
+}
+
+function FeedbackGroup() {
+  const t = useT()
+  return (
+    <Group title={t('feedback.settings.title')}>
+      <Row label={t('feedback.settings.label')} description={t('feedback.settings.description')}>
+        <button type="button" className="text-button" onClick={requestFeedback}>
+          {t('feedback.settings.button')}
+        </button>
+      </Row>
+    </Group>
+  )
+}
+
+function UpdaterGroup() {
   const t = useT()
   const [snapshot, setSnapshot] = useState<UpdaterSnapshot | null>(null)
   const [busy, setBusy] = useState(false)

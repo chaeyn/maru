@@ -44,6 +44,11 @@ import { startDiscordPresence } from './discord/start'
 import { startApprovals } from './approvals/ipc'
 import { conversationSessionKey } from './server/assistant'
 import { BUILD_COMMIT } from './build-info'
+import { logRendererConsole } from './feedback/console'
+import { githubIssueDestination } from './feedback/destination'
+import { registerFeedbackIpc } from './feedback/ipc'
+import { readFeedbackLogs } from './feedback/logs'
+import { feedbackLiterals, redactFeedback } from './feedback/redact'
 import {
   boundedSecrets,
   cloudflareAccessHeaders,
@@ -123,6 +128,8 @@ import { serverMediaRef } from '../shared/local-files'
 import { createMaruServerService, type MaruServerService } from './server/service'
 import { diagnosticsReport } from './diagnostics'
 import { createDockBadge } from './dock-badge'
+import { createDockIcon } from './dock-icon'
+import { DOCK_FACE_CHANNELS, DOCK_FACE_PNG_MAX } from '../shared/dock-face'
 import { APP_NAME, migrateUserData, userDataDir, type Migration } from './identity'
 import { CONNECTION_FILE, DEVICE_FILE, migrateSettingsFileNames } from './connection/settings-files'
 import { createMainLog } from './log'
@@ -346,6 +353,7 @@ async function createMainWindow(): Promise<void> {
     return { action: 'deny' }
   })
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.webContents.on('console-message', (details) => logRendererConsole(log, details))
 
   const workspaces = openWorkspaces()
   const disposeRuns = registerRuns(window, {
@@ -1011,6 +1019,40 @@ async function runApp(): Promise<void> {
     stopUpdaterIpc()
     stopServerVersion()
   })
+  const stopFeedbackIpc = registerFeedbackIpc({
+    ipc: ipcMain,
+    getWindow: () => mainWindow,
+    collect: async () => ({
+      versions: {
+        app: app.getVersion(),
+        build: BUILD_COMMIT,
+        platform: `${process.platform}-${process.arch}`,
+        server: updater.snapshot().server,
+      },
+      logs: await readFeedbackLogs({
+        mainDir: log.dir,
+        daemonFile: join(
+          process.env['MARU_HOME']?.trim() || join(homedir(), '.maru'),
+          'logs',
+          'daemon.log',
+        ),
+        now: new Date(),
+        redact: (text) =>
+          redactFeedback(text, {
+            secrets: secretsInUse(),
+            literals: feedbackLiterals(hostname(), maruServer.stored()?.reach ?? null),
+            home: homedir(),
+          }),
+      }),
+    }),
+    destination: githubIssueDestination({
+      downloads: app.getPath('downloads'),
+      now: () => new Date(),
+      showFolder: (folder) => void shell.openPath(folder),
+      openExternal: (url) => shell.openExternal(url),
+    }),
+  })
+  app.on('will-quit', stopFeedbackIpc)
   {
     const snap = updater.snapshot()
     const detail =
@@ -1080,24 +1122,55 @@ async function runApp(): Promise<void> {
     outline: outlineIconPath,
     'dark-outline': darkOutlineIconPath,
   }
-  let appliedAppIcon: AppIcon | undefined
-  ipcMain.handle(APP_ICON_CHANNEL, ({ sender, senderFrame }, icon: unknown) => {
+  const fromMainFrame = (
+    sender: Electron.WebContents,
+    senderFrame: Electron.WebFrameMain | null,
+  ) => {
     const window = mainWindow
-    if (
-      !app.dock ||
-      !window ||
-      window.isDestroyed() ||
-      sender !== window.webContents ||
-      senderFrame !== sender.mainFrame ||
-      !isAppIcon(icon) ||
-      icon === appliedAppIcon
+    return (
+      !!window &&
+      !window.isDestroyed() &&
+      sender === window.webContents &&
+      senderFrame === sender.mainFrame
     )
-      return
-    const image = nativeImage.createFromPath(appIconPaths[icon])
-    if (image.isEmpty()) return
-    app.dock.setIcon(image)
-    appliedAppIcon = icon
+  }
+  const dockIcon = createDockIcon({
+    apply: (shown) => {
+      const image =
+        shown.kind === 'chosen'
+          ? nativeImage.createFromPath(appIconPaths[shown.icon])
+          : nativeImage.createFromDataURL(shown.png)
+      if (!image.isEmpty()) app.dock?.setIcon(image)
+    },
+    ask: (bot) => {
+      const window = mainWindow
+      if (window && !window.isDestroyed()) window.webContents.send(DOCK_FACE_CHANNELS.face, bot)
+    },
   })
+  ipcMain.handle(APP_ICON_CHANNEL, ({ sender, senderFrame }, icon: unknown) => {
+    if (!app.dock || !fromMainFrame(sender, senderFrame) || !isAppIcon(icon)) return
+    dockIcon.choose(icon)
+  })
+  ipcMain.handle(DOCK_FACE_CHANNELS.current, ({ sender, senderFrame }) =>
+    app.dock && fromMainFrame(sender, senderFrame) ? dockIcon.face() : null,
+  )
+  ipcMain.handle(
+    DOCK_FACE_CHANNELS.drawn,
+    ({ sender, senderFrame }, bot: unknown, icon: unknown, png: unknown) => {
+      if (
+        !app.dock ||
+        !fromMainFrame(sender, senderFrame) ||
+        typeof bot !== 'string' ||
+        !isAppIcon(icon) ||
+        typeof png !== 'string' ||
+        png.length > DOCK_FACE_PNG_MAX ||
+        !png.startsWith('data:image/png;base64,')
+      )
+        return
+      dockIcon.drawn(bot, icon, png)
+    },
+  )
+  app.on('will-quit', () => dockIcon.restore())
   await createMainWindow()
   const dockBadge = createDockBadge((count) => app.setBadgeCount(count))
   const discordPresence = await startDiscordPresence({
@@ -1110,6 +1183,7 @@ async function runApp(): Promise<void> {
   startAssistant(() => mainWindow, {
     notificationSettings,
     dockBadge,
+    ...(app.dock ? { dockIcon } : {}),
     server: maruServer,
     headers: (url) => cloudflareAccessHeaders(url, loaded.access),
     warn: (message) => log.warn('maru-server', message),

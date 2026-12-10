@@ -5,6 +5,7 @@ import { browser } from './messages/browser'
 import { chat } from './messages/chat'
 import { common } from './messages/common'
 import { composer } from './messages/composer'
+import { feedback } from './messages/feedback'
 import { connectors } from './messages/connectors'
 import { memory } from './messages/memory'
 import { menu } from './messages/menu'
@@ -43,6 +44,7 @@ export const CATALOGS = {
   websearch,
   typesafe,
   voice,
+  feedback,
 } as const
 
 type Parts = (typeof CATALOGS)[keyof typeof CATALOGS]['en']

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
+import { describe, expect, it, vi } from 'vitest'
+import { APP_MENU_CHANNELS } from '../shared/app-menu'
 import {
   buildAppMenuTemplate,
   closeTabAccelerator,
@@ -77,5 +79,37 @@ describe('buildAppMenuTemplate', () => {
         previous,
       )
     }
+  })
+})
+
+function submenuOf(template: MenuItemConstructorOptions[], label: string) {
+  const menu = template.find((item) => item.label === label)
+  return Array.isArray(menu?.submenu) ? menu.submenu : []
+}
+
+describe('Help menu', () => {
+  it('ends the menu bar with Help on every platform', () => {
+    for (const platform of ['darwin', 'linux', 'win32'] as const) {
+      const template = buildAppMenuTemplate({ platform, getMainWindow: () => null })
+      expect(template.at(-1)?.label).toBe('Help')
+      const labels = submenuOf(template, 'Help').map((item) => item.label)
+      expect(labels).toContain('Send Feedback…')
+    }
+  })
+
+  it('sends feedback to the main window even from a pop-out window', () => {
+    const send = vi.fn()
+    const main = {
+      isDestroyed: () => false,
+      isFocused: () => true,
+      focus: vi.fn(),
+      webContents: { send },
+    } as unknown as BrowserWindow
+    const popout = { webContents: { send: vi.fn() } }
+    const template = buildAppMenuTemplate({ platform: 'darwin', getMainWindow: () => main })
+    const item = submenuOf(template, 'Help').find((entry) => entry.label === 'Send Feedback…')
+    item?.click?.({} as never, popout as never, {} as never)
+    expect(send).toHaveBeenCalledWith(APP_MENU_CHANNELS.action, 'feedback')
+    expect(popout.webContents.send).not.toHaveBeenCalled()
   })
 })

@@ -31,3 +31,16 @@ export function requestNewBot(template?: string): boolean {
   newBotListener(template)
   return true
 }
+
+let feedbackListener: (() => void) | null = null
+
+export function bindFeedbackNav(next: () => void): () => void {
+  feedbackListener = next
+  return () => {
+    if (feedbackListener === next) feedbackListener = null
+  }
+}
+
+export function requestFeedback(): void {
+  feedbackListener?.()
+}

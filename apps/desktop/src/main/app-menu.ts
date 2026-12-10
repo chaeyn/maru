@@ -43,7 +43,12 @@ function sendMenuAction(
   browserWindow: unknown,
   getMainWindow: () => BrowserWindow | null,
 ): void {
-  if (action === 'new-tab' || action === 'reopen-closed-tab' || action === 'settings') {
+  if (
+    action === 'new-tab' ||
+    action === 'reopen-closed-tab' ||
+    action === 'settings' ||
+    action === 'feedback'
+  ) {
     const main = getMainWindow()
     if (!main || main.isDestroyed()) return
     if (!main.isFocused()) main.focus()
@@ -155,6 +160,18 @@ export function buildAppMenuTemplate(deps: AppMenuDeps): MenuItemConstructorOpti
             { role: 'minimize', label: t('menu.minimize') },
             { role: 'close', label: t('menu.closeWindow') },
           ],
+  })
+
+  template.push({
+    label: t('menu.help'),
+    role: 'help',
+    submenu: [
+      {
+        label: t('menu.feedback'),
+        click: (_item, browserWindow) =>
+          sendMenuAction('feedback', browserWindow ?? undefined, getMainWindow),
+      },
+    ],
   })
 
   return template

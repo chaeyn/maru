@@ -1,4 +1,4 @@
-# 0072. Catch-up after being away
+# 0073. Catch-up after being away
 
 - Status: accepted (with the implementation PR)
 - Date: 2026-12-10

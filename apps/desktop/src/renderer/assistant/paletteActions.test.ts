@@ -7,6 +7,7 @@ import {
   rememberPaletteAction,
   resetPaletteActions,
 } from './paletteActions'
+import { bindFeedbackNav } from './settingsNav'
 import type { PaneWindowsApi } from '../../shared/pane-windows'
 import { createDefaultWorkspaceLayout } from '../../shared/workspace-layout'
 import { createPane, isSplit } from '../workspace/splitTree'
@@ -34,6 +35,22 @@ describe('paletteActions registry', () => {
     expect(ids).toContain('settings:clear-browsing-history')
     expect(ids).not.toContain('open:new-topic')
     expect(listPaletteActions().some((action) => action.title === 'New topic')).toBe(false)
+  })
+
+  it('opens feedback from the Open group', () => {
+    const opened = vi.fn()
+    const unbind = bindFeedbackNav(opened)
+    const action = listPaletteActions().find((entry) => entry.id === 'open:feedback')
+    expect(action?.title).toBe('Send feedback')
+    expect(action?.group).toBe('open')
+    action?.run?.({
+      platform: 'linux',
+      store: { getState: () => ({ view: null }), dispatch: vi.fn() } as never,
+      openSettings: vi.fn(),
+      browserHistoryClear: null,
+    })
+    unbind()
+    expect(opened).toHaveBeenCalledTimes(1)
   })
 
   it('lists New document and Search documents with their chords', () => {

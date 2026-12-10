@@ -9,6 +9,7 @@ describe('parseAppMenuAction', () => {
     expect(parseAppMenuAction('settings')).toBe('settings')
     expect(parseAppMenuAction('sign-in-models')).toBe('sign-in-models')
     expect(parseAppMenuAction('sign-in-connectors')).toBe('sign-in-connectors')
+    expect(parseAppMenuAction('feedback')).toBe('feedback')
   })
 
   it('rejects other values', () => {

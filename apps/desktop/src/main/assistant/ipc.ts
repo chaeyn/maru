@@ -2,6 +2,7 @@ import { isModelRef, parseSaveModelChainInput } from '../../shared/model-chains'
 import { app, ipcMain, Notification, type BrowserWindow } from 'electron'
 import { broadcastToWindows } from '../broadcast'
 import type { DockBadge } from '../dock-badge'
+import type { DockIcon } from '../dock-icon'
 import type { NotificationSettingsStore } from '../notifications/settings'
 import {
   ASSISTANT_CHANNELS,
@@ -23,6 +24,7 @@ import type { MaruServerService } from '../server/service'
 import { parseControlsTarget, parseSettingsPatch } from './controls'
 import { parseQueueAction, parseReactInput, parseSendInput } from './inputs'
 import type { ShownNotice } from './notices'
+import { createNoticeShower } from './osNotices'
 import { registerMemoryIpc } from './memoryIpc'
 import { registerRoutinesIpc } from './routinesIpc'
 import { registerWorkersIpc } from './workersIpc'
@@ -32,6 +34,7 @@ export function startAssistant(
   {
     notificationSettings,
     dockBadge,
+    dockIcon,
     server,
     headers,
     warn,
@@ -39,6 +42,7 @@ export function startAssistant(
   }: {
     notificationSettings: NotificationSettingsStore
     dockBadge: DockBadge
+    dockIcon?: Pick<DockIcon, 'roster' | 'noticed'>
     server: Pick<
       MaruServerService,
       'roster' | 'onRoster' | 'onEvent' | 'call' | 'view' | 'onView' | 'target' | 'hello'
@@ -70,30 +74,23 @@ export function startAssistant(
       server.hello()?.dataId,
     )
     dockBadge.set('server-unread', built.unread)
+    dockIcon?.roster(server.roster())
     return built.index
   }
   const rebroadcast = () => broadcast({ type: 'index', index: index() })
-  const shown = new Set<Notification>()
-  const show = (notice: ShownNotice) => {
-    if (!Notification.isSupported()) return
-    const notification = new Notification({
-      title: notice.title,
-      body: notice.body,
-      silent: notice.silent,
-      id: notice.sessionKey,
-    })
-    shown.add(notification)
-    notification.on('close', () => shown.delete(notification))
-    notification.on('click', () => {
-      shown.delete(notification)
+  const showNotice = createNoticeShower({
+    create: (options) => new Notification(options),
+    open: (sessionKey) => {
       const window = liveWindow()
       if (!window) return
       if (window.isMinimized()) window.restore()
       window.show()
       window.focus()
-      broadcast({ type: 'open-session', sessionKey: notice.sessionKey })
-    })
-    notification.show()
+      broadcast({ type: 'open-session', sessionKey })
+    },
+  })
+  const show = (notice: ShownNotice) => {
+    if (Notification.isSupported()) showNotice(notice)
   }
   const isBot = (agentId: string): boolean => server.roster().bots.some((bot) => bot.id === agentId)
   const unread = createServerUnread({
@@ -133,6 +130,7 @@ export function startAssistant(
     chat.apply(frame)
     workers.apply(frame)
     unread.apply(frame)
+    if (frame.event === 'notice') dockIcon?.noticed(frame.data.conversation, frame.data.bot)
   })
   let status = server.view().status.kind
   if (status === 'connected') routines.resume()
