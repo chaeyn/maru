@@ -53,7 +53,9 @@ import { useJobSubtitles } from './useJobSubtitles'
 import './sidebar-account-menu.css'
 import { demoAccountName } from './demoMode'
 import { useServerDevices } from './useServerDevices'
+import { personDisplayName } from '../../shared/person-name'
 import { selfDeviceName } from '../../shared/server-devices'
+import { useLocalAccountName, usePersonName } from './usePersonName'
 
 export type SettingsSection =
   | 'general'
@@ -654,12 +656,14 @@ function connectAppsLabel(t: ReturnType<typeof useT>, attention: number): string
 function UserChip({
   layout,
   accountName,
+  deviceName,
   onOpenSettings,
   onConnectApps,
   attention,
 }: {
   layout: RosterLayout
   accountName: string | null
+  deviceName: string | null
   onOpenSettings(section: SettingsSection): void
   onConnectApps(): void
   attention: number
@@ -686,6 +690,14 @@ function UserChip({
             sideOffset={6}
             aria-label={t('sidebar.account')}
           >
+            <div className="sidebar-account-menu-head">
+              <span className="sidebar-account-menu-name">{accountName ?? t('sidebar.you')}</span>
+              {deviceName && (
+                <span className="sidebar-account-menu-device">
+                  {t('sidebar.person.onDevice', { device: deviceName })}
+                </span>
+              )}
+            </div>
             <DropdownMenu.Item className="menu-item" onSelect={() => onOpenSettings('usage')}>
               <Icon name="usage" size={12} />
               <span className="menu-item-title">{t('sidebar.usage')}</span>
@@ -750,23 +762,15 @@ export function Sidebar({
   const layout = rosterLayout(width, collapsed)
   const rail = layout === 'rail'
   const [demoName] = useState(() => demoAccountName(window.location.search))
-  const [lookedUpName, setAccountName] = useState<string | null>(null)
+  const person = usePersonName()
+  const localName = useLocalAccountName()
   const deviceName = selfDeviceName(useServerDevices())
-  const accountName = demoName ?? deviceName ?? lookedUpName
-  useEffect(() => {
-    if (demoName) return
-    const lookup = window.maru?.localAccountName
-    if (!lookup) return
-    let active = true
-    void lookup()
-      .catch(() => null)
-      .then((name) => {
-        if (active) setAccountName(name)
-      })
-    return () => {
-      active = false
-    }
-  }, [demoName])
+  const accountName =
+    demoName ??
+    personDisplayName({
+      personName: person.kind === 'ready' ? person.name : undefined,
+      localName,
+    })
   const pinnedIds = useSyncExternalStore(subscribePinnedBots, loadPinnedBots, loadPinnedBots)
   const hiddenIds = useSyncExternalStore(subscribeHiddenBots, loadHiddenBots, loadHiddenBots)
   const botOrder = useSyncExternalStore(subscribeBotOrder, loadBotOrder, loadBotOrder)
@@ -1259,6 +1263,7 @@ export function Sidebar({
             <UserChip
               layout={layout}
               accountName={accountName}
+              deviceName={deviceName}
               onOpenSettings={onOpenSettings}
               onConnectApps={() => setConnectAppsOpen(true)}
               attention={attention}
@@ -1268,6 +1273,7 @@ export function Sidebar({
           <UserChip
             layout={layout}
             accountName={accountName}
+            deviceName={deviceName}
             onOpenSettings={onOpenSettings}
             onConnectApps={() => setConnectAppsOpen(true)}
             attention={attention}

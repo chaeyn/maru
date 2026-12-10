@@ -15,6 +15,7 @@ import { MethodError } from "../protocol/errors.js";
 import { soulApplyMode, writeSoulApplyMode } from "../bots/soul.js";
 import { handoffDefaultMode, handoffSecondsSetting, writeHandoffDefault, writeHandoffSeconds } from "../conversations/route.js";
 import { historyTokensSetting, writeHistoryTokens } from "../loop/compact.js";
+import { personNameSetting, writePersonName } from "./person.js";
 
 const KEY_LIMIT = 256;
 const updateKeys = new WeakMap<DatabaseSync, Map<string, true>>();
@@ -33,6 +34,7 @@ export function readSettings(db: DatabaseSync): Settings {
     soulApply: soulApplyMode(db),
     handoff: { default: handoffDefaultMode(db), afterSeconds: handoffSecondsSetting(db) },
     historyTokens: historyTokensSetting(db),
+    personName: personNameSetting(db),
   };
 }
 
@@ -70,6 +72,7 @@ export function updateSettings(db: DatabaseSync, params: Params<"settings.update
     if (params.handoff?.default !== undefined && writeHandoffDefault(db, params.handoff.default)) changed = true;
     if (params.handoff?.afterSeconds !== undefined && writeHandoffSeconds(db, params.handoff.afterSeconds)) changed = true;
     if (params.historyTokens !== undefined && writeHistoryTokens(db, params.historyTokens)) changed = true;
+    if (params.personName !== undefined && writePersonName(db, params.personName)) changed = true;
     if (changed) appendEvent(db, { type: "settings", ref: "defaults", createdAt: now });
     return readSettings(db);
   });

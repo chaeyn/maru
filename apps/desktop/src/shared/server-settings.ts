@@ -10,6 +10,15 @@ import {
 } from './bot-appearance'
 import { isPermissionMode, type PermissionMode } from './session-settings'
 
+export const PERSON_NAME_MAX = 40
+
+export function parsePersonName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const name = raw.trim()
+  if (name === '' || name.length > PERSON_NAME_MAX || /[\r\n]/.test(name)) return null
+  return name
+}
+
 export const SERVER_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 
 export type ServerDefaults = {
@@ -20,6 +29,7 @@ export type ServerDefaults = {
   soulApply: 'auto' | 'approve'
   handoff: HandoffDefault
   handoffSeconds: number
+  personName?: string | null
 }
 
 export type ServerSettingsSnapshot =
@@ -86,10 +96,8 @@ export function serverBotAppearanceParams(edit: Pick<ServerBotEdit, 'avatarId' |
 
 export function parseDefaultsPatch(raw: unknown): ServerDefaultsPatch | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
-  const { permission, effort, device, resume, soulApply, handoff, handoffSeconds } = raw as Record<
-    string,
-    unknown
-  >
+  const { permission, effort, device, resume, soulApply, handoff, handoffSeconds, personName } =
+    raw as Record<string, unknown>
   const patch: ServerDefaultsPatch = {}
   if (permission !== undefined) {
     if (!isPermissionMode(permission)) return null
@@ -125,6 +133,10 @@ export function parseDefaultsPatch(raw: unknown): ServerDefaultsPatch | null {
     )
       return null
     patch.handoffSeconds = handoffSeconds as number
+  }
+  if (personName !== undefined) {
+    if (personName !== null && parsePersonName(personName) !== personName) return null
+    patch.personName = personName as string | null
   }
   return Object.keys(patch).length > 0 ? patch : null
 }

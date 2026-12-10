@@ -2,10 +2,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Agent, AssistantApi, AssistantIndex } from '../../shared/assistant'
+import type { ServerSettingsApi } from '../../shared/server-settings'
 import type { UpdaterSnapshot } from '../../shared/updater'
 import { resetBotOrderCache } from './botOrder'
 import { AssistantContext } from './context'
 import { createFakeConnectors } from './fakeConnectors'
+import { createFakeServerSettings } from './fakeServerSettings'
 import { resetHiddenBotsCache } from './hiddenBots'
 import { SIDEBAR_WIDTH } from './panelWidths'
 import { resetPinnedBotsCache } from './pinnedBots'
@@ -65,7 +67,11 @@ function api(): AssistantApi {
   } satisfies AssistantApi
 }
 
-async function renderSidebar(collapsed: boolean, withConnectors = false) {
+async function renderSidebar(
+  collapsed: boolean,
+  withConnectors = false,
+  serverSettings?: ServerSettingsApi,
+) {
   const store = createAssistantStore(api())
   store.start()
   await vi.waitFor(() => expect(store.getState().view?.session?.key).toBe('agent:chief:main'))
@@ -82,6 +88,7 @@ async function renderSidebar(collapsed: boolean, withConnectors = false) {
         workers: null,
         workspaceLayout: null,
         ...(withConnectors ? { serverConnectors: createFakeConnectors() } : {}),
+        ...(serverSettings ? { serverSettings } : {}),
       }}
     >
       <UiProvider container={document.body}>
@@ -154,7 +161,7 @@ describe('sidebar footer', () => {
     expect(onOpenSettings).toHaveBeenCalledWith('usage')
   })
 
-  it('names the account chip after this computer on Maru Server, then the local account', async () => {
+  describe('account chip name', () => {
     const main = { reach: null, previous: null, handover: null, move: null }
     const self = {
       id: 'app',
@@ -166,27 +173,63 @@ describe('sidebar footer', () => {
       online: true,
       self: true,
     }
-    Object.assign(window, {
-      maru: {
-        localAccountName: vi.fn(async () => 'Test Person'),
-        serverDevices: {
-          snapshot: vi.fn(async () => ({ state: 'ready', devices: [self], main })),
-          onChange: vi.fn(() => () => undefined),
-        },
+    const bridge = (localName: string | null) => ({
+      localAccountName: vi.fn(async () => localName),
+      serverDevices: {
+        snapshot: vi.fn(async () => ({ state: 'ready', devices: [self], main })),
+        onChange: vi.fn(() => () => undefined),
       },
     })
-    await renderSidebar(false)
-    const account = screen.getByRole('button', { name: 'Account menu' })
-    await waitFor(() => expect(account.textContent).toBe('Ttest-box'))
-    cleanup()
+    const chip = () => screen.getByRole('button', { name: 'Account menu' })
 
-    Object.assign(window, {
-      maru: { localAccountName: vi.fn(async () => 'Test Person') },
+    it('shows the name set on the server, on every client', async () => {
+      Object.assign(window, { maru: bridge('Local Person') })
+      const settings = createFakeServerSettings()
+      await settings.update({ personName: 'Test Person' })
+      await renderSidebar(false, false, settings)
+      await waitFor(() => expect(chip().textContent).toBe('TTest Person'))
+      cleanup()
+      await renderSidebar(false, false, settings)
+      await waitFor(() => expect(chip().textContent).toBe('TTest Person'))
     })
-    await renderSidebar(false)
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Account menu' }).textContent).toBe('TTest Person'),
-    )
+
+    it('shows the local account name with no name set, never the device name', async () => {
+      Object.assign(window, { maru: bridge('Test Person') })
+      await renderSidebar(false, false, createFakeServerSettings())
+      await waitFor(() => expect(chip().textContent).toBe('TTest Person'))
+      expect(chip().textContent).not.toContain('test-box')
+    })
+
+    it('shows You with no name and no local account name', async () => {
+      Object.assign(window, { maru: bridge(null) })
+      await renderSidebar(false, false, createFakeServerSettings())
+      await waitFor(() => expect(chip().textContent).toBe('YYou'))
+      expect(chip().textContent).not.toContain('test-box')
+    })
+
+    it('keeps the local name on a server that cannot store a name', async () => {
+      Object.assign(window, { maru: bridge('Test Person') })
+      const settings = createFakeServerSettings()
+      const old: ServerSettingsApi = {
+        ...settings,
+        snapshot: async () => {
+          const next = await settings.snapshot()
+          if (next.state !== 'ready') return next
+          const { personName: _name, ...rest } = next.defaults
+          return { state: 'ready', defaults: rest }
+        },
+      }
+      await renderSidebar(false, false, old)
+      await waitFor(() => expect(chip().textContent).toBe('TTest Person'))
+    })
+
+    it('shows the device as a secondary line in the account menu', async () => {
+      Object.assign(window, { maru: bridge('Test Person') })
+      await renderSidebar(false, false, createFakeServerSettings())
+      await waitFor(() => expect(chip().textContent).toBe('TTest Person'))
+      fireEvent.pointerDown(chip(), { button: 0, ctrlKey: false })
+      expect(await screen.findByText('on test-box')).toBeTruthy()
+    })
   })
 
   it('keeps a single Connect apps icon in the rail', async () => {

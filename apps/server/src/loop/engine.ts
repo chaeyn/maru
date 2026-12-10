@@ -9,6 +9,7 @@ import { beginTurnToken, endTurnToken } from "../approvals/token.js";
 import { approveToolCall } from "../approvals/tool.js";
 import { exchangeOnTurn } from "../bots/exchange.js";
 import { readTurnSources } from "../bots/files.js";
+import { personNameSetting } from "../settings/person.js";
 import { answerOpenChoices } from "../conversations/choice.js";
 import { editMessage } from "../conversations/edit.js";
 import {
@@ -2138,7 +2139,7 @@ function compactionRequest(
 function systemFor(host: LoopHost, botId: string, quickId?: string): string | undefined {
   if (host.dataDir === undefined) return undefined;
   const composed = composeSystem({
-    ...readTurnSources(host.dataDir, botId),
+    ...readTurnSources(host.dataDir, botId, personNameSetting(host.db)),
     ...(quickId === undefined ? {} : { commands: QUICK_COMMANDS_TEXT }),
     connections: connectionLines(host.db),
   });

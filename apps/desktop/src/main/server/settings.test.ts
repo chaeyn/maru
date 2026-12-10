@@ -115,6 +115,32 @@ describe('server settings service', () => {
     expect(server.settings()).toMatchObject({ permission: 'workspace', effort: 'low' })
   })
 
+  it('shows a name saved on one device on a second device', async () => {
+    const server = await startServer()
+    server.setSettings({ personName: null })
+    const first = openDevice()
+    const second = openDevice()
+    await pair(server, first)
+    await pair(server, second)
+
+    expect(await first.settings.update({ personName: 'Test Person' })).toEqual({ ok: true })
+
+    await vi.waitFor(() => {
+      const snapshot = second.settings.snapshot()
+      expect(snapshot.state === 'ready' && snapshot.defaults.personName).toBe('Test Person')
+    })
+    const update = server.requests.find((request) => request.method === 'settings.update')
+    expect(update?.params).toMatchObject({ personName: 'Test Person' })
+  })
+
+  it('leaves the name out for a server that does not report one', async () => {
+    const server = await startServer()
+    const device = openDevice()
+    await pair(server, device)
+    const snapshot = device.settings.snapshot()
+    expect(snapshot.state === 'ready' && 'personName' in snapshot.defaults).toBe(false)
+  })
+
   it('saves the account hand-off default as handoff.default', async () => {
     const server = await startServer()
     const device = openDevice()
