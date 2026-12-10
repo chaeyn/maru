@@ -152,7 +152,7 @@ describe("maru serve", () => {
   it("refuses a --join that is not a URL, and the OpenClaw directory", async () => {
     const { home, dataDir } = tempHome();
     await expect(startDaemon({ dataDir, join: "primary.example", home, platform: "linux", stderr: quiet })).rejects.toThrow(
-      /primary's URL/,
+      /main device's URL/,
     );
     await expect(stat(dataDir)).rejects.toThrow();
     await expect(

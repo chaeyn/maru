@@ -348,7 +348,7 @@ describe("maru commands", () => {
       signal: AbortSignal.abort(),
     });
     expect(join.exitCode).toBe(1);
-    expect(join.stderr).toMatch(/primary's URL/);
+    expect(join.stderr).toMatch(/main device's URL/);
   });
 
   it("installs missing host tools in the background once the daemon is up, only when the process asks for it", async () => {
