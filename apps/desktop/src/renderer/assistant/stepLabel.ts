@@ -1,6 +1,7 @@
 import type { IconName } from './icons'
 import type { RunStep } from '../../shared/assistant'
 import { t, type MessageKey, type T } from '../i18n'
+import { toolDisplayName } from '../../shared/tool-name-words'
 
 export type StepFace = {
   icon: IconName
@@ -251,9 +252,7 @@ function connectorLabel(args: Record<string, unknown>): string | null {
   const connection = textArg(args, 'connection')
   const toolName = textArg(args, 'tool')
   if (!connection && !toolName) return null
-  const service = capitalize((connection ?? 'connector').split('/')[0] ?? 'connector')
-  const action = (toolName ?? 'call').replace(/[_-]+/g, ' ')
-  return `${service}: ${action}`
+  return toolDisplayName(`${connection ?? 'connector'} ${toolName ?? 'call'}`)
 }
 
 function workerLabel(args: Record<string, unknown>): string {

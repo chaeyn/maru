@@ -75,7 +75,7 @@ describe('presentStep', () => {
     })
     expect(
       step('connector_call', 'ok', '{"connection":"calendar/work","tool":"list_events"}'),
-    ).toEqual({ icon: 'bolt', label: 'Calendar: list events' })
+    ).toEqual({ icon: 'bolt', label: 'Calendar (work): list events' })
     expect(step('worker', 'Started Worker', '{"title":"Price check"}')).toEqual({
       icon: 'subagents',
       label: 'Started Worker Price check',
