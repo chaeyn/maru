@@ -26,3 +26,19 @@ export function holdPartial(turnId: string, partial: LivePartial, now: number): 
 export function dropPartial(turnId: string): void {
   live.delete(turnId);
 }
+
+const liveCards = new Map<string, string>();
+
+export function holdCardText(cardId: string, text: string): void {
+  liveCards.set(cardId, text);
+}
+
+export function liveCardText(cardId: string): string | null {
+  return liveCards.get(cardId) ?? null;
+}
+
+export function takeCardText(cardId: string): string | null {
+  const text = liveCardText(cardId);
+  liveCards.delete(cardId);
+  return text;
+}

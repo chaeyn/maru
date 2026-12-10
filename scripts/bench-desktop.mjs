@@ -56,6 +56,8 @@ export const SERVER_BOTS = [
   { id: "bench-empty", name: "Empty Chat" },
 ];
 const STARTUP_MESSAGES = 8;
+const LONG_REPLY_CHARS = 20_000;
+const LONG_REPLY_WORD_MS = 15;
 
 /** @param {string[]} argv */
 export function parseArgs(argv) {
@@ -461,6 +463,7 @@ function frameStats(gaps) {
     p95FrameMs: round(percentile(gaps, 0.95)),
     maxFrameMs: round(Math.max(0, ...gaps)),
     slowFrames: gaps.filter((gap) => gap > 34).length,
+    framesOver50: gaps.filter((gap) => gap > 50).length,
   };
 }
 
@@ -545,7 +548,21 @@ export function sendThroughBridge(sessionKey) {
   };
 }
 
-async function measureLongThread(messages, profile, prepareSend) {
+async function measureStream(cdp, send) {
+  const before = await cdp.metrics();
+  await cdp.evaluate(startFrames);
+  await send();
+  const stream = await cdp.evaluate(waitForStreamEnd);
+  const frames = await cdp.evaluate(() => window.__benchStop());
+  const after = await cdp.metrics();
+  return {
+    domUpdates: stream.updates,
+    ...busy(before, after),
+    ...frameStats(frames),
+  };
+}
+
+async function measureLongThread(messages, profile, prepareSend, longReply = false) {
   const app = await launch({ messages, ...profile });
   const mac = process.platform === "darwin";
   const { cdp } = app;
@@ -564,12 +581,8 @@ async function measureLongThread(messages, profile, prepareSend) {
     const domNodes = (await heap(cdp)).nodes;
 
     const send = await prepareSend(cdp);
-    const beforeStream = await cdp.metrics();
-    await cdp.evaluate(startFrames);
-    await send();
-    const stream = await cdp.evaluate(waitForStreamEnd);
-    const streamFrames = await cdp.evaluate(() => window.__benchStop());
-    const afterStream = await cdp.metrics();
+    const stream = await measureStream(cdp, send);
+    const longStream = longReply ? await measureStream(cdp, send) : null;
 
     await cdp.evaluate(startFrames);
     const beforeScroll = await cdp.metrics();
@@ -596,11 +609,8 @@ async function measureLongThread(messages, profile, prepareSend) {
       firstOpenMs: round(firstOpen),
       reopenMs: round(median(opens.map((open) => open.ready))),
       reopenCompleteMs: round(median(opens.map((open) => open.complete))),
-      stream: {
-        domUpdates: stream.updates,
-        ...busy(beforeStream, afterStream),
-        ...frameStats(streamFrames),
-      },
+      stream,
+      longStream,
       scroll: {
         ...busy(beforeScroll, afterScroll),
         ...frameStats(scrollFrames),
@@ -660,6 +670,16 @@ export function seedServer(server, messages, text) {
   return conversation;
 }
 
+export function replyOfLength(text, chars) {
+  const parts = [];
+  let length = 0;
+  for (let part = 1; length < chars; part += 1) {
+    parts.push(`## Part ${part}\n\n${text.LONG_REPLY}`);
+    length += parts.at(-1).length + 2;
+  }
+  return parts.join("\n\n");
+}
+
 export function streamReply(
   server,
   turnId,
@@ -706,13 +726,29 @@ export async function pairServer(server) {
   }
 }
 
-async function withServer(fakes, messages, work) {
+export function benchReplies(text) {
+  return {
+    long: { text: text.LONG_REPLY, wordMs: 45 },
+    longest: {
+      text: replyOfLength(text, LONG_REPLY_CHARS),
+      wordMs: LONG_REPLY_WORD_MS,
+    },
+  };
+}
+
+export async function withServer(fakes, messages, work, replies = null) {
   const server = await fakes.FakeMaruServer.start();
   let home = null;
   try {
     seedServer(server, messages, fakes.text);
-    server.onSend = (turn) =>
-      void streamReply(server, turn.id, fakes.text.LONG_REPLY);
+    const { long, longest } = benchReplies(fakes.text);
+    const queue = replies ?? [long, longest];
+    let sends = 0;
+    server.onSend = (turn) => {
+      const reply = queue[Math.min(sends, queue.length - 1)];
+      sends += 1;
+      void streamReply(server, turn.id, reply.text, { wordMs: reply.wordMs });
+    };
     home = await pairServer(server);
     return await work({ fake: false, home });
   } finally {
@@ -777,6 +813,7 @@ async function measureServer(options) {
       options.messages,
       profile,
       sendThroughBridge(`agent:${SERVER_BOTS[0].id}:main`),
+      true,
     ),
   );
   return { startup, startups, thread };
@@ -835,6 +872,26 @@ const threadSections = (messages) => [
         "p95 / worst frame",
         (thread) =>
           `${thread.stream.p95FrameMs} / ${thread.stream.maxFrameMs} ms`,
+      ],
+    ],
+  ],
+  [
+    `Streaming a ${LONG_REPLY_CHARS / 1000}k-character reply into that thread`,
+    [
+      ["main-thread busy", (thread) => ms(thread.longStream?.taskMs)],
+      [
+        "frames slower than 50 ms",
+        (thread) =>
+          thread.longStream
+            ? `${thread.longStream.framesOver50} of ${thread.longStream.frames}`
+            : "n/a",
+      ],
+      [
+        "p95 / worst frame",
+        (thread) =>
+          thread.longStream
+            ? `${thread.longStream.p95FrameMs} / ${thread.longStream.maxFrameMs} ms`
+            : "n/a",
       ],
     ],
   ],

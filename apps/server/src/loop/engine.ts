@@ -257,8 +257,9 @@ export function onRouteGate(next: RouteGate): void {
 }
 
 export interface PartialNotice {
-  text(host: LoopHost, turnId: string, full: string, piece: string): void;
+  text(host: LoopHost, turnId: string, full: string, piece: string, saved: boolean): void;
   clear(host: LoopHost, turnId: string): void;
+  end(db: DatabaseSync, turnId: string): void;
 }
 
 let partialNotice: PartialNotice | null = null;
@@ -1224,7 +1225,7 @@ function appendText(host: LoopHost, active: ActiveTurn, collected: Collected, de
     }
   }
   if (held) return null;
-  partialNotice?.text(host, active.id, collected.text, piece);
+  partialNotice?.text(host, active.id, collected.text, piece, due);
   return piece;
 }
 
@@ -1453,6 +1454,7 @@ function endTurnRow(
     .get(turnId);
   const held = livePartial(turnId);
   dropPartial(turnId);
+  partialNotice?.end(db, turnId);
   if (row === undefined || text(row, "status") !== "running") return null;
   const conversationId = text(row, "conversation_id");
   const trigger = triggerFrom(text(row, "trigger"));

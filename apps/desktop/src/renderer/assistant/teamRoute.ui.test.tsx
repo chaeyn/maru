@@ -69,7 +69,6 @@ function renderPost(teamRoute?: TeamRoute, reroute = vi.fn()) {
     mentionMembers: MEMBERS,
     mentionTeams: [],
     artifactVersions: EMPTY_ARTIFACT_VERSIONS,
-    has: () => false,
     jumpTo: () => undefined,
     announce: () => undefined,
   }

@@ -44,3 +44,7 @@ export function reuseItems<T extends { key: string }>(previous: readonly T[], ne
 export function reuseList<T>(previous: readonly T[], next: T[]): T[] {
   return sameValue(previous, next, 1) ? (previous as T[]) : next
 }
+
+export function reuseValue<T>(previous: T, next: T): T {
+  return sameValue(previous, next) ? previous : next
+}

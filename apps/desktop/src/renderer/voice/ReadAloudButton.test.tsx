@@ -73,7 +73,6 @@ function Thread({
     artifactVersions: EMPTY_ARTIFACT_VERSIONS,
     visible,
     readAloud,
-    has: () => false,
     jumpTo: () => undefined,
     announce: () => undefined,
   }

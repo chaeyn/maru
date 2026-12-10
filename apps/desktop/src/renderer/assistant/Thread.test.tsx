@@ -1650,6 +1650,34 @@ describe('Thread stream scroll hold', () => {
     expect(screen.queryByRole('button', { name: SCROLL_BUTTON })).toBeNull()
   })
 
+  it('skips the reading-anchor hit test while following a stream and takes one when a wheel pauses', () => {
+    const hits = vi.fn((): Element[] => [])
+    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hits })
+    const rows = (draft: string) => [
+      bubble('u1', 'user', 'Hello'),
+      bubble('a0', 'assistant', 'Earlier reply'),
+      streaming(draft),
+    ]
+    const { box, rerenderItems } = renderThread(rows('Hi'))
+    box.getBoundingClientRect = () => new DOMRect(0, 0, 420, 400)
+    hits.mockClear()
+    let draft = 'Hi'
+    for (let chunk = 0; chunk < 20; chunk += 1) {
+      draft += ' x'
+      box._scrollHeight = (box._scrollHeight ?? box.scrollHeight) + 12
+      act(() => {
+        rerenderItems(rows(draft))
+      })
+      fireEvent.scroll(box)
+    }
+    expect(box.scrollTop).toBe(box.scrollHeight - box.clientHeight)
+    expect(hits).not.toHaveBeenCalled()
+
+    fireEvent.wheel(box, { deltaY: -16 })
+    expect(hits).toHaveBeenCalledTimes(1)
+    Reflect.deleteProperty(document, 'elementsFromPoint')
+  })
+
   it('keeps scrollTop and the anchor row across 200 streaming chunks while scrolled up', () => {
     const start = [
       bubble('u1', 'user', 'Hello'),

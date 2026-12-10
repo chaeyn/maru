@@ -18,6 +18,7 @@ import { namedMembers } from "./teams.js";
 import { noteRouteReply, pauseOfferedCards, registerRouting } from "./route.js";
 import { clipText, insertMessage } from "./messages.js";
 import { handoffCue, readMentioned, skippedText, type MentionedBot } from "./handoff-fields.js";
+import { holdCardText, takeCardText } from "../loop/partials.js";
 
 interface ConversationRow {
   readonly botId: string;
@@ -56,11 +57,14 @@ export function registerHandoffs(): void {
     noteMentions(host, post);
   });
   onPartial({
-    text(host, turnId, full, piece) {
-      mirrorText(host, turnId, full, piece);
+    text(host, turnId, full, piece, saved) {
+      mirrorText(host, turnId, full, piece, saved);
     },
     clear(host, turnId) {
       mirrorClear(host, turnId);
+    },
+    end(db, turnId) {
+      mirrorEnd(db, turnId);
     },
   });
   onContextExtra((db, turnId) => cueForTurn(db, turnId));
@@ -260,7 +264,7 @@ function decided(db: DatabaseSync, mentions: Mentions, botId: string): boolean {
   return skipped !== undefined;
 }
 
-function mirrorText(host: LoopHost, turnId: string, full: string, piece: string): void {
+function mirrorText(host: LoopHost, turnId: string, full: string, piece: string, saved: boolean): void {
   const inbound = inboundForTurn(host.db, turnId);
   if (inbound === null) return;
   const clipped = clipText(full);
@@ -268,7 +272,8 @@ function mirrorText(host: LoopHost, turnId: string, full: string, piece: string)
     insertCard(host, inbound, clipped);
     return;
   }
-  host.db.prepare("UPDATE messages SET text = ? WHERE id = ?").run(clipped, inbound.relay.card);
+  if (saved) saveCardText(host.db, inbound.relay.card, clipped);
+  else holdCardText(inbound.relay.card, clipped);
   host.hub.pass({
     event: "message.delta",
     seq: newestSeq(host.db),
@@ -279,9 +284,22 @@ function mirrorText(host: LoopHost, turnId: string, full: string, piece: string)
 function mirrorClear(host: LoopHost, turnId: string): void {
   const inbound = inboundForTurn(host.db, turnId);
   if (inbound === null || inbound.relay.card === null) return;
-  if (storedText(host.db, inbound.relay.card).length === 0) return;
-  host.db.prepare("UPDATE messages SET text = ? WHERE id = ?").run("", inbound.relay.card);
+  const held = takeCardText(inbound.relay.card);
+  if (storedText(host.db, inbound.relay.card).length === 0 && held === null) return;
+  saveCardText(host.db, inbound.relay.card, "");
   appendEvent(host.db, { type: "message", ref: inbound.relay.card, createdAt: host.now().toISOString() });
+}
+
+function mirrorEnd(db: DatabaseSync, turnId: string): void {
+  const card = inboundForTurn(db, turnId)?.relay.card ?? null;
+  if (card === null) return;
+  const held = takeCardText(card);
+  if (held !== null) saveCardText(db, card, held);
+}
+
+function saveCardText(db: DatabaseSync, cardId: string, body: string): void {
+  takeCardText(cardId);
+  db.prepare("UPDATE messages SET text = ? WHERE id = ?").run(body, cardId);
 }
 
 function answerHandoff(host: LoopHost, turnId: string, body: string): boolean {
@@ -293,8 +311,8 @@ function answerHandoff(host: LoopHost, turnId: string, body: string): boolean {
   if (cardId === null) {
     cardId = insertCard(host, inbound, clipped);
     changed = true;
-  } else if (storedText(host.db, cardId) !== clipped) {
-    host.db.prepare("UPDATE messages SET text = ? WHERE id = ?").run(clipped, cardId);
+  } else if (storedText(host.db, cardId) !== clipped || takeCardText(cardId) !== null) {
+    saveCardText(host.db, cardId, clipped);
     appendEvent(host.db, { type: "message", ref: cardId, createdAt: host.now().toISOString() });
     changed = true;
   }
