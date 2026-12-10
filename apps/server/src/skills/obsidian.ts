@@ -1,40 +1,33 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 
 export const OBSIDIAN_CLI_SKILL = "obsidian-cli";
 
-const CHECK_MS = 30_000;
-
-let checked: { readonly at: number; readonly running: boolean } | null = null;
+export const OBSIDIAN_NOT_RUNNING_NOTE =
+  "Note: the Obsidian app is not running, so the obsidian CLI will fail. Ask the user to open Obsidian first.";
 
 export interface ObsidianProbe {
   readonly platform: NodeJS.Platform;
   readonly env: NodeJS.ProcessEnv;
-  readonly now: () => number;
-  readonly running: () => boolean;
+  readonly running: () => Promise<boolean>;
 }
 
 const systemProbe: ObsidianProbe = {
   platform: process.platform,
   env: process.env,
-  now: () => Date.now(),
-  running: () => {
-    try {
-      execFileSync("pgrep", ["-x", "Obsidian"], { stdio: "ignore", timeout: 2000 });
-      return true;
-    } catch {
-      return false;
-    }
-  },
+  running: () =>
+    new Promise((resolve) => {
+      execFile("pgrep", ["-x", "Obsidian"], { timeout: 2000 }, (error) => {
+        resolve(error === null);
+      });
+    }),
 };
 
-export function skillShown(name: string, probe: ObsidianProbe = systemProbe): boolean {
+export function skillShown(name: string, probe: Pick<ObsidianProbe, "platform" | "env"> = systemProbe): boolean {
   if (name !== OBSIDIAN_CLI_SKILL) return true;
-  if (probe.platform !== "darwin" || probe.env["MARU_VAULT_GUARD"] === "1") return false;
-  const now = probe.now();
-  if (checked === null || now - checked.at > CHECK_MS) checked = { at: now, running: probe.running() };
-  return checked.running;
+  return probe.platform === "darwin" && probe.env["MARU_VAULT_GUARD"] !== "1";
 }
 
-export function forgetObsidianCheck(): void {
-  checked = null;
+export async function skillUseNote(name: string, probe: ObsidianProbe = systemProbe): Promise<string | null> {
+  if (name !== OBSIDIAN_CLI_SKILL || !skillShown(name, probe)) return null;
+  return (await probe.running()) ? null : OBSIDIAN_NOT_RUNNING_NOTE;
 }

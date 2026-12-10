@@ -37,6 +37,7 @@ import { botFolder, contained } from "../permissions/paths.js";
 import { SECRETS_FILENAME, type SecretStore } from "../secrets/store.js";
 import type { ConnectIntent } from "../connectors/card.js";
 import { connectorToolName, inspectConnectorCall, runConnectorTool, type InspectedCall } from "./connector.js";
+import { skillUseNote } from "../skills/obsidian.js";
 import { readSkill } from "../skills/skills.js";
 import { IMAGE_LIMIT_BYTES, imageContent, imageMediaType, imagePayload, sizeText, tooLargeText } from "./image-file.js";
 import { searchHistory } from "./history.js";
@@ -192,7 +193,7 @@ async function runCall(env: ToolEnvironment, call: StoredToolCall): Promise<Tool
     if (refused !== null) return refused;
   }
   if (classified.action.kind === "read" && isSkillPath(classified.action.path)) {
-    return readSkillTool(env.dataDir, classified.action.path.slice("skill:".length), classified.action.offset, classified.action.limit);
+    return await readSkillTool(env.dataDir, classified.action.path.slice("skill:".length), classified.action.offset, classified.action.limit);
   }
   const resultId = classified.action.kind === "read" ? RESULT_PATH.exec(classified.action.path)?.[1] : undefined;
   if (classified.action.kind === "read" && resultId !== undefined) {
@@ -462,10 +463,12 @@ function isSkillPath(path: string): boolean {
   return /^skill:[a-z0-9-]{1,32}$/.test(path);
 }
 
-function readSkillTool(dataDir: string, name: string, offset: number, limit: number): ToolOutcome {
+async function readSkillTool(dataDir: string, name: string, offset: number, limit: number): Promise<ToolOutcome> {
   const body = readSkill(dataDir, name);
   if (body === null) return outcome("failed", "No such skill", "No such skill");
-  const text = textLines(body).slice(offset, offset + limit).join("\n");
+  const note = await skillUseNote(name);
+  const lines = textLines(body).slice(offset, offset + limit).join("\n");
+  const text = note === null ? lines : `${note}\n\n${lines}`;
   return outcome("done", text, text);
 }
 
