@@ -13,7 +13,7 @@ export function tempHome(): { readonly home: string; readonly dataDir: string } 
 
 export function removeTempHomes(): void {
   for (const dir of directories.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 }
 

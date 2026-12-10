@@ -658,6 +658,15 @@ async function firstRun(world, options, log, model, daemon) {
         greetingRequest.includes(GREETING_PROMPT),
       String(model.requests.length - beforeCreate),
     );
+    const chips = await cdp.evaluate(() =>
+      [...document.querySelectorAll(".starter-task")].map((el) => el.textContent ?? ""),
+    );
+    check(
+      log,
+      "the greeted chat offers four starter tasks as chips",
+      chips.length === 4,
+      chips.join(" | "),
+    );
     await shot(cdp, options, "5b-greeting");
 
     const bots = (await maru(world, ["bot", "ls"])).trim().split("\n");
@@ -689,6 +698,11 @@ async function firstRun(world, options, log, model, daemon) {
       30_000,
     );
     check(log, "a message gets the model's reply in the app", true);
+    check(
+      log,
+      "the starter chips are gone once the person has written",
+      (await cdp.evaluate(() => document.querySelectorAll(".starter-task").length)) === 0,
+    );
     const chat = await cdp.evaluate(
       () => document.querySelector('.thread[role="log"]')?.innerText ?? "",
     );

@@ -48,7 +48,7 @@ Light theme: [Workers](images/screenshots/workers-light.png), [Models](images/sc
 
 ## Status
 
-Stable releases are published for the macOS arm64 desktop app (current: see [releases](https://releases.maru.chaeyn.com/desktop/0/latest/latest-mac.yml) and the [changelog](CHANGELOG.md)). Maru Server runs on macOS and Linux. The project is young: expect changes between minor versions.
+Stable releases are published for the macOS arm64 desktop app (current: see [releases](https://releases.maru.chaeyn.com/desktop/0/latest/latest-mac.yml) and the [changelog](CHANGELOG.md)). Maru Server runs on macOS and Linux. Status: early. Stable releases ship, and the project changes quickly between them.
 
 ## Install
 
@@ -76,6 +76,13 @@ The installer downloads the release source from GitHub, builds the server into `
 **Pair and sign in.** In **Get started**, pick **This computer** or your server over ssh. To pair by hand, run `maru device pair <name>` on the server and enter the code in the app. Then connect a model account on the **Models** page and send your first message.
 
 The app updates itself. If it cannot connect, **Settings → Connection → Diagnostics** names the cause and has **Copy diagnostics**.
+
+## Documents
+
+- [How Maru works](docs/how-maru-works.md): the server, devices, bots, SOUL and memory, connectors, Workers, teams, routines, and approvals in plain words.
+- [Guides](docs/guide/README.md): [connect Gmail](docs/guide/connect-gmail.md), [make a routine](docs/guide/make-a-routine.md), [run a Worker](docs/guide/run-a-worker.md), [use a team](docs/guide/use-a-team.md), [ask in Quick chat](docs/guide/quick-chat.md), and [set up web search keys](docs/guide/web-search-keys.md).
+- [Install Maru](docs/install.md), [set up voice](docs/voice.md), and [host your own Google gateway](docs/self-hosting-google-gateway.md).
+- Korean: [Maru는 이렇게 동작해요](docs/ko/how-maru-works.md) and [가이드](docs/ko/guide/README.md).
 
 ## How it's built
 

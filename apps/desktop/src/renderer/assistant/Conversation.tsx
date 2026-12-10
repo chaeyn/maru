@@ -58,6 +58,7 @@ import { MessageQueue } from './MessageQueue'
 import { TerminalWaitNotice } from './TerminalWaitNotice'
 import { waitingOnTerminal } from './terminalWait'
 import { directMentionMembers } from './directMentions'
+import { STARTER_NEEDS, STARTER_TASKS } from '../../shared/starter-tasks'
 import { EMPTY_MENTION_MEMBERS, type MentionTarget, type MessageActions } from './thread-context'
 import { messageTargets, replyQuote, replyRef } from './messages'
 import {
@@ -287,6 +288,29 @@ function ChatComposer({
       notice={controls.error}
       onSend={onSend}
     />
+  )
+}
+
+function StarterTasks({ disabled, onPick }: { disabled: boolean; onPick(text: string): void }) {
+  const t = useT()
+  return (
+    <section className="starter-tasks" aria-label={t('chat.starter.title')}>
+      <p className="starter-tasks-needs">{t('chat.starter.needs', { needs: t(STARTER_NEEDS) })}</p>
+      <ul className="starter-tasks-list">
+        {STARTER_TASKS.map((key) => (
+          <li key={key}>
+            <button
+              type="button"
+              className="starter-task"
+              disabled={disabled}
+              onClick={() => onPick(t(key))}
+            >
+              {t(key)}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -739,6 +763,10 @@ export function Conversation({
   useEffect(() => {
     if (getStartedOpen && stepsDone && !subscriptionsLoading) void closeGetStarted('completed')
   }, [getStartedOpen, stepsDone, subscriptionsLoading])
+  const showStarterTasks =
+    view?.kind === 'agent' &&
+    (!view.session || transcript?.status === 'ready') &&
+    !items.some((item) => item.kind === 'bubble' && item.message.role === 'user')
   let body
   if (!view && getStartedOpen && !stepsDone) {
     body = (
@@ -850,6 +878,15 @@ export function Conversation({
         <ArtifactOriginContext.Provider value={`chat:${conversationId}`}>
           {body}
         </ArtifactOriginContext.Provider>
+        {showStarterTasks && (
+          <StarterTasks
+            disabled={!connected}
+            onPick={(text) => {
+              markDockSeen()
+              void store.send(text, [], undefined, sendOptions(compose))
+            }}
+          />
+        )}
         {showComposer && (
           <div className="composer-dock">
             {openKey && (

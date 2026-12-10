@@ -220,4 +220,47 @@ describe('Conversation on a paired Maru Server after creating a bot', () => {
       ).toBe(true),
     )
   })
+
+  it('offers starter tasks in a bot chat nobody has written in, and a chip sends its text', async () => {
+    const { server, store, connection } = await setupServerEnvironment((srv) => {
+      srv.createBot('helper', 'Helper')
+    })
+    await waitFor(() => expect(store.getState().index.agents).toHaveLength(1))
+
+    render(
+      <AssistantContext.Provider
+        value={{
+          store,
+          platform: 'darwin',
+          versions: null,
+          hasApprovals: false,
+          connection,
+          memory: null,
+          workers: null,
+          workspaceLayout: null,
+        }}
+      >
+        <UiProvider container={document.body}>
+          <Conversation onOpenConnection={vi.fn()} />
+        </UiProvider>
+      </AssistantContext.Provider>,
+    )
+
+    const chips = await screen.findAllByRole<HTMLButtonElement>('button', {
+      name: /today\.md|unread emails|Focus time|files\.md/,
+    })
+    expect(chips).toHaveLength(4)
+    const [chip] = chips
+    if (!chip) throw new Error('no starter chip')
+    const text = chip.textContent ?? ''
+    await waitFor(() => expect(chip.disabled).toBe(false))
+    fireEvent.click(chip)
+    await waitFor(() =>
+      expect(
+        server.requests.some(
+          (request) => request.method === 'conversation.send' && request.params.text === text,
+        ),
+      ).toBe(true),
+    )
+  })
 })

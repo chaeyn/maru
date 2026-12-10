@@ -1,6 +1,6 @@
 # Maru
 
-> Maru runs AI bots on the user's own computers. Maru Server (the `maru` command, Node 24, macOS or Linux) keeps the bots, conversations, memory, and secrets, and runs work on the computers the user adds over ssh or joins to it. The Maru desktop app (macOS arm64) is where the user chats with bots, approves actions, watches Workers, and opens artifacts and documents. Open source (Apache-2.0), no hosted part, pre-alpha.
+> Maru runs AI bots on the user's own computers. Maru Server (the `maru` command, Node 24, macOS or Linux) keeps the bots, conversations, memory, and secrets, and runs work on the computers the user adds over ssh or joins to it. The Maru desktop app (macOS arm64) is where the user chats with bots, approves actions, watches Workers, and opens artifacts and documents. Open source (Apache-2.0), no hosted part. Status: early. Stable releases are published, and the project changes quickly between them.
 
 This file is also served at https://maru.chaeyn.com/llms.txt. Links to the repository need read access to github.com/chaeyn/maru.
 
@@ -37,6 +37,8 @@ More detail, with a check and a fix for every step:
 ## Docs
 
 - [README.md](https://github.com/chaeyn/maru/blob/main/README.md): what Maru does today, requirements, status.
+- [docs/how-maru-works.md](https://github.com/chaeyn/maru/blob/main/docs/how-maru-works.md): the server, devices, bots, SOUL and memory, connectors, Workers, teams, routines, and approvals in plain words.
+- [docs/guide/](https://github.com/chaeyn/maru/blob/main/docs/guide/README.md): one short page per task (connect Gmail, make a routine, run a Worker, use a team, Quick chat, web search keys).
 - [docs/PRODUCT.md](https://github.com/chaeyn/maru/blob/main/docs/PRODUCT.md): product definition and milestones.
 - [docs/specs/0027-maru-server.md](https://github.com/chaeyn/maru/blob/main/docs/specs/0027-maru-server.md): Maru Server, its protocol, the `maru` commands, devices, and remote access.
 - [docs/specs/0038-main-device.md](https://github.com/chaeyn/maru/blob/main/docs/specs/0038-main-device.md): where Maru Server lives, first run, and pairing over ssh.

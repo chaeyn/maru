@@ -1,5 +1,5 @@
-import { BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron'
-import { APP_MENU_CHANNELS, type AppMenuAction } from '../shared/app-menu'
+import { BrowserWindow, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { APP_MENU_CHANNELS, GUIDES_URL, type AppMenuAction } from '../shared/app-menu'
 import { t } from '../shared/i18n'
 import { APP_NAME } from './identity'
 
@@ -166,6 +166,10 @@ export function buildAppMenuTemplate(deps: AppMenuDeps): MenuItemConstructorOpti
     label: t('menu.help'),
     role: 'help',
     submenu: [
+      {
+        label: t('menu.guides'),
+        click: () => void shell.openExternal(GUIDES_URL),
+      },
       {
         label: t('menu.feedback'),
         click: (_item, browserWindow) =>

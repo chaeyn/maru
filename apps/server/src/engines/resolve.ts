@@ -19,6 +19,7 @@ const NPM_PREFIX_TIMEOUT_MS = 2_000;
 const FULL_LIST_HINT = " … (full list: maru doctor)";
 
 const npmPrefixes = new Map<string, Promise<string | undefined>>();
+const npmLookups = new Set<Promise<string | undefined>>();
 
 export const ENGINE_GUARD_ENV = "MARU_ENGINE_GUARD";
 
@@ -83,6 +84,10 @@ export function clearNpmPrefixCache(): void {
   npmPrefixes.clear();
 }
 
+export async function settleEngineLookups(): Promise<void> {
+  await Promise.allSettled([...npmLookups]);
+}
+
 async function locateExact(path: string): Promise<EngineLocation> {
   if (await isExecutableFile(path)) return { found: true, path, checked: [path] };
   return { found: false, checked: [path] };
@@ -115,6 +120,8 @@ function npmPrefix(env: NodeJS.ProcessEnv): Promise<string | undefined> {
   if (cached !== undefined) return cached;
   const next = askNpmPrefix(env);
   npmPrefixes.set(key, next);
+  npmLookups.add(next);
+  void next.finally(() => npmLookups.delete(next));
   return next;
 }
 
