@@ -1,4 +1,4 @@
-# 0078. First run without a paid plan, and import during setup
+# 0079. First run without a paid plan, and import during setup
 
 - Status: accepted
 - Date: 2026-12-11
