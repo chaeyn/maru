@@ -24,6 +24,7 @@ import type { MaruServerService } from '../server/service'
 import { parseControlsTarget, parseSettingsPatch } from './controls'
 import { parseQueueAction, parseReactInput, parseSendInput } from './inputs'
 import type { ShownNotice } from './notices'
+import { createNoticeShower } from './osNotices'
 import { registerMemoryIpc } from './memoryIpc'
 import { registerRoutinesIpc } from './routinesIpc'
 import { registerWorkersIpc } from './workersIpc'
@@ -77,27 +78,19 @@ export function startAssistant(
     return built.index
   }
   const rebroadcast = () => broadcast({ type: 'index', index: index() })
-  const shown = new Set<Notification>()
-  const show = (notice: ShownNotice) => {
-    if (!Notification.isSupported()) return
-    const notification = new Notification({
-      title: notice.title,
-      body: notice.body,
-      silent: notice.silent,
-      id: notice.sessionKey,
-    })
-    shown.add(notification)
-    notification.on('close', () => shown.delete(notification))
-    notification.on('click', () => {
-      shown.delete(notification)
+  const showNotice = createNoticeShower({
+    create: (options) => new Notification(options),
+    open: (sessionKey) => {
       const window = liveWindow()
       if (!window) return
       if (window.isMinimized()) window.restore()
       window.show()
       window.focus()
-      broadcast({ type: 'open-session', sessionKey: notice.sessionKey })
-    })
-    notification.show()
+      broadcast({ type: 'open-session', sessionKey })
+    },
+  })
+  const show = (notice: ShownNotice) => {
+    if (Notification.isSupported()) showNotice(notice)
   }
   const isBot = (agentId: string): boolean => server.roster().bots.some((bot) => bot.id === agentId)
   const unread = createServerUnread({
