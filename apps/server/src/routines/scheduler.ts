@@ -8,9 +8,11 @@ import {
   type RoutineRun,
   type Schedule,
 } from "@chaeyn/maru-protocol";
+import { insertMessage } from "../conversations/messages.js";
 import { appendEvent, withTransaction } from "../db/database.js";
 import { int, json, text, textOrNull, type Row } from "../db/rows.js";
 import { finishHookTurn } from "../hooks/runs.js";
+import { writeTurnNotice } from "../loop/notice.js";
 import { setRoutineFinisher, startTurn, type LoopHost } from "../loop/engine.js";
 import { MethodError } from "../protocol/errors.js";
 import { fireDueWakes, nextWakeAt, skipMissedCheckIns } from "../wakes/wakes.js";
@@ -20,6 +22,7 @@ import { nextRun } from "./schedule.js";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const KEY_LIMIT = 256;
+export const PAUSE_AFTER_FAILURES = 5;
 
 interface Timer {
   unref(): void;
@@ -166,7 +169,31 @@ function finishRoutineTurn(db: DatabaseSync, nowIso: string, end: RoutineEnd): v
     if (Number(updated.changes) === 0) return;
     appendEvent(db, { type: "routine.run", ref: runId, createdAt: nowIso });
     appendEvent(db, { type: "routine", ref: routineId, createdAt: nowIso });
+    if (end.outcome === "error") countFailure(db, routineId, nowIso);
+    else db.prepare("UPDATE routines SET failures = 0 WHERE id = ?").run(routineId);
   });
+}
+
+function countFailure(db: DatabaseSync, routineId: string, nowIso: string): void {
+  db.prepare("UPDATE routines SET failures = failures + 1 WHERE id = ?").run(routineId);
+  const row = db.prepare("SELECT bot_id, name, failures, enabled FROM routines WHERE id = ?").get(routineId);
+  if (row === undefined || int(row, "enabled") === 0 || int(row, "failures") < PAUSE_AFTER_FAILURES) return;
+  db.prepare("UPDATE routines SET enabled = 0, next_run_at = NULL WHERE id = ?").run(routineId);
+  const conversationId = mainConversation(db, text(row, "bot_id"));
+  const messageId = randomUUID();
+  insertMessage(db, {
+    id: messageId,
+    conversationId,
+    kind: "event",
+    authorBotId: null,
+    turnId: null,
+    text: `Routine paused after ${String(PAUSE_AFTER_FAILURES)} failures in a row: ${text(row, "name")}. Turn it back on in Activity when it is fixed.`,
+    data: { type: "routine-paused", routine: routineId, routineName: text(row, "name") },
+    createdAt: nowIso,
+    unread: true,
+  });
+  appendEvent(db, { type: "message", ref: messageId, createdAt: nowIso });
+  writeTurnNotice(db, conversationId, messageId, nowIso);
 }
 
 function stopSession(session: Session): void {

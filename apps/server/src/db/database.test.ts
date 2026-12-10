@@ -179,8 +179,9 @@ describe("migrate from an empty file", () => {
         { version: 65, name: "agent_connected_default" },
         { version: 66, name: "voice_two_choices" },
         { version: 67, name: "catch_ups" },
+        { version: 68, name: "quiet_check_ins_and_routine_failures" },
       ]);
-      expect(SCHEMA_VERSION).toBe(67);
+      expect(SCHEMA_VERSION).toBe(68);
       expect(tableNames(db).has("agent_disconnects")).toBe(true);
       expect(tableNames(db).has("catch_ups")).toBe(true);
       expect(columnNames(db, "connectors")).toEqual(expect.arrayContaining(["icon", "icon_checked_at"]));
@@ -427,6 +428,7 @@ describe("migrate from an empty file", () => {
         { version: 65, name: "agent_connected_default" },
         { version: 66, name: "voice_two_choices" },
         { version: 67, name: "catch_ups" },
+        { version: 68, name: "quiet_check_ins_and_routine_failures" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -649,6 +651,7 @@ describe("migrate from an empty file", () => {
         { version: 65, name: "agent_connected_default" },
         { version: 66, name: "voice_two_choices" },
         { version: 67, name: "catch_ups" },
+        { version: 68, name: "quiet_check_ins_and_routine_failures" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

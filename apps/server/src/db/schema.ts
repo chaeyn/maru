@@ -1807,6 +1807,15 @@ CREATE TABLE catch_ups (
 );
 `,
   },
+  {
+    version: 68,
+    name: "quiet_check_ins_and_routine_failures",
+    sql: `
+ALTER TABLE bots ADD COLUMN check_in_fingerprint TEXT;
+ALTER TABLE bots ADD COLUMN check_in_fired_at TEXT;
+ALTER TABLE routines ADD COLUMN failures INTEGER NOT NULL DEFAULT 0 CHECK (failures >= 0);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);

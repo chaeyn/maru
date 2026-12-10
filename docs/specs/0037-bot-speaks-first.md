@@ -92,7 +92,7 @@ A follow-up is a `waiting` row until it fires or is cancelled. A greeting and a 
 
 ### Check-ins
 
-`bot.update { checkIn: n }` stores the interval and sets the next due time to now plus `n` minutes. `checkIn: null` clears both. When a check-in is due, the scheduler looks at the bot's `main` conversation. With no turn there that is running or queued, it starts a wake turn with the check-in prompt and writes a `fired` row. With one, it skips this check-in; nothing is queued. Either way the next one is due one interval after the time it fired or was skipped.
+`bot.update { checkIn: n }` stores the interval and sets the next due time to now plus `n` minutes. `checkIn: null` clears both. When a check-in is due, the scheduler looks at the bot's `main` conversation. With no turn there that is running or queued, it starts a wake turn with the check-in prompt and writes a `fired` row. With one, it skips this check-in; nothing is queued. Either way the next one is due one interval after the time it fired or was skipped. (Issue #1659.) A check-in also skips when nothing changed since the last one that fired: the server compares a fingerprint of the newest `user` or `event` row in the `main` conversation, the bot's Workers (count and newest update), and its waiting follow-ups (`bots.check_in_fingerprint`). A bot's own replies are not part of it. An unchanged fingerprint makes no model call and writes no row. After 24 hours without a fired check-in, the next one fires anyway, so memory-only reminders are still looked at once a day. A connector the bot watches is not part of the fingerprint yet.
 
 ### Greeting
 

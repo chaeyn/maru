@@ -15,6 +15,7 @@ export const MINUTE_MS = 60_000;
 export const MAX_AHEAD_MS = 30 * 24 * 60 * MINUTE_MS;
 const KEPT_MS = 30 * 24 * 60 * MINUTE_MS;
 const LIST_LIMIT = 1000;
+export const CHECK_IN_QUIET_MAX_MS = 24 * 60 * MINUTE_MS;
 
 const COLUMNS = "id, bot_id, conversation_id, kind, due_at, note, state, turn_id, created_at";
 
@@ -212,10 +213,38 @@ function fireCheckIn(host: LoopHost, row: Row, now: Date): void {
       .get(conversationId);
     if (active !== undefined) return null;
     if (chainFor(host.db, conversationId).length === 0 && backgroundTarget(host.db) === null) return null;
+    const fingerprint = checkInFingerprint(host.db, botId, conversationId);
+    const last = host.db.prepare("SELECT check_in_fingerprint AS fingerprint, check_in_fired_at AS at FROM bots WHERE id = ?").get(botId);
+    const firedAt = last === undefined ? null : textOrNull(last, "at");
+    const unchanged =
+      last !== undefined &&
+      textOrNull(last, "fingerprint") === fingerprint &&
+      firedAt !== null &&
+      now.getTime() - Date.parse(firedAt) < CHECK_IN_QUIET_MAX_MS;
+    if (unchanged) return null;
+    host.db.prepare("UPDATE bots SET check_in_fingerprint = ?, check_in_fired_at = ? WHERE id = ?").run(fingerprint, nowIso, botId);
     insertFired(host.db, id, botId, conversationId, "check-in", nowIso);
     return conversationId;
   });
   if (fire !== null) launchWake(host, id, fire, CHECK_IN_PROMPT);
+}
+
+function checkInFingerprint(db: DatabaseSync, botId: string, conversationId: string): string {
+  const said = db
+    .prepare("SELECT CAST(max(seq) AS TEXT) AS seq FROM messages WHERE conversation_id = ? AND kind IN ('user', 'event')")
+    .get(conversationId);
+  const workers = db
+    .prepare("SELECT CAST(count(*) AS TEXT) AS n, max(updated_at) AS at FROM workers WHERE bot_id = ?")
+    .get(botId);
+  const waiting = db
+    .prepare("SELECT CAST(count(*) AS TEXT) AS n, max(created_at) AS at FROM wakes WHERE bot_id = ? AND kind = 'follow-up' AND state = 'waiting'")
+    .get(botId);
+  const parts = [
+    said === undefined ? null : textOrNull(said, "seq"),
+    workers === undefined ? null : `${textOrNull(workers, "n") ?? ""}@${textOrNull(workers, "at") ?? ""}`,
+    waiting === undefined ? null : `${textOrNull(waiting, "n") ?? ""}@${textOrNull(waiting, "at") ?? ""}`,
+  ];
+  return parts.map((part) => part ?? "").join("|");
 }
 
 function launchWake(host: LoopHost, wakeId: string, conversationId: string, prompt: string): void {

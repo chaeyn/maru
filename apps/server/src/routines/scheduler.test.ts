@@ -28,7 +28,7 @@ import {
 import type { SecretStore } from "../secrets/store.js";
 import { noteSchedule, runRoutine, startScheduler } from "./scheduler.js";
 import { createWake } from "../wakes/wakes.js";
-import { createRoutine, deleteRoutine, listRoutinesFor } from "./routines.js";
+import { createRoutine, deleteRoutine, listRoutinesFor, updateRoutine } from "./routines.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
 const HOUR = 3_600_000;
@@ -414,6 +414,58 @@ describe("routine scheduler", () => {
     expect(countOf(db, "SELECT count(*) AS n FROM events WHERE type = 'notice'")).toBe(0);
     expect(unreadOf(db, conversationId)).toBe(before);
     expect(quietLines(db, conversationId)).toEqual([{ routine: "routine-due", routineName: "routine-due" }]);
+  });
+
+  it("pauses a routine after 5 failures in a row, tells the owner, and counts again after a resume", async () => {
+    const db = open();
+    const { conversationId } = seed(db);
+    insertRoutine(db, "routine-bad", "check", { kind: "every", minutes: 30 }, iso(Date.parse(NOW) + 60 * 60_000));
+    let broken = true;
+    const host = hostAt(
+      db,
+      mutableClock(Date.parse(NOW)),
+      providerOf({
+        wire: "messages",
+        stream: () => {
+          if (broken) throw new Error("boom");
+          return answer("fine");
+        },
+      }),
+    );
+    stops.push(startScheduler(host, fakeLater().later));
+    const unreadBefore = unreadOf(db, conversationId);
+    for (let index = 1; index <= 4; index += 1) {
+      runRoutine(host, { kind: "local" }, { id: "routine-bad", key: `k-${String(index)}` });
+      await settle(db, routineTurn(db));
+      expect(int(routineRow(db, "routine-bad"), "enabled")).toBe(1);
+    }
+    runRoutine(host, { kind: "local" }, { id: "routine-bad", key: "k-5" });
+    await settle(db, routineTurn(db));
+    expect(int(routineRow(db, "routine-bad"), "enabled")).toBe(0);
+    expect(textOrNull(routineRow(db, "routine-bad"), "next_run_at")).toBeNull();
+    const paused = listStoredMessages(db, conversationId).filter(
+      (row) => row.message.kind === "event" && row.message.type === "routine-paused",
+    );
+    expect(paused).toHaveLength(1);
+    expect(unreadOf(db, conversationId)).toBeGreaterThan(unreadBefore);
+    expect(countOf(db, "SELECT count(*) AS n FROM events WHERE type = 'notice'")).toBeGreaterThan(0);
+
+    updateRoutine(db, { kind: "local" }, { id: "routine-bad", key: "resume", enabled: true }, new Date(NOW));
+    expect(int(routineRow(db, "routine-bad"), "enabled")).toBe(1);
+    runRoutine(host, { kind: "local" }, { id: "routine-bad", key: "k-6" });
+    await settle(db, routineTurn(db));
+    expect(int(routineRow(db, "routine-bad"), "enabled")).toBe(1);
+
+    broken = false;
+    runRoutine(host, { kind: "local" }, { id: "routine-bad", key: "k-7" });
+    await settle(db, routineTurn(db));
+    expect(countOf(db, "SELECT count(*) AS n FROM routine_runs WHERE status = 'done'")).toBe(1);
+    broken = true;
+    for (let index = 8; index <= 11; index += 1) {
+      runRoutine(host, { kind: "local" }, { id: "routine-bad", key: `k-${String(index)}` });
+      await settle(db, routineTurn(db));
+    }
+    expect(int(routineRow(db, "routine-bad"), "enabled")).toBe(1);
   });
 
   it("writes an error card when every model fails", async () => {
