@@ -67,6 +67,31 @@ describe("compaction", () => {
     });
   });
 
+  it("stores the summary call as a compaction row of the bot, apart from the turn's own usage", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    insertWindow(db);
+    insertOld(db, conversationId);
+    const host = makeHost(db, {
+      wire: "messages",
+      models: () => Promise.resolve({ models: [], builtIn: false }),
+      stream: (request) =>
+        isSummary(request)
+          ? events([{ type: "text", text: SUMMARY }, { type: "usage", input: 900, output: 40, cacheRead: null, cacheWrite: null }, done("end")])
+          : events([{ type: "text", text: "pong" }, { type: "usage", input: 300, output: 2, cacheRead: 250, cacheWrite: 0 }, done("end")]),
+      classify: () => failure("network", "stop", "failed"),
+    });
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await settle(db, sent.turn);
+
+    expect(db.prepare("SELECT kind, turn_id, bot_id, conversation_id, model, input, output, cache_read FROM model_usage ORDER BY id").all()).toEqual([
+      { kind: "compaction", turn_id: null, bot_id: "bot-1", conversation_id: conversationId, model: "model-a", input: 900, output: 40, cache_read: null },
+      { kind: "chat", turn_id: sent.turn, bot_id: "bot-1", conversation_id: conversationId, model: "model-a", input: 300, output: 2, cache_read: 250 },
+    ]);
+    const turn = readConversationPage(db, { conversation: conversationId }).turns.find((item) => item.id === sent.turn);
+    expect(turn?.usage).toEqual({ input: 300, cacheRead: 250, cacheWrite: 0, output: 2, reports: 1 });
+  });
+
   it("counts Korean text as one token per character, and English text as before", async () => {
     for (const [text, folds] of [
       ["가".repeat(1_800), 1],

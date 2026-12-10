@@ -4,6 +4,7 @@ import type { StoredMessage } from "../conversations/messages.js";
 import type { LoopHost } from "../loop/engine.js";
 import { CAPTURE_RULES, memoryPrompt, parseMemories, relatedItems, storeMemories } from "../memory/capture.js";
 import { backgroundTarget } from "../models/tasks.js";
+import { meteredStream, type ModelCall } from "../usage/model-usage.js";
 import { readBot } from "./bots.js";
 import { readTurnSources } from "./files.js";
 import { parseSoul, proposeSoul, readSoul, type SoulHost } from "./soul.js";
@@ -64,7 +65,7 @@ export async function draftSoul(host: FastHost, botId: string): Promise<number> 
   if (soul.text.trim().length > 0) return 0;
   const instructions = readTurnSources(host.dataDir, botId).instructions.trim().slice(0, INSTRUCTIONS_CAP);
   if (instructions.length === 0) return 0;
-  const answer = await askFast(host, target, DRAFT_SYSTEM, `Bot name: ${bot.name}\n\nInstructions:\n${instructions}`);
+  const answer = await askFast(host, target, { kind: "soul", bot: botId, conversation: null }, DRAFT_SYSTEM, `Bot name: ${bot.name}\n\nInstructions:\n${instructions}`);
   return apply(host, botId, parseProposals(answer, DRAFT_SECTIONS), "draft");
 }
 
@@ -81,7 +82,7 @@ export async function proposeFromHistory(
   const soul = readSoul(hostFor(host), botId);
   const shown = relatedItems(host.dataDir, botId, lines.text);
   const prompt = `Current SOUL:\n${soul.text.trim().length === 0 ? "(empty)" : soul.text.trim()}\n\n${memoryPrompt(shown)}\n\nHistory being dropped:\n${lines.text}`;
-  const answer = await askFast(host, target, COMPACT_SYSTEM, prompt);
+  const answer = await askFast(host, target, { kind: "soul", bot: botId, conversation: null }, COMPACT_SYSTEM, prompt);
   storeMemories(host.dataDir, botId, parseMemories(answer), shown, host.now());
   return apply(host, botId, parseProposals(answer, SOUL_SECTIONS), "compaction");
 }
@@ -160,6 +161,7 @@ function hostFor(host: FastHost): SoulHost {
 export async function askFast(
   host: FastHost,
   target: { readonly account: string; readonly model: string; readonly effort: string | null },
+  call: ModelCall,
   system: string,
   prompt: string,
 ): Promise<string> {
@@ -173,7 +175,9 @@ export async function askFast(
       host.loadProvider ?? ((db, secrets, account) => providerAccountFor(db, secrets, account, { fetch: host.fetch, now: host.now() }));
     const loaded = await load(host.db, host.secrets, target.account);
     let answer = "";
-    for await (const event of loaded.provider.stream(
+    for await (const event of meteredStream(
+      { ...call, db: host.db, now: host.now },
+      loaded,
       {
         model: target.model,
         system,
@@ -182,7 +186,6 @@ export async function askFast(
         signal: controller.signal,
         ...(target.effort === null || target.effort.length === 0 ? {} : { effort: target.effort }),
       },
-      loaded.account,
       { fetch: host.fetch },
     )) {
       if (controller.signal.aborted) return "";

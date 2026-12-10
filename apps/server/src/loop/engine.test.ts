@@ -1172,11 +1172,14 @@ describe("provider usage of a turn", () => {
     await settle(db, sent.turn);
     expect(turnState(db, sent.turn)).toBe("done");
     const rows = db
-      .prepare("SELECT turn_id, seq, account_id, model, wire, input, cache_read, cache_write, output, created_at FROM turn_usage ORDER BY seq")
+      .prepare(
+        "SELECT kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at FROM model_usage ORDER BY id",
+      )
       .all();
+    const call = { kind: "chat", turn_id: sent.turn, bot_id: "bot-1", conversation_id: conversationId, account_id: "acct-1", model: "model-a", wire: "messages", cost_usd: null, created_at: NOW };
     expect(rows).toEqual([
-      { turn_id: sent.turn, seq: 1, account_id: "acct-1", model: "model-a", wire: "messages", input: 9320, cache_read: 9000, cache_write: 300, output: 12, created_at: NOW },
-      { turn_id: sent.turn, seq: 2, account_id: "acct-1", model: "model-a", wire: "messages", input: 9400, cache_read: 9300, cache_write: 0, output: 20, created_at: NOW },
+      { ...call, input: 9320, cache_read: 9000, cache_write: 300, output: 12 },
+      { ...call, input: 9400, cache_read: 9300, cache_write: 0, output: 20 },
     ]);
     const turn = readConversationPage(db, { conversation: conversationId }).turns.find((item) => item.id === sent.turn);
     expect(turn?.usage).toEqual({ input: 18720, cacheRead: 18300, cacheWrite: 300, output: 32, reports: 2 });
@@ -1238,7 +1241,7 @@ describe("provider usage of a turn", () => {
     expect(turn?.usage).toEqual({ input: 4207, cacheRead: 4000, cacheWrite: 200, output: 1, reports: 1 });
   });
 
-  it("removes a turn's usage with the bot", async () => {
+  it("keeps the usage of a deleted bot and drops only the link to its turn", async () => {
     const db = open();
     const { conversationId } = seed(db);
     const host = makeHost(db, providerOf({
@@ -1247,9 +1250,11 @@ describe("provider usage of a turn", () => {
     }));
     const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: "hi" });
     await settle(db, sent.turn);
-    expect(db.prepare("SELECT count(*) AS n FROM turn_usage").get()).toEqual({ n: 1 });
+    expect(db.prepare("SELECT turn_id, bot_id FROM model_usage").all()).toEqual([{ turn_id: sent.turn, bot_id: "bot-1" }]);
     deleteBot(db, "bot-1", NOW);
-    expect(db.prepare("SELECT count(*) AS n FROM turn_usage").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT turn_id, bot_id, conversation_id, input FROM model_usage").all()).toEqual([
+      { turn_id: null, bot_id: "bot-1", conversation_id: conversationId, input: 10 },
+    ]);
   });
 });
 

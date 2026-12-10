@@ -67,7 +67,7 @@ export async function readCatchUp(host: LoopHost, params: Params<"conversation.c
   if (!catchUpDue(params.awayMinutes, arrived.count)) return { catchUp: null };
   const found = structure(db, arrived, host.now());
   const kept = stored === undefined ? null : storedLines(textOrNull(stored, "view"));
-  const model = kept ?? withoutFound(await summarize(host, arrived), found);
+  const model = kept ?? withoutFound(await summarize(host, params.conversation, arrived), found);
   const view: CatchUp = {
     after: params.after,
     through: arrived.through,
@@ -190,7 +190,7 @@ function merged(found: readonly CatchUpItem[], asked: readonly CatchUpItem[]): C
   return [...found, ...asked].slice(0, CATCH_UP_ITEMS_MAX);
 }
 
-async function summarize(host: LoopHost, arrived: Arrived): Promise<Found | null> {
+async function summarize(host: LoopHost, conversation: string, arrived: Arrived): Promise<Found | null> {
   const target = backgroundTarget(host.db);
   if (target === null) return null;
   const names = botNames(host.db, arrived.conversations);
@@ -211,7 +211,9 @@ async function summarize(host: LoopHost, arrived: Arrived): Promise<Found | null
     shown.unshift({ message: entry.message, line });
   }
   if (shown.length === 0) return null;
-  const answer = await askFast(host, target, SYSTEM, shown.map((entry) => entry.line).join("\n"));
+  const owner = host.db.prepare("SELECT bot_id FROM conversations WHERE id = ?").get(conversation);
+  const call = { kind: "catch-up" as const, bot: owner === undefined ? null : textOrNull(owner, "bot_id"), conversation };
+  const answer = await askFast(host, target, call, SYSTEM, shown.map((entry) => entry.line).join("\n"));
   const byRef = new Map(lines.map((entry, index) => [index + 1, entry.message]));
   return parseAnswer(answer, byRef);
 }

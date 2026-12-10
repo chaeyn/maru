@@ -646,6 +646,9 @@ describe("connector tools", () => {
     expect(reviewJson).not.toContain(marker);
     expect(approvalSummary(db, id)).toContain("the note is a draft");
     expect(seen).toEqual([]);
+    expect(db.prepare("SELECT kind, conversation_id, turn_id, input, output FROM model_usage").all()).toEqual([
+      { kind: "permission-review", conversation_id: conversationId, turn_id: null, input: 800, output: 12 },
+    ]);
     resolveApproval(db, host.hub, id, "send", "local", "local", new Date().toISOString());
     await settle(db, sent.turn);
     expect(reviews).toBe(1);
@@ -968,7 +971,11 @@ function reviewHost(
         if (request.maxTokens === 128) {
           onReview();
           onRequest?.(request);
-          return events([{ type: "text", text: "not cleared\nthe note is a draft" }, done("end")]);
+          return events([
+            { type: "text", text: "not cleared\nthe note is a draft" },
+            { type: "usage", input: 800, output: 12, cacheRead: null, cacheWrite: null },
+            done("end"),
+          ]);
         }
         const latest = request.messages.at(-1);
         if (latest === undefined || latest.role !== "user") return answer("done");

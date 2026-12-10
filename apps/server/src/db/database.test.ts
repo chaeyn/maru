@@ -14,6 +14,10 @@ import {
   PHASE_0_1_TABLES,
   type Migration,
 } from "../index.js";
+import { USAGE_KINDS } from "@chaeyn/maru-protocol";
+import { createBot } from "../bots/bots.js";
+import { text } from "./rows.js";
+import { MODEL_USAGE_KINDS } from "./schema.js";
 import { removeTempDirs, tempDatabaseFile } from "./temp-database.test-util.js";
 
 afterEach(() => {
@@ -180,8 +184,9 @@ describe("migrate from an empty file", () => {
         { version: 66, name: "voice_two_choices" },
         { version: 67, name: "catch_ups" },
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
+        { version: 69, name: "model_usage" },
       ]);
-      expect(SCHEMA_VERSION).toBe(68);
+      expect(SCHEMA_VERSION).toBe(69);
       expect(tableNames(db).has("agent_disconnects")).toBe(true);
       expect(tableNames(db).has("catch_ups")).toBe(true);
       expect(columnNames(db, "connectors")).toEqual(expect.arrayContaining(["icon", "icon_checked_at"]));
@@ -429,6 +434,7 @@ describe("migrate from an empty file", () => {
         { version: 66, name: "voice_two_choices" },
         { version: 67, name: "catch_ups" },
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
+        { version: 69, name: "model_usage" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -455,6 +461,46 @@ describe("migrate from an empty file", () => {
     } finally {
       db.close();
     }
+  });
+
+  it("moves each turn's usage to model_usage with its kind, bot, and conversation, then drops turn_usage", () => {
+    const db = openDatabase(tempDatabaseFile());
+    try {
+      migrate(
+        db,
+        MIGRATIONS.filter((migration) => migration.version <= 68),
+      );
+      createBot(db, { id: "bot-1", name: "Test Bot" }, "2026-03-01T00:00:00.000Z");
+      const conversation = text(db.prepare("SELECT id FROM conversations WHERE bot_id = 'bot-1'").get() ?? {}, "id");
+      const turn = db.prepare("INSERT INTO turns (id, conversation_id, trigger, status, started_at) VALUES (?, ?, ?, 'done', '2026-03-01T00:00:00.000Z')");
+      turn.run("turn-chat", conversation, "user");
+      turn.run("turn-routine", conversation, "routine");
+      turn.run("turn-wake", conversation, "wake");
+      const usage = db.prepare(
+        `INSERT INTO turn_usage (turn_id, seq, account_id, model, wire, input, cache_read, cache_write, output, created_at)
+         VALUES (?, ?, 'acct-1', 'model-a', 'messages', ?, ?, NULL, 5, ?)`,
+      );
+      usage.run("turn-chat", 2, 200, 150, "2026-03-01T00:00:02.000Z");
+      usage.run("turn-chat", 1, 100, null, "2026-03-01T00:00:01.000Z");
+      usage.run("turn-routine", 1, 300, 0, "2026-03-01T00:00:03.000Z");
+      usage.run("turn-wake", 1, 400, 10, "2026-03-01T00:00:04.000Z");
+      migrate(db);
+      expect(tableNames(db).has("turn_usage")).toBe(false);
+      expect(
+        db.prepare("SELECT kind, turn_id, bot_id, conversation_id, account_id, input, cache_read, cache_write, output, cost_usd, created_at FROM model_usage ORDER BY id").all(),
+      ).toEqual([
+        { kind: "chat", turn_id: "turn-chat", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 100, cache_read: null, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:01.000Z" },
+        { kind: "chat", turn_id: "turn-chat", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 200, cache_read: 150, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:02.000Z" },
+        { kind: "routine", turn_id: "turn-routine", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 300, cache_read: 0, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:03.000Z" },
+        { kind: "check-in", turn_id: "turn-wake", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 400, cache_read: 10, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:04.000Z" },
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("keeps the usage kinds of the table and of the protocol the same", () => {
+    expect([...MODEL_USAGE_KINDS]).toEqual([...USAGE_KINDS]);
   });
 
   it("moves the GPU server address to the external voice address and drops the Soniox settings with a notice", () => {
@@ -652,6 +698,7 @@ describe("migrate from an empty file", () => {
         { version: 66, name: "voice_two_choices" },
         { version: 67, name: "catch_ups" },
         { version: 68, name: "quiet_check_ins_and_routine_failures" },
+        { version: 69, name: "model_usage" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

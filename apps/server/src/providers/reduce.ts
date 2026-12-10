@@ -33,7 +33,7 @@ export type ModelEvent =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "text_taken" }
   | { readonly type: "tool_call"; readonly call: ToolCall }
-  | ({ readonly type: "usage" } & Usage)
+  | ({ readonly type: "usage"; readonly costUsd?: number } & Usage)
   | { readonly type: "activity" }
   | {
       readonly type: "done";

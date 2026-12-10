@@ -11,6 +11,7 @@ import { chainFor, entrySkipReason } from "../loop/fallback.js";
 import { deliverTeamAnswer, launchHeld, sendConversation, type LoopHost, type TeamSendDecision } from "../loop/engine.js";
 import { MethodError } from "../protocol/errors.js";
 import type { AgentToolResult, ModelTool } from "../providers/index.js";
+import { meteredStream } from "../usage/model-usage.js";
 import { rulesRoles, seatOf, teamPostFacts, type TeamAssignment, type TeamPostFacts } from "./teams.js";
 import { JEV_TIMEOUT_MS, jevClient, recordKeyCheck, refusedKey, setJevFactory, TYPESAFE_SECRET, type JevAnswer, type JevFactory, type JevState } from "./typesafe.js";
 
@@ -253,7 +254,9 @@ async function askLeader(host: LoopHost, teamId: string, input: TeamRouteInput, 
     if (call.name === TEAM_ROUTE_TOOL.name && called === null) called = JSON.stringify(call.arguments);
     return Promise.resolve({ text: "routed", isError: false });
   };
-  for await (const event of loaded.provider.stream(
+  for await (const event of meteredStream(
+    { db: host.db, now: host.now, kind: "routing", bot: input.leader, conversation: teamId },
+    loaded,
     {
       model: entry.model,
       system: LEADER_SYSTEM,
@@ -262,7 +265,6 @@ async function askLeader(host: LoopHost, teamId: string, input: TeamRouteInput, 
       maxTokens: 400,
       signal,
     },
-    loaded.account,
     { fetch: host.fetch, runTool },
   )) {
     if (signal.aborted) return null;

@@ -3,7 +3,6 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Attempt, ChainEntry, Params, Result, TeamRoute, TeamRouteBackend, TeamTag } from "@chaeyn/maru-protocol";
 import { id, parse } from "@chaeyn/maru-protocol";
 import { providerAccountFor, renewRejectedChatGpt } from "../accounts/accounts.js";
-import { recordSpend } from "../accounts/spend.js";
 import { recordAccountUsage } from "../accounts/usage.js";
 import { denyAllPending } from "../approvals/store.js";
 import { beginTurnToken, endTurnToken } from "../approvals/token.js";
@@ -25,7 +24,6 @@ import { cancelWaiting, isWaitingOnTerminal } from "../exec/registry.js";
 import { applyOnce, clearTurnRead, listQueue, noteQueueMoved, noteTurnRead, requireQueued } from "../conversations/queue.js";
 import { attachReactionLines, userReactionLines } from "../conversations/reactions.js";
 import { rulesRoles, teamPlan, teamPostFacts, type TeamAssignment } from "../conversations/teams.js";
-import { recordTurnUsage } from "../conversations/turn-usage.js";
 import { flushRoutineConnectCards, writeConnectCard, type ConnectIntent } from "../connectors/card.js";
 import { appendEvent, newestSeq, withTransaction } from "../db/database.js";
 import { hookNameOf, hookTurnPrompt } from "../hooks/turn.js";
@@ -55,6 +53,7 @@ import {
   type ToolCall,
 } from "../providers/index.js";
 import type { SecretStore } from "../secrets/store.js";
+import { meteredStream, recordModelUsage, turnUsageKind } from "../usage/model-usage.js";
 import { MODEL_TOOLS } from "../tools/catalog.js";
 import { isQuickConversation, QUICK_COMMANDS_TEXT, quickSystemExtra, quickTools } from "../quick/context.js";
 import { connectionLines } from "../tools/connector.js";
@@ -959,7 +958,7 @@ async function pursueOnce(
     }
     if (!last && collected.calls.length > 0) {
       await runTools(host, bound, collected, turnSignal, loaded.account.wire, (request) =>
-        reviewCompletion(loaded.provider, loaded.account, host.fetch, bound, request, turnSignal),
+        reviewCompletion(host, loaded, bound, request, turnSignal),
       );
       return { kind: "continue" };
     }
@@ -1059,9 +1058,6 @@ async function collect(
       onUsage: (windows) => {
         if (recordAccountUsage(host.db, account.id, windows, host.now().toISOString())) host.hub.flush();
       },
-      onSpend: (usage) => {
-        recordSpend(host.db, account.id, usage);
-      },
     })[Symbol.asyncIterator]();
     for (;;) {
       if (isAborted(turnSignal)) throw new Cancelled();
@@ -1092,14 +1088,20 @@ async function collect(
       } else if (event.type === "tool_call") {
         collected.calls.push(event.call);
       } else if (event.type === "usage") {
-        recordTurnUsage(host.db, {
-          turn: active.id,
-          account: account.id,
-          model: request.model,
-          wire: account.wire,
-          usage: event,
-          at: host.now().toISOString(),
-        });
+        recordModelUsage(
+          host.db,
+          {
+            kind: turnUsageKind(active.trigger),
+            bot: active.botId,
+            conversation: active.conversationId,
+            turn: active.id,
+            account: account.id,
+            model: request.model,
+            wire: account.wire,
+            at: host.now().toISOString(),
+          },
+          event,
+        );
       } else if (event.type === "done" && collected.done === null) {
         collected.done = event;
       }
@@ -1219,19 +1221,19 @@ function promptCacheKey(conversationId: string, botId: string): string {
 }
 
 async function reviewCompletion(
-  provider: Provider,
-  account: ProviderAccount,
-  fetch: FetchLike,
+  host: LoopHost,
+  loaded: { readonly provider: Provider; readonly account: ProviderAccount },
   active: ActiveTurn,
   request: ModelRequest,
   signal: AbortSignal,
 ): Promise<string> {
   let text = "";
   try {
-    const stream = provider.stream(
+    const stream = meteredStream(
+      { db: host.db, now: host.now, kind: "permission-review", bot: active.botId, conversation: active.conversationId },
+      loaded,
       { ...request, model: active.entry?.model ?? "", maxTokens: 128, signal },
-      account,
-      { fetch },
+      { fetch: host.fetch },
     );
     for await (const event of stream) {
       if (event.type === "text") text += event.text;
@@ -2103,6 +2105,8 @@ function compactionRequest(
   return {
     conversationId: active.conversationId,
     turnId: active.id,
+    botId: active.botId,
+    now: host.now,
     account: fast?.account ?? account,
     model: fast?.model ?? model,
     ...(fast?.effort === undefined || fast.effort === null || fast.effort.length === 0 ? {} : { effort: fast.effort }),

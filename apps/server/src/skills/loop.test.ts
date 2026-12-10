@@ -111,6 +111,7 @@ function scripted(requests: ModelRequest[], answers: string[], fail: boolean): P
 function answer(body: string): AsyncIterable<ModelEvent> {
   const list: ModelEvent[] = [
     { type: "text", text: body },
+    { type: "usage", input: 2_000, output: 150, cacheRead: null, cacheWrite: null },
     { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined },
   ];
   return {
@@ -332,6 +333,8 @@ describe("skill reflection", () => {
     expect(proposal?.decidedBy).toBe("loop");
     expect(proposal?.occurrences).toBe(2);
     expect(proposal?.judge).toEqual({ verdict: "cleared", reason: "The evidence supports it." });
+    const call = { kind: "skill-loop", bot_id: "bot-1", conversation_id: null, turn_id: null, model: "model-a", input: 2_000 };
+    expect(f.db.prepare("SELECT kind, bot_id, conversation_id, turn_id, model, input FROM model_usage").all()).toEqual([call, call]);
     expect(f.notices).toEqual([
       { conversationId: f.conversationId, skill: "release-notes", description: "Use when writing release notes." },
     ]);

@@ -238,6 +238,8 @@ describe("quick chat", () => {
         account: account(),
       });
     const common = {
+      botId: "ada",
+      now: () => new Date(),
       account: "acct-1",
       model: "model-a",
       db: world.db,

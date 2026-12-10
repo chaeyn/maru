@@ -1,5 +1,4 @@
 import type { AGENT_ENGINES, ModelInfo, UsageWindow } from "@chaeyn/maru-protocol";
-import type { SdkUsage } from "../engines/claude-sdk-events.js";
 import type { ModelEvent, Stop, ToolCall, Usage, Wire } from "./reduce.js";
 
 export type { ModelEvent, Stop, ToolCall, Usage, Wire };
@@ -100,7 +99,6 @@ export type ProviderCallOptions = {
   readonly cwd?: string;
   readonly conversation?: { readonly id: string; readonly bot: string };
   readonly onUsage?: (windows: readonly UsageWindow[]) => void;
-  readonly onSpend?: (usage: SdkUsage) => void;
 };
 
 export type FailureAction = "retry" | "skip" | "compact" | "stop";

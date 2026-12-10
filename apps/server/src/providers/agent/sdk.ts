@@ -149,9 +149,9 @@ export async function* streamSdk(
   signal?.addEventListener("abort", onAbort, { once: true });
   if (aborted()) onAbort();
   const run = { answered: false, compacted: false, cost: plan?.kind === "resume" ? plan.session.cost : 0 };
-  const spend = (usage: SdkUsage): void => {
+  const spent = (usage: SdkUsage): number => {
     run.cost = usage.costUsd;
-    callOptions?.onSpend?.({ ...usage, costUsd: costDelta(plan?.kind === "resume" ? plan.session.cost : null, usage.costUsd) });
+    return costDelta(plan?.kind === "resume" ? plan.session.cost : null, usage.costUsd);
   };
   const task = (async (): Promise<void> => {
     try {
@@ -166,7 +166,7 @@ export async function* streamSdk(
             break;
           }
           if (message.type === "system" && field(message, "subtype") === "compact_boundary") run.compacted = true;
-          const handled = handle(message, state, queue, secrets, spend);
+          const handled = handle(message, state, queue, secrets, spent);
           if (handled !== null) {
             if (handled.kind === "error") failure = handled.error;
             else {
@@ -225,7 +225,7 @@ function handle(
   state: { pending: string; limited: boolean },
   queue: ModelEvent[],
   secrets: readonly string[],
-  spend: ((usage: SdkUsage) => void) | undefined,
+  spent: (usage: SdkUsage) => number,
 ): Handled | null {
   if (message.type === "assistant" && field(message, "parent_tool_use_id") == null) {
     const content = field(message, "message", "content");
@@ -240,10 +240,10 @@ function handle(
   }
   const outcome = outcomeOf(message, secrets);
   if (outcome === null) return null;
-  spend?.(outcome.usage);
+  const costUsd = spent(outcome.usage);
   const { cacheRead, cacheWrite, output } = outcome.usage;
   const input = outcome.usage.input + cacheRead + cacheWrite;
-  if (input + output > 0) queue.push({ type: "usage", input, output, cacheRead, cacheWrite });
+  if (input + output > 0 || costUsd > 0) queue.push({ type: "usage", input, output, cacheRead, cacheWrite, costUsd });
   if (outcome.kind === "done") {
     return { kind: "done", done: { type: "done", stop: stopOf(message), rawStop: "end_turn", refusal: "", output: [], error: undefined } };
   }

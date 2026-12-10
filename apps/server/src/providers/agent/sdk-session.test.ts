@@ -58,6 +58,10 @@ async function turn(sdk: FakeSdk, request: ModelRequest, account: SdkTurnAccount
   return events;
 }
 
+function costs(events: readonly ModelEvent[]): (number | undefined)[] {
+  return events.flatMap((event) => (event.type === "usage" ? [event.costUsd] : []));
+}
+
 function query(sdk: FakeSdk, index: number): FakeQuery {
   const found = sdk.queries[index];
   if (found === undefined) throw new Error(`no query ${String(index)}`);
@@ -137,8 +141,7 @@ describe("one Claude Agent SDK session per conversation", () => {
       query.push(resume === undefined ? success("answered", {}, 0.5) : executionError([`No conversation found with session ID: ${resume}`]));
     });
     await turn(sdk, FIRST);
-    const spent: number[] = [];
-    const events = await turn(sdk, SECOND, ACCOUNT, { ...CALL, onSpend: (usage) => spent.push(usage.costUsd) });
+    const events = await turn(sdk, SECOND);
 
     expect(events.map((event) => event.type)).toEqual(["usage", "done"]);
     expect(sdk.queries).toHaveLength(3);
@@ -146,7 +149,7 @@ describe("one Claude Agent SDK session per conversation", () => {
     expect(gone.options.resume).toBe(first.options.sessionId);
     expect(fresh.options.resume).toBeUndefined();
     expect(fresh.inputs[0]).toContain("first answer");
-    expect(spent).toEqual([0.5]);
+    expect(costs(events)).toEqual([0.5]);
 
     await turn(sdk, THIRD);
     expect(query(sdk, 3).options.resume).toBe(fresh.options.sessionId);
@@ -233,10 +236,7 @@ describe("one Claude Agent SDK session per conversation", () => {
     const sdk = engine((query) => {
       query.push(success("ok", {}, totals[sdk.queries.length - 1] ?? 0));
     });
-    const spent: number[] = [];
-    const call = { ...CALL, onSpend: (usage: { readonly costUsd: number }) => spent.push(usage.costUsd) };
-    await turn(sdk, FIRST, ACCOUNT, call);
-    await turn(sdk, SECOND, ACCOUNT, call);
+    const spent = [...costs(await turn(sdk, FIRST)), ...costs(await turn(sdk, SECOND))];
     expect(spent[0]).toBe(0.25);
     expect(spent[1]).toBeCloseTo(0.15, 10);
   });

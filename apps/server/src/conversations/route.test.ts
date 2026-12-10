@@ -39,6 +39,9 @@ describe("out-of-scope hand-off", () => {
     expect(world.turns()).toHaveLength(0);
     const card = routeRow(await read(world.a, world.dev));
     expect(card.text).toBe("This fits School better: school work");
+    expect(world.db.prepare("SELECT kind, bot_id, conversation_id, turn_id, model, input FROM model_usage").all()).toEqual([
+      { kind: "routing", bot_id: "dev", conversation_id: world.dev, turn_id: null, model: "fast-model", input: 450 },
+    ]);
     expect(card.route).toEqual({
       message: "msg-1",
       mode: "ask",
@@ -546,7 +549,7 @@ function provider(world: { answer: string; holdSchool: boolean; routeCalls: numb
       world.captured.push(request);
       if (request.model === "fast-model") {
         world.routeCalls += 1;
-        return events(Promise.resolve(modelReply(world.answer)));
+        return events(Promise.resolve([{ type: "text", text: world.answer }, { type: "usage", input: 450, output: 60, cacheRead: 0, cacheWrite: 0 }, done("end")]));
       }
       if (request.model === "school-model" && world.holdSchool) return held(request.signal);
       return events(Promise.resolve(modelReply("ok")));
