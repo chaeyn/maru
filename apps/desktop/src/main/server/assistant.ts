@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { botDisplayName } from '../../shared/botDisplayName'
 import { nfc } from '../../shared/nfc'
+import { streamGapMs } from '../../shared/stream-pace'
 import { t } from '../../shared/i18n'
 import type {
   Attachment,
@@ -447,8 +448,21 @@ export function createServerAssistant(deps: ServerAssistantDeps): ServerAssistan
     if (row && JSON.stringify(known) !== JSON.stringify(turn.attempts)) pushRow(row)
   }
 
+  const unsent = new Map<string, string>()
+  let draftTimer: ReturnType<typeof setTimeout> | null = null
+  const sendDrafts = () => {
+    draftTimer = null
+    for (const [runId, text] of unsent) deps.emit({ type: 'draft', runId, text })
+    unsent.clear()
+  }
+  const queueDraft = (entry: Live, text: string) => {
+    unsent.set(entry.turn.id, (unsent.get(entry.turn.id) ?? '') + text)
+    draftTimer ??= setTimeout(sendDrafts, streamGapMs(entry.run.draft.length))
+  }
+
   const emitRun = (entry: Live) => {
     if (entry.run.state === 'running' && entry.turn.state === 'queued') return
+    unsent.delete(entry.turn.id)
     deps.emit({ type: 'run', run: entry.run })
     if (entry.run.state !== 'running') live.delete(entry.turn.id)
   }
@@ -512,11 +526,16 @@ export function createServerAssistant(deps: ServerAssistantDeps): ServerAssistan
       if (sessionKey) deps.emit({ type: 'message', sessionKey, message: next })
       return
     }
-    updateRun(data.turn, (entry) => {
-      if (entry.partial === data.message) return { draft: entry.run.draft + data.text }
+    const entry = live.get(data.turn)
+    if (!entry) return
+    if (entry.partial !== data.message) {
       entry.partial = data.message
-      return { draft: data.text }
-    })
+      entry.run = { ...entry.run, draft: data.text }
+      emitRun(entry)
+      return
+    }
+    entry.run = { ...entry.run, draft: entry.run.draft + data.text }
+    if (entry.turn.state !== 'queued') queueDraft(entry, data.text)
   }
 
   const applyRowToTurn = (row: ServerMessage) => {

@@ -428,6 +428,7 @@ export type SessionHistory = {
 export type AssistantPush =
   | { type: 'index'; index: AssistantIndex }
   | { type: 'run'; run: Run }
+  | { type: 'draft'; runId: string; text: string }
   | { type: 'subagent'; subagent: Subagent }
   | { type: 'message'; sessionKey: string; message: Message }
   | {

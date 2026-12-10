@@ -32,6 +32,7 @@ import {
 } from "../providers/index.js";
 import type { SecretStore } from "../secrets/store.js";
 import { createTicketStore } from "../terminal/tickets.js";
+import { PARTIAL_SAVE_MS } from "./partials.js";
 import {
   executeTool,
   interruptRunningTurns,
@@ -628,6 +629,80 @@ describe("turn engine", () => {
     expect(partialOf(db, sent.turn)).toEqual({ message: null, text: null });
     expect(listStoredMessages(db, conversationId).filter((row) => row.message.kind === "assistant")).toHaveLength(1);
     expect(listStoredMessages(db, conversationId).find((row) => row.message.kind === "assistant")?.output).toBeNull();
+  });
+
+  it("saves the partial text at most every half second while the live turn and a stop see all of it", async () => {
+    const db = open();
+    const { conversationId } = seed(db);
+    let clock = Date.parse(NOW);
+    const hold = gate();
+    const late = gate();
+    const sink = recorder();
+    const host = {
+      ...makeHost(db, providerOf({
+        wire: "messages",
+        stream: async function* (request) {
+          yield { type: "text", text: "Hal" };
+          yield { type: "text", text: "f" };
+          yield { type: "text", text: " more" };
+          await hold.promise;
+          clock += PARTIAL_SAVE_MS;
+          yield { type: "text", text: " text" };
+          await late.promise;
+          if (request.signal?.aborted) throw new Cancelled();
+          yield done("end");
+        },
+      })),
+      now: () => new Date(clock),
+    };
+    host.hub.add(sink);
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: "hi" });
+    const deltas = () =>
+      sink.frames.flatMap((frame) => (frame.event === "message.delta" && frame.data.turn === sent.turn ? [frame.data.text] : []));
+    await until(() => deltas().length === 3, "the first deltas did not arrive");
+    expect(partialOf(db, sent.turn).text).toBe("Hal");
+    const live = readConversationPage(db, { conversation: conversationId }).turns.find((turn) => turn.id === sent.turn);
+    expect(live?.partial?.text).toBe("Half more");
+    hold.release();
+    await seenPartial(db, sent.turn, "Half more text");
+    stopConversation(host, { conversation: conversationId, key: "stop-1" });
+    late.release();
+    await settle(db, sent.turn);
+    expect(deltas()).toEqual(["Hal", "f", " more", " text"]);
+    const page = readConversationPage(db, { conversation: conversationId });
+    expect(page.messages.filter((message) => message.kind === "assistant").map((message) => message.text)).toEqual([
+      "Half more text",
+    ]);
+  });
+
+  it("keeps the unsaved end of the partial when a turn is stopped between saves", async () => {
+    const db = open();
+    const { conversationId } = seed(db);
+    const hold = gate();
+    const host = makeHost(db, providerOf({
+      wire: "messages",
+      stream: async function* (request) {
+        yield { type: "text", text: "Half" };
+        yield { type: "text", text: " more" };
+        await hold.promise;
+        if (request.signal?.aborted) throw new Cancelled();
+        yield done("end");
+      },
+    }));
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: "hi" });
+    await seenPartial(db, sent.turn, "Half");
+    await until(
+      () => readConversationPage(db, { conversation: conversationId }).turns.some((turn) => turn.partial?.text === "Half more"),
+      "the second delta did not arrive",
+    );
+    expect(partialOf(db, sent.turn).text).toBe("Half");
+    stopConversation(host, { conversation: conversationId, key: "stop-1" });
+    hold.release();
+    await settle(db, sent.turn);
+    const page = readConversationPage(db, { conversation: conversationId });
+    expect(page.messages.filter((message) => message.kind === "assistant").map((message) => message.text)).toEqual([
+      "Half more",
+    ]);
   });
 
   it("keeps a non-empty partial as the assistant row when a turn is interrupted", async () => {

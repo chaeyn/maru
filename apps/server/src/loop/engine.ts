@@ -78,6 +78,7 @@ import {
   WORKER_TURN_NOTE,
 } from "./context.js";
 import { quietAnswer } from "./quiet-answer.js";
+import { dropPartial, holdPartial, livePartial } from "./partials.js";
 import { estimateTokens } from "./tokens.js";
 import { STEP_LIMIT_NOTE } from "./step-limit.js";
 import { writeTurnNotice } from "./notice.js";
@@ -1197,10 +1198,17 @@ function appendText(host: LoopHost, active: ActiveTurn, collected: Collected, de
   collected.text = next;
   if (collected.messageId === null) collected.messageId = randomUUID();
   const held = heldBySend(host.db, active.id, active.trigger) !== null;
-  const updated = host.db
-    .prepare("UPDATE turns SET partial_message_id = ?, partial_text = ? WHERE id = ? AND status = 'running'")
-    .run(held ? null : collected.messageId, held ? null : collected.text, active.id);
-  if (Number(updated.changes) === 0) throw new TurnEnded();
+  if (held) dropPartial(active.id);
+  const due = held || holdPartial(active.id, { message: collected.messageId, text: collected.text }, host.now().getTime());
+  if (due) {
+    const updated = host.db
+      .prepare("UPDATE turns SET partial_message_id = ?, partial_text = ? WHERE id = ? AND status = 'running'")
+      .run(held ? null : collected.messageId, held ? null : collected.text, active.id);
+    if (Number(updated.changes) === 0) {
+      dropPartial(active.id);
+      throw new TurnEnded();
+    }
+  }
   if (held) return null;
   partialNotice?.text(host, active.id, collected.text, piece);
   return piece;
@@ -1429,11 +1437,17 @@ function endTurnRow(
       "SELECT conversation_id, trigger, status, queued, attempts, routine_id, partial_message_id, partial_text FROM turns WHERE id = ?",
     )
     .get(turnId);
+  const held = livePartial(turnId);
+  dropPartial(turnId);
   if (row === undefined || text(row, "status") !== "running") return null;
   const conversationId = text(row, "conversation_id");
   const trigger = triggerFrom(text(row, "trigger"));
   const routineId = textOrNull(row, "routine_id");
-  const kept = keptPartial(options.state, textOrNull(row, "partial_message_id"), textOrNull(row, "partial_text"));
+  const kept = keptPartial(
+    options.state,
+    held?.message ?? textOrNull(row, "partial_message_id"),
+    held?.text ?? textOrNull(row, "partial_text"),
+  );
   failOpenSteps(db, turnId, options.state === "interrupted" ? "interrupted" : "stopped", now);
   const attempts = options.state === "done" || options.state === "error" ? attemptsFor(options, row) : attemptsFrom(row);
   const error = options.state === "error" ? clipText(options.message ?? "the turn failed") : null;
@@ -1737,6 +1751,7 @@ function stillRunning(db: DatabaseSync, turnId: string): boolean {
 }
 
 function clearPartial(db: DatabaseSync, turnId: string): void {
+  dropPartial(turnId);
   db.prepare("UPDATE turns SET partial_message_id = NULL, partial_text = NULL WHERE id = ?").run(turnId);
 }
 
@@ -1768,7 +1783,8 @@ function pushAttempt(host: LoopHost, turnId: string, attempt: Attempt): void {
 function discardPartial(host: LoopHost, turnId: string): void {
   const wrote = withTransaction(host.db, () => {
     const row = host.db.prepare("SELECT partial_text, status FROM turns WHERE id = ?").get(turnId);
-    if (row === undefined || text(row, "status") !== "running" || textOrNull(row, "partial_text") === null) return false;
+    if (row === undefined || text(row, "status") !== "running") return false;
+    if (livePartial(turnId) === null && textOrNull(row, "partial_text") === null) return false;
     clearPartial(host.db, turnId);
     partialNotice?.clear(host, turnId);
     appendEvent(host.db, { type: "turn", ref: turnId, createdAt: nowIso(host) });

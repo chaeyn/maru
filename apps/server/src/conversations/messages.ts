@@ -38,6 +38,7 @@ import { choiceOf } from "./choice.js";
 import { readHandoffBrief, readHandoffLink } from "./handoff-fields.js";
 import { runOf } from "./run-card.js";
 import { routedText, storedRoute } from "./route-state.js";
+import { livePartial } from "../loop/partials.js";
 import { recountUnread } from "./read.js";
 import { readTurnUsage } from "./turn-usage.js";
 
@@ -158,9 +159,15 @@ export const QUEUE_ORDER = "COALESCE(turns.queue_order, turns.rowid) ASC, turns.
 export function readProtocolTurn(db: DatabaseSync, id: string): Turn | null {
   const row = db.prepare(`SELECT ${TURN_COLUMNS} FROM turns WHERE id = ?`).get(id);
   if (row === undefined) return null;
-  const value = toTurn(row);
+  const value = withLivePartial(toTurn(row));
   const place = value.state === "queued" ? queuePlace(db, id) : null;
   return place === null ? value : { ...value, position: place.position };
+}
+
+function withLivePartial(value: Turn): Turn {
+  if (value.state !== "running" || value.partial === null) return value;
+  const held = livePartial(value.id);
+  return held === null ? value : { ...value, partial: held };
 }
 
 export function queuePlace(db: DatabaseSync, turnId: string): { readonly position: number; readonly behind?: string } | null {

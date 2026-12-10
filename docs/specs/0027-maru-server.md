@@ -856,7 +856,7 @@ The tables and their migrations are in `apps/server/src/db/schema.ts`. The decis
 
 - A secret is never a column. An account's API key is the `secrets.enc` entry whose id is the account id, and a ChatGPT subscription account keeps its tokens and issued client id in the same entry. `accounts.error`, the last `account.test` failure, is clipped text and not a secret.
 - A Worker is a `workers` row and the server is its only writer.
-- `message.delta` is not stored. While a turn runs, the text streamed so far sits on the turn row, so a client that resumes reads it there. A turn that ends `stopped` or `interrupted`, including one still running at startup, keeps non-empty partial text as an assistant message. Every other end drops it.
+- `message.delta` is not stored. While a turn runs, the server holds the text streamed so far in memory and writes it to the turn row at most every 500 ms and when the turn ends (issue #1654). A turn read, and so a client that resumes, gets the held text. A crash keeps the text up to the last write. A turn that ends `stopped` or `interrupted`, including one still running at startup, keeps non-empty partial text as an assistant message. Every other end drops it.
 - A routine turn keeps its prompt on the row, so the loop never reads it from process memory.
 - A missing model skips that account and model (`entry_skips`), not the whole account. A failed sign-in marks the account `needs-sign-in` until it is fixed, and a quota limit sets a skip-until.
 - Waiting turns run in the order they were stored unless `conversation.queue.move` reorders them.
