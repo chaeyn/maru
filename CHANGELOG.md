@@ -3,9 +3,9 @@
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and release versions are dates, `YYYYMMDD.N` ([ADR 0028](docs/adr/0028-date-versions.md)). Entries before `20261206.0` use the older `0.x` numbers.
 
-The public line starts at 0.1.0. History from the previous line is not in this file.
+Pull requests are merged with a merge commit, and release-please lists both the PR title (with its `#N` link) and each `feat`, `fix`, and `perf` commit from the branch. A change can therefore appear more than once.
 The steps that publish this version are in [docs/releasing.md](docs/releasing.md).
 
 ## [20261207.1](https://github.com/chaeyn/maru/compare/v20261207.0.0...v20261207.1.0) (2026-12-07)
