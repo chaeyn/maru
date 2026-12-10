@@ -54,10 +54,8 @@ export function useCatchUp(
     (target?.key !== sessionKey || target.after !== after)
   ) {
     setTarget({ key: sessionKey, after })
+    setShown(null)
   }
-  useEffect(() => {
-    if (!override) awayClock()
-  }, [])
   useEffect(() => {
     const api = catchUpApi()
     if (!ready || !target || !api) return
@@ -76,5 +74,11 @@ export function useCatchUp(
     setShown(null)
     void catchUpApi()?.dismiss(shown.key, shown.after)
   }, [shown])
-  return { view: shown && shown.key === sessionKey ? shown.view : null, dismiss }
+  const current =
+    shown &&
+    target &&
+    shown.key === sessionKey &&
+    shown.key === target.key &&
+    shown.after === target.after
+  return { view: current ? shown.view : null, dismiss }
 }

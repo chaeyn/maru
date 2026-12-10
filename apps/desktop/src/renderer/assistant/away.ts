@@ -63,7 +63,13 @@ export function awayClock(): AwayClock {
   })
   clock.active()
   for (const type of ACTIVITY)
-    window.addEventListener(type, () => clock.active(), { passive: true })
+    window.addEventListener(
+      type,
+      () => {
+        if (type === 'focus' || document.hasFocus()) clock.active()
+      },
+      { passive: true },
+    )
   shared = clock
   return clock
 }
