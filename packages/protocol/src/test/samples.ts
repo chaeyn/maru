@@ -1518,6 +1518,7 @@ export const METHOD_SAMPLES: MethodSamples = {
     params: [
       { agents: [{ name: "claude", version: "2.0.0 (Claude Code)", signedIn: true }, { name: "codex", version: "0.9.0", signedIn: null }] },
       { agents: [] },
+      { agents: [{ name: "codex", version: "0.9.0", signedIn: null }], unread: ["claude"] },
     ],
     result: [{ agents: [sampleAgent] }, { agents: [] }],
   },

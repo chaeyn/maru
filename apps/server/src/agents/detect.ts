@@ -5,8 +5,8 @@ import { readPrimary } from "../devices/devices.js";
 import { ENGINES, WORKER_ENGINES, detectEngine, engineRunner, readSignInDetail } from "../engines/worker.js";
 import type { Runner, WorkerEngine } from "../engines/worker.js";
 import { workerEngineName } from "../engines/followers.js";
-import { detectDesktopAgents } from "../desktop/mac-detect.js";
-import { applyAgentReport, listAgentsFor, type AgentReport } from "./agents.js";
+import { desktopEngines } from "../desktop/mac-detect.js";
+import { applyAgentReport, listAgentsFor, type AgentDetection, type AgentReport } from "./agents.js";
 import { seedMacConnection } from "../computer/seed.js";
 import type { McpClient } from "../connectors/connectors.js";
 import { noteAccountSignedIn } from "../models/refresh.js";
@@ -33,12 +33,13 @@ const SIGNED_IN: Readonly<Record<"signed-in" | "signed-out" | "unknown", boolean
 const running = new WeakMap<DatabaseSync, Promise<Agent[]>>();
 const detected = new WeakSet<DatabaseSync>();
 
-export async function detectAgents(run: Runner, platform: NodeJS.Platform = process.platform): Promise<AgentReport[]> {
-  const [found, desktop] = await Promise.all([
-    Promise.all(WORKER_ENGINES.map((name) => detectAgent(ENGINES[name], run))),
-    detectDesktopAgents(run, platform),
-  ]);
-  return [...found.filter((entry) => entry !== null), ...desktop];
+export async function detectAgents(run: Runner, platform: NodeJS.Platform = process.platform): Promise<AgentDetection> {
+  const engines = [...WORKER_ENGINES.map((name) => ENGINES[name]), ...(await desktopEngines(platform))];
+  const found = await Promise.all(engines.map(async (engine) => ({ name: engine.name, entry: await detectAgent(engine, run) })));
+  return {
+    agents: found.flatMap(({ entry }) => (entry === null || entry === "unread" ? [] : [entry])),
+    unread: found.filter(({ entry }) => entry === "unread").map(({ name }) => name),
+  };
 }
 
 export function refreshOwnAgents(host: DetectHost, run: Runner = engineRunner(host.runEnv)): Promise<Agent[]> {
@@ -66,11 +67,11 @@ export async function recheckMissingAgent(host: DetectHost, engine: string | nul
 }
 
 async function detectOwn(host: DetectHost, run: Runner): Promise<Agent[]> {
-  const report = await detectAgents(run);
+  const { agents: report, unread } = await detectAgents(run);
   detected.add(host.db);
   const own = readPrimary(host.db);
   if (own === null) return [];
-  const agents = applyAgentReport(host.db, own, report, host.now().toISOString());
+  const agents = applyAgentReport(host.db, own, report, host.now().toISOString(), unread);
   host.hub.flush();
   await noteChatSignIns(host, agents);
   const { dataDir, secrets, mcp } = host;
@@ -91,8 +92,9 @@ async function noteChatSignIns(host: DetectHost, agents: readonly Agent[]): Prom
   }
 }
 
-async function detectAgent(engine: WorkerEngine, run: Runner): Promise<AgentReport | null> {
+async function detectAgent(engine: WorkerEngine, run: Runner): Promise<AgentReport | "unread" | null> {
   const found = await detectEngine(engine, run);
+  if (found.unanswered === true) return "unread";
   if (!found.installed || found.version === null) return null;
   const reading = await readSignInDetail(engine, run);
   return {

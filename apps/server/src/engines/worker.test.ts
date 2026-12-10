@@ -101,8 +101,8 @@ describe("worker engines", () => {
     });
   });
 
-  it("treats a missing engine as not installed", async () => {
-    expect(await detectEngine(ENGINES.grok, versionRunner("", null))).toEqual({ installed: false, version: null });
+  it("treats a missing engine as not installed, and one that did not answer as unanswered", async () => {
+    expect(await detectEngine(ENGINES.grok, versionRunner("", null))).toEqual({ installed: false, version: null, unanswered: true });
     expect(await detectEngine(ENGINES.grok, versionRunner("", 127))).toEqual({ installed: false, version: null });
     expect(await detectEngine(ENGINES.grok, versionRunner("\n\n", 0))).toEqual({ installed: false, version: null });
   });

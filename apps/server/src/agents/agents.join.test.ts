@@ -105,6 +105,13 @@ describe("a joined device reports its agents", () => {
       connected: true,
     });
 
+    const slow = { name: "claude", version: "dummy-claude 2.0.0", signedIn: true };
+    const kept = await callMethod(again.socketPath, "agent.report", { agents: [slow], unread: ["codex"] });
+    expect(kept.agents.map((agent) => [agent.device, agent.name, agent.version])).toEqual([
+      [device, "claude", "dummy-claude 2.0.0"],
+      [device, "codex", "dummy-codex 0.9.0"],
+    ]);
+
     await expect(callMethod(primary.socketPath, "agent.report", { agents: [] })).rejects.toMatchObject({ code: "forbidden" });
     const key = newKey();
     const paired = await pairOver(primary.port, await joinCode(primary, "client"), key);

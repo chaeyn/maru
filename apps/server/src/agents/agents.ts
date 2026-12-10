@@ -16,6 +16,11 @@ export interface AgentReport {
   readonly identity?: string;
 }
 
+export interface AgentDetection {
+  readonly agents: readonly AgentReport[];
+  readonly unread: readonly string[];
+}
+
 export function listAgents(db: DatabaseSync, device?: string): Agent[] {
   if (device === undefined) {
     return db.prepare(`SELECT ${COLUMNS} FROM agents ORDER BY device_id, name`).all().map(agentOf);
@@ -33,7 +38,7 @@ export function applyAgentReport(
   device: string,
   report: readonly AgentReport[],
   now: string,
-  connectNew = false,
+  unread: readonly string[] = [],
 ): Agent[] {
   const owner = requireDevice(db, device);
   const reported = new Map<string, AgentReport>();
@@ -45,9 +50,11 @@ export function applyAgentReport(
   return withTransaction(db, () => {
     const before = listAgents(db, device);
     const disconnected = disconnectedNames(db, device);
-    const defaultConnected = owner.kind === "primary" || owner.kind === "joined" || owner.kind === "ssh" || connectNew;
+    const defaultConnected = owner.kind === "primary" || owner.kind === "joined" || owner.kind === "ssh";
+    const kept = new Set(unread.map(engineName));
     for (const agent of before) {
-      if (!reported.has(agent.name)) db.prepare("DELETE FROM agents WHERE device_id = ? AND name = ?").run(device, agent.name);
+      if (reported.size === 0 || reported.has(agent.name) || kept.has(agent.name)) continue;
+      db.prepare("DELETE FROM agents WHERE device_id = ? AND name = ?").run(device, agent.name);
     }
     for (const entry of reported.values()) {
       const connected = defaultConnected && !disconnected.has(entry.name) ? 1 : 0;

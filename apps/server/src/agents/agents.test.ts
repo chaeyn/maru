@@ -153,6 +153,18 @@ describe("agent reports", () => {
       data: { agents: [{ device: primary, name: "claude", version: "2.1.0", signedIn: true, connected: true, checkedAt: LATER }] },
     });
   });
+
+  it("keeps an agent whose CLI did not answer, and keeps every agent on an empty report", () => {
+    const { db } = open();
+    applyAgentReport(db, "test-box", [CLAUDE, CODEX], NOW);
+    const events = agentEvents(db);
+    expect(applyAgentReport(db, "test-box", [CODEX], LATER, ["claude"]).map((agent) => [agent.name, agent.checkedAt])).toEqual([
+      ["claude", NOW],
+      ["codex", LATER],
+    ]);
+    expect(applyAgentReport(db, "test-box", [], LATER).map((agent) => agent.name)).toEqual(["claude", "codex"]);
+    expect(agentEvents(db)).toBe(events);
+  });
 });
 
 describe("agent.connect and agent.disconnect", () => {
@@ -211,11 +223,27 @@ describe("agent.connect and agent.disconnect", () => {
 
 describe("agent detection", () => {
   it("finds the dummy CLIs on PATH with their version and sign-in state", async () => {
-    expect(await detectAgents(engineRunner(dummyBin(DUMMIES)))).toEqual([
-      { name: "claude", version: "2.0.0 (Dummy Claude)", signedIn: true },
-      { name: "codex", version: "dummy-codex 0.9.0", signedIn: false },
-    ]);
-    expect(await detectAgents(engineRunner(dummyBin({})))).toEqual([]);
+    expect(await detectAgents(engineRunner(dummyBin(DUMMIES)))).toEqual({
+      agents: [
+        { name: "claude", version: "2.0.0 (Dummy Claude)", signedIn: true },
+        { name: "codex", version: "dummy-codex 0.9.0", signedIn: false },
+      ],
+      unread: [],
+    });
+    expect(await detectAgents(engineRunner(dummyBin({})))).toEqual({ agents: [], unread: [] });
+  });
+
+  it("names a CLI that was found but did not answer in time as unread, not missing", async () => {
+    const run: Runner = (engine, args) => {
+      if (engine.bin === "claude") return Promise.resolve({ code: null, stdout: "" });
+      if (engine.bin === "codex" && args[0] === "--version") return Promise.resolve({ code: 0, stdout: "dummy-codex 0.9.0\n" });
+      if (engine.bin === "codex") return Promise.resolve({ code: 0, stdout: "" });
+      return Promise.resolve({ code: null, stdout: "", checked: [engine.bin] });
+    };
+    expect(await detectAgents(run, "linux")).toEqual({
+      agents: [{ name: "codex", version: "dummy-codex 0.9.0", signedIn: true }],
+      unread: ["claude"],
+    });
   });
 
   it("stores what the daemon's own machine has, once per change", async () => {

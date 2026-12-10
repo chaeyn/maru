@@ -355,7 +355,7 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
     if (caller.kind !== "device" || readDevice(db, caller.id)?.kind !== "joined") {
       throw new MethodError("forbidden", "agent.report runs for a joined device");
     }
-    const agents = applyAgentReport(db, caller.id, params.agents, now().toISOString());
+    const agents = applyAgentReport(db, caller.id, params.agents, now().toISOString(), params.unread);
     await seedMacConnection(services, caller.id, agents).catch((error: unknown) => {
       services.log?.("error", "mac connection", { message: error instanceof Error ? error.message : "the Mac connection was not added" });
     });
