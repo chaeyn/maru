@@ -95,7 +95,7 @@
 }
 
 .catch-up-item[data-kind='failed'] > svg {
-  color: var(--danger);
+  color: var(--text-danger-primary);
 }
 
 .catch-up-item > span {
