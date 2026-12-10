@@ -73,23 +73,6 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { botDisplayName } from '../../shared/botDisplayName'
 import { FakeDocuments } from '../documents/fake-documents'
 
-const SAMPLE_BOT_TEMPLATES = [
-  {
-    id: 'assistant',
-    name: 'Assistant',
-    role: 'Personal assistant',
-    description: 'Answers questions and keeps track of what you ask for.',
-    starter: 'What can you do for me on this machine?',
-  },
-  {
-    id: 'coder',
-    name: 'Coder',
-    role: 'Coding lead',
-    description: 'Plans code changes and runs agent CLIs as Workers.',
-    starter: 'Tell me how the checks of my repository are run.',
-  },
-] as const
-
 const AT = '2026-01-02T03:04:05.000Z'
 
 const WEB_SEARCH_FREE: Readonly<
@@ -2068,32 +2051,16 @@ export class FakeMaruServer {
           result: { bots: this.bots(), conversations: [...this.#conversations.values()] },
         }
       case 'bot.create': {
-        const { id, name, appearance, conversation, template } = request.params
+        const { id, name, appearance, conversation } = request.params
         const existing = this.#bots.get(id)
         if (existing) return { ok: true, result: existing }
         if (conversation && this.#conversations.has(conversation)) {
           return fail('conflict', 'that conversation id is taken')
         }
-        const started = SAMPLE_BOT_TEMPLATES.find((entry) => entry.id === template)
-        if (template !== undefined && !started) {
-          return fail('not_found', `no bot template ${template}`)
-        }
-        const look =
-          started && !appearance?.role ? { ...appearance, role: started.role } : appearance
-        const bot = { ...testBot(id, name).bot, ...(look ? { appearance: look } : {}) }
+        const bot = { ...testBot(id, name).bot, ...(appearance ? { appearance } : {}) }
         this.#addBot(bot, conversation)
         return { ok: true, result: bot }
       }
-      case 'bot.templates':
-        return {
-          ok: true,
-          result: {
-            templates: SAMPLE_BOT_TEMPLATES.map((entry) => ({
-              ...entry,
-              instructions: `# {{name}}\n\n${entry.description}\n`,
-            })),
-          },
-        }
       case 'bot.delete': {
         const { id, key } = request.params
         if (this.#deleteKeys.get(key) === id) return { ok: true, result: {} }

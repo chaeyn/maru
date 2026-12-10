@@ -65,7 +65,7 @@ const SettingsModal = lazy(() =>
 type Overlay =
   | { kind: 'none' }
   | { kind: 'palette' }
-  | { kind: 'new-bot'; template?: string }
+  | { kind: 'new-bot' }
   | { kind: 'bot-info'; agentId: string }
   | { kind: 'settings'; section: SettingsSection; memoryAgentId?: string }
   | { kind: 'feedback'; api: FeedbackApi; draft: FeedbackDraft }
@@ -246,7 +246,7 @@ function Panel() {
     setOverlay({ kind: 'settings', section, memoryAgentId })
 
   useEffect(() => bindSettingsNav(openSettings), [])
-  useEffect(() => bindNewBotNav((template) => setOverlay({ kind: 'new-bot', template })), [])
+  useEffect(() => bindNewBotNav(openNewBot), [])
   useEffect(
     () =>
       bindFeedbackNav(() => {
@@ -360,9 +360,7 @@ function Panel() {
         {overlay.kind === 'palette' && (
           <CommandPalette onClose={close} onOpenSettings={openSettings} />
         )}
-        {overlay.kind === 'new-bot' && (
-          <NewBotDialog onClose={close} initialTemplate={overlay.template} />
-        )}
+        {overlay.kind === 'new-bot' && <NewBotDialog onClose={close} />}
         {botInfoAgent && (
           <BotInfo agent={botInfoAgent} onClose={close} onOpenSettings={openSettings} />
         )}

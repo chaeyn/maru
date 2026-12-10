@@ -839,19 +839,8 @@ describe('Maru Server chat: a send whose answer is lost', () => {
 })
 
 describe('Maru Server chat: bots', () => {
-  it('lists the starter templates and creates a bot from one', async () => {
+  it('creates a bot with a model chain, and greets only when asked', async () => {
     const h = await setup()
-    const templates = await h.chat.botTemplates()
-    expect(templates.map((template) => template.id)).toContain('assistant')
-    expect(templates[0]).not.toHaveProperty('instructions')
-
-    const created = await h.chat.createBot({ id: 'new-bot', name: 'Patch', template: 'coder' })
-    expect(created).toEqual({ ok: true, agentId: 'new-bot' })
-    expect(h.server.requests.find((request) => request.method === 'bot.create')).toMatchObject({
-      params: { id: 'new-bot', name: 'Patch', template: 'coder' },
-    })
-    expect(h.server.bots().find((bot) => bot.id === 'new-bot')?.appearance.role).toBe('Coding lead')
-
     await h.chat.createBot({
       id: 'with-model',
       name: 'Scribe',
@@ -869,11 +858,6 @@ describe('Maru Server chat: bots', () => {
       params: { id: 'greeter', greet: true },
     })
     expect(h.server.bots().find((bot) => bot.id === 'greeter')?.checkIn).toBeNull()
-
-    expect(await h.chat.createBot({ id: 'other-bot', name: 'Lost', template: 'missing' })).toEqual({
-      ok: false,
-      error: expect.stringContaining('no bot template missing'),
-    })
   })
 
   it('creates a bot under the client-made id and deletes it with bot.delete', async () => {

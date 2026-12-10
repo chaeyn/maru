@@ -735,7 +735,7 @@ export function Conversation({
         onOpenConnection={onOpenConnection}
         onOpenAccount={openAccount}
         onNewBot={() => {
-          if (!requestNewBot('assistant')) onNewBot?.()
+          if (!requestNewBot()) onNewBot?.()
         }}
         onSkip={() => void closeGetStarted('dismissed')}
       />

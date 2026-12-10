@@ -182,6 +182,11 @@ function toolFrames(name, input) {
   ];
 }
 
+function isTitleRequest(body) {
+  const format = JSON.parse(body).output_config?.format;
+  return format?.type === "json_schema" && "title" in (format.schema?.properties ?? {});
+}
+
 export async function startModel() {
   const requests = [];
   const queued = [];
@@ -201,11 +206,16 @@ export async function startModel() {
       const chunks = [];
       req.on("data", (chunk) => chunks.push(chunk));
       req.on("end", () => {
-        requests.push(Buffer.concat(chunks).toString("utf8"));
+        const body = Buffer.concat(chunks).toString("utf8");
         res.writeHead(200, {
           "content-type": "text/event-stream",
           "cache-control": "no-cache",
         });
+        if (isTitleRequest(body)) {
+          res.end(sse(replyFrames(JSON.stringify({ title: "Test chat" }))));
+          return;
+        }
+        requests.push(body);
         res.end(sse(queued.shift() ?? replyFrames(REPLY)));
       });
       return;
@@ -449,14 +459,16 @@ function dialogOpen() {
   return document.querySelector('[role="dialog"]') !== null;
 }
 
-function newBotState() {
-  const name = document.querySelector(".new-bot-dialog input.new-bot-name");
-  const picked = document.querySelector(
-    '.new-bot-template[aria-checked="true"]',
+function nameNewBot(value) {
+  const field = document.querySelector(".new-bot-dialog input.new-bot-name");
+  if (!field) return null;
+  const before = field.value;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(
+    field,
+    value,
   );
-  return name
-    ? { name: name.value, template: picked?.textContent.trim() ?? null }
-    : null;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return before;
 }
 
 async function until(what, read, test, timeoutMs = 20_000) {
@@ -610,16 +622,12 @@ async function firstRun(world, options, log, model, daemon) {
     await shot(cdp, options, "4-bot-step");
 
     await cdp.evaluate(clickButton, "Create your first bot");
-    const dialog = await until(
-      "New bot opens on the assistant template",
-      () => cdp.evaluate(newBotState),
-      (state) => state?.template === "Assistant" && state.name === "Assistant",
+    const before = await until(
+      "New bot opens",
+      () => cdp.evaluate(nameNewBot, "Assistant"),
+      (name) => name !== null,
     );
-    check(
-      log,
-      "New bot opens with the Assistant template and its name",
-      dialog.template === "Assistant",
-    );
+    check(log, "New bot opens with an empty name", before === "", before);
     await shot(cdp, options, "5-new-bot");
     const beforeCreate = model.requests.length;
     model.say(GREETING);
@@ -645,10 +653,9 @@ async function firstRun(world, options, log, model, daemon) {
     const greetingRequest = model.requests[beforeCreate] ?? "";
     check(
       log,
-      "the first model request is the greeting, with the bot's instructions",
+      "the first model request is the greeting",
       model.requests.length === beforeCreate + 1 &&
-        greetingRequest.includes(GREETING_PROMPT) &&
-        greetingRequest.includes("You are the user's personal assistant."),
+        greetingRequest.includes(GREETING_PROMPT),
       String(model.requests.length - beforeCreate),
     );
     await shot(cdp, options, "5b-greeting");
@@ -665,9 +672,9 @@ async function firstRun(world, options, log, model, daemon) {
     ]);
     check(
       log,
-      "the bot folder holds the template's instructions under the bot's name",
-      instructions.startsWith("# Assistant\n") &&
-        instructions.includes("You are the user's personal assistant."),
+      "a new bot starts blank: its instructions are only its name",
+      instructions === "# Assistant\n",
+      JSON.stringify(instructions),
     );
 
     await until(
@@ -682,7 +689,9 @@ async function firstRun(world, options, log, model, daemon) {
       30_000,
     );
     check(log, "a message gets the model's reply in the app", true);
-    const chat = await cdp.evaluate(pageText);
+    const chat = await cdp.evaluate(
+      () => document.querySelector('.thread[role="log"]')?.innerText ?? "",
+    );
     check(
       log,
       "the greeting stays the bot's first message, above the question",
@@ -691,9 +700,8 @@ async function firstRun(world, options, log, model, daemon) {
     const sent = model.requests.at(-1) ?? "";
     check(
       log,
-      "the model request carries the template's instructions and the question",
-      sent.includes("You are the user's personal assistant.") &&
-        sent.includes(QUESTION) &&
+      "the model request carries the greeting and the question",
+      sent.includes(QUESTION) &&
         sent.includes(GREETING),
     );
     await shot(cdp, options, "6-first-reply");
