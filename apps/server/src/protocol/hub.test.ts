@@ -3,6 +3,7 @@ import type { EventFrame } from "@chaeyn/maru-protocol";
 import { appendEvent, migrate, newestSeq, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { readSettings } from "../settings/settings.js";
+import { REPLAY_LIMIT } from "./events.js";
 import { Hub, type Subscriber } from "./hub.js";
 
 const calls = vi.hoisted(() => ({ events: 0, renders: 0 }));
@@ -104,6 +105,40 @@ describe("event fan-out", () => {
     }
   });
 });
+
+describe("event trim", () => {
+  it("keeps the replay window and every event an open subscriber has not been sent", () => {
+    const db = openDatabase(tempDatabaseFile());
+    try {
+      migrate(db);
+      const hub = new Hub(db);
+      const behind = sink(newestSeq(db));
+      hub.add(behind);
+      for (let index = 0; index < REPLAY_LIMIT + 50; index += 1) {
+        appendEvent(db, { type: "settings", ref: "permission", createdAt: NOW });
+      }
+      const waiting = behind.sentSeq;
+      hub.trim();
+      expect(oldestSeq(db)).toBe(waiting + 1);
+
+      hub.flush();
+      hub.trim();
+      expect(oldestSeq(db)).toBe(newestSeq(db) - REPLAY_LIMIT + 1);
+
+      hub.remove(behind);
+      appendEvent(db, { type: "settings", ref: "permission", createdAt: NOW });
+      hub.trim();
+      expect(oldestSeq(db)).toBe(newestSeq(db) - REPLAY_LIMIT + 1);
+      expect(db.prepare("SELECT count(*) AS n FROM events").get()).toEqual({ n: REPLAY_LIMIT });
+    } finally {
+      db.close();
+    }
+  });
+});
+
+function oldestSeq(db: ReturnType<typeof openDatabase>): unknown {
+  return db.prepare("SELECT min(seq) AS oldest FROM events").get()?.oldest;
+}
 
 function sink(sentSeq: number): Subscriber & { frames: EventFrame[] } {
   return {
