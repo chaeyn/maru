@@ -1,8 +1,8 @@
 # 0064. Prompt cache hit of a bot turn
 
 - Status: accepted
-- Issue: #1498, #1518, #1514, #1640
-- Related: specs [0027](0027-maru-server.md)·[0062](0062-long-term-memory.md)·[0063](0063-token-use.md), reports [2026-12-tokens](../perf/2026-12-tokens.md)·[2026-12-cache-hit](../perf/2026-12-cache-hit.md)·[2026-12-history-budget](../perf/2026-12-history-budget.md)
+- Issue: #1498, #1518, #1514, #1640, #1663
+- Related: specs [0027](0027-maru-server.md)·[0062](0062-long-term-memory.md)·[0063](0063-token-use.md), reports [2026-12-tokens](../perf/2026-12-tokens.md)·[2026-12-cache-hit](../perf/2026-12-cache-hit.md)·[2026-12-history-budget](../perf/2026-12-history-budget.md)·[2026-12-cache-lifetime](../perf/2026-12-cache-lifetime.md)
 
 Updated 2026-12-11: `turn_usage` became `model_usage`, which also counts background calls and Workers on the Claude Agent SDK, and Settings → Usage shows the totals (spec [0076](0076-model-call-usage.md)). The per-turn sum in `conversation.read` reads the turn's own requests and its compaction calls.
 
@@ -32,7 +32,7 @@ This spec removes the losses the server causes:
 | Scenarios of 20 turns or more, plus `middle` (reading a middle line of a large report on demand) | Changing how a live session is kept (spec 0027) |
 | The Claude subscription path (a live Claude Code session) in the bench | A new screen for token use |
 | The `responses` wire in the bench, and a `prompt_cache_key` per conversation and bot on that wire (#1514) | `prompt_cache_retention` (below) |
-| One Claude Agent SDK session per conversation | A longer cache lifetime (the 1 hour cache) |
+| One Claude Agent SDK session per conversation | A 1 hour cache for routines, check-ins, and background calls (below) |
 | First-entry shortening for tool results over 16,000 characters, with `read` on `result:<id>` for omitted lines | Keeping tool results whole while the cache is warm (5-minute rule, measured and rejected, below) |
 | A shorter commands text, with the rare commands read from `skill:maru` | Removing a command |
 | Input, cache read, cache write, and output of every provider report, stored per turn | Cost in money for accounts that do not report it |
@@ -82,10 +82,10 @@ Rules:
 - Any other turn starts a new session from the stored history: an edit, a deletion, compaction, another account, folder, model, or system prompt, a restart of the daemon, or a session file that is gone. The engine records a session's system prompt and sends that record again on resume, so a resumed session would keep an old prompt after the facts change. The parts of a prompt that change from turn to turn are not in the system prompt. They go in the turn note (#1640, below). When the engine reports that the session does not exist, `streamSdk` starts a new session in the same call, with no failed attempt.
 - A turn takes its session out of the registry while it runs and puts it back when it ends with an answer, or when the bot ended the turn itself (#1640, below). A turn of a conversation waits up to 10 seconds for the turn before it to put its session back, then claims it. The engine marks a turn done before its SDK call has finished, so the next turn often starts while the last one is still ending. A turn the person stopped, a turn that failed inside the engine, or a turn in which the engine compacted the session itself leaves no session behind. A resumed turn that the model API failed (its result carries an HTTP status) puts its session back as it was before the turn, so the retry resumes it and sends the failed message again (issue #1657). A first turn that fails leaves nothing to resume.
 - The engine reports the cost of a resumed session as a running total over the whole session, so the spend of a turn is the difference to the total the session reported before.
-- A session is resumed only within 5 minutes of its last request, after which the provider's cache has expired.
+- A session is resumed only within the cache lifetime that its last turn wrote with (1 hour for a person's turn, 5 minutes for a routine or a check-in, see Cache lifetime), after which the provider's cache has expired.
 - A resumed session and a live Claude session receive the same first-entry tool result form as the HTTP wires, because `runAgentTool` applies `sentResult` when a tool finishes. When a new session starts from stored history, `toContents` produces the same form.
 - A turn with no conversation (a one-off call) keeps no session, as today.
-- Session files are in the account's engine folder inside the data folder (`engines/claude-sdk-home/<account>/projects/`). The server deletes a session's file when it starts a new session for that conversation, when the session is dropped, when the conversation is closed or deleted, when the next SDK turn finds the session idle for over 5 minutes, and when the daemon starts. Workers keep their own sessions in the same folder, so the server gives each session it starts an id that ends in a fixed group of digits, and the cleanup at daemon start deletes only those.
+- Session files are in the account's engine folder inside the data folder (`engines/claude-sdk-home/<account>/projects/`). The server deletes a session's file when it starts a new session for that conversation, when the session is dropped, when the conversation is closed or deleted, when the next SDK turn finds the session idle for longer than its cache lifetime, and when the daemon starts. Workers keep their own sessions in the same folder, so the server gives each session it starts an id that ends in a fixed group of digits, and the cleanup at daemon start deletes only those.
 
 ### Tool results: first-entry form (#1518)
 
@@ -127,6 +127,26 @@ The bench cannot show the routing gain: its one fake cache never splits a conver
 
 **`prompt_cache_retention` is not sent.** A longer retention only helps a request that comes after the in-memory cache expired, 5 to 10 minutes of quiet. The bench sends its requests seconds apart, so it cannot measure a gain, and on newer models a longer cache lifetime makes cache writes cost more. The plan route refuses the field.
 
+### Cache lifetime (#1663)
+
+One table decides how long a turn asks the provider to keep its cache, by what started the turn (`turnCacheTtl`):
+
+| Turn | Lifetime |
+| --- | --- |
+| A person's turn, a retry, a bot-to-bot turn, a Worker's report, a connect, a resume | 1 hour |
+| A routine, a check-in (a `wake` turn) | 5 minutes |
+| A call with no turn (compaction, routing, and the other background calls) | 5 minutes |
+
+The engine sets `cacheTtl` on the request of each turn. It does three things:
+
+- A Claude Agent SDK turn passes it to the engine as `CLAUDE_CODE_PROMPT_CACHE_TTL`. Without it the engine picks 1 hour for a Claude subscription and 5 minutes for an API key, whatever started the turn.
+- A live Claude session passes it the same way when its process starts, and closes the process after it has been idle for that long. The cap of 6 live sessions is unchanged and still closes the least recently used one first.
+- A session that the SDK path keeps is resumed within the lifetime of the turn that last wrote to it. A person's turn after a routine resumes a routine's 5-minute session only within 5 minutes.
+
+The HTTP `messages` wire sends no `cache_control`, and the responses wire sends no `prompt_cache_retention` (above), so neither has a lifetime to set.
+
+The split comes from one install: of a person's returns, 40.3% came 5 to 60 minutes after the turn before, and the cache read of a turn after 5 to 15 minutes was as high as after 1 to 5 minutes. The report says what was not measured: the idle-gap bench against a real provider, the first request after a gap apart from the warm requests of its turn, and the cost of 1-hour writes. `bench/cache-gaps.mjs` reads the gaps from `model_usage`, and the table is changed in one place if a week of those rows says otherwise.
+
 ### Commands text
 
 The commands text (`MARU_COMMANDS_TEXT`, 1,994 tokens) stays one fixed block of the system prompt, so it is read from the cache. It gets shorter:
@@ -163,6 +183,7 @@ After each turn, a live Claude session asks the model for a guess of the person'
 - Unit (#1640): a history over the budget folds on all five wires while the window is far larger, and the next turn does not fold again. The default budget folds at 160,000 tokens. The system prompt stays the same when the ongoing work changes, and the note carries it. The HTTP wires send the note last, and the agent wires send it before the new message. A bot-ended turn keeps the SDK session and the live session. The next SDK turn waits for the turn before it and resumes its session.
 - Unit (#1660): a fold of about 100,000 tokens reads a fact in its first row and one in its last, both reach the summary, the summary has the template's sections in order, no call goes over a chunk or the summary cap, and each summary call adds a `turn_usage` row to the turn.
 - `npm run bench:tokens`, median of 3 runs, before and after, every wire and scenario (including `middle`), in the report, the issue, and the pull requests. The stored counts equal the bench's counts, and the needed line reaches the model before its reply in every run.
+- Unit (#1663): `turnCacheTtl` gives 1 hour to a person's turn and 5 minutes to a routine and a check-in. An SDK session resumes at 60 minutes and starts again after 60 minutes and 1 second with a 1-hour turn, and starts again after 5 minutes and 1 second with a 5-minute turn, and the engine's environment names the lifetime. `cache-gaps` puts a gap into its bucket, measures within a conversation, and reads `turn_usage` when `model_usage` is missing.
 - `npm run check`.
 
 ## Open questions
