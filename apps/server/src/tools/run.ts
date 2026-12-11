@@ -968,6 +968,14 @@ function displayPath(work: string, file: string): string {
   return rel;
 }
 
+const SHELL_LIMIT_DEFAULT_MS = 10 * 60 * 1000;
+const SHELL_DRAIN_MS = 250;
+
+function shellLimitMs(): number {
+  const value = Number(process.env["MARU_SHELL_TIMEOUT_MS"]);
+  return Number.isInteger(value) && value > 0 ? value : SHELL_LIMIT_DEFAULT_MS;
+}
+
 function runShell(
   command: string,
   cwd: string,
@@ -1023,10 +1031,19 @@ function runShell(
     child.once("error", (error: Error) => {
       finish(outcome("failed", error.message, error.message));
     });
-    child.once("close", (code) => {
-      const output = captured.finish();
+    const complete = (code: number | null, note: string): void => {
+      if (settled) return;
+      if (exitTimer !== undefined) clearTimeout(exitTimer);
+      if (limitTimer !== undefined) clearTimeout(limitTimer);
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      const output = captured.finish() + note;
       if (isAborted(signal)) {
         finish(stopped());
+        return;
+      }
+      if (note.length > 0 && code === null) {
+        finish(outcome("failed", output, output));
         return;
       }
       if (code === 0) {
@@ -1036,6 +1053,22 @@ function runShell(
       const exit = code === null ? "unknown" : String(code);
       const text = output.length > 0 ? `Exit code ${exit}\n${output}` : `Exit code ${exit}`;
       finish(outcome("failed", text, text));
+    };
+    let exitTimer: ReturnType<typeof setTimeout> | undefined;
+    const limitMs = shellLimitMs();
+    const limitTimer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+      killGroup(child.pid);
+      complete(null, `\n[shell call killed after ${String(limitMs / 1000)}s; output above is what it had printed]\n`);
+    }, limitMs);
+    limitTimer.unref();
+    child.once("exit", (code) => {
+      exitTimer = setTimeout(() => {
+        complete(code, "\n[the command exited, but a background process still holds its output; returned without waiting for it]\n");
+      }, SHELL_DRAIN_MS);
+      exitTimer.unref();
+    });
+    child.once("close", (code) => {
+      complete(code, "");
     });
   });
 }
