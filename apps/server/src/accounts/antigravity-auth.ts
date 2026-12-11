@@ -1,18 +1,13 @@
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { localAcpTransport } from "../engines/acp-transport.js";
+import { acpSessionState } from "../engines/acp-session-probe.js";
 import { resolveEngine, withBinDir, type EngineBinary } from "../engines/resolve.js";
-import { field, Peer, RpcError, text } from "../providers/agent/jsonrpc.js";
 
 export const ANTIGRAVITY_AUTH_ARGS = ["maru-auth-file"] as const;
 
 export const ANTIGRAVITY_TOKEN_RELATIVE = ".gemini/antigravity-cli/antigravity-oauth-token";
 
 const TOKEN_BYTES = 16_384;
-const ACP_AUTH_TIMEOUT_MS = 8_000;
-const ACP_AUTH_REQUIRED = -32000;
 const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const EXPIRY = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?Z$/;
 
@@ -44,41 +39,10 @@ export async function antigravityLocalAuthStdout(engine: EngineBinary, env: Node
   try {
     const located = await resolveEngine(engine, env);
     if (!located.found) return formatProbe(fields);
-    const state = await acpAuthState(located.path, withBinDir(env, located.path));
+    const state = await acpSessionState(located.path, ["acp", "--stdio"], withBinDir(env, located.path), "Antigravity");
     return `state ${state}\n`;
   } catch {
     return "state unknown\n";
-  }
-}
-
-async function acpAuthState(command: string, env: NodeJS.ProcessEnv): Promise<AntigravityAuthReading["state"]> {
-  const cwd = await mkdtemp(join(tmpdir(), "maru-agy-auth-"));
-  try {
-    const transport = localAcpTransport({ command, args: ["acp", "--stdio"], cwd, env });
-    transport.stderr?.resume();
-    const peer = new Peer(transport.stdout, transport.stdin);
-    const timeout = setTimeout(() => {
-      peer.fail(new Error("Antigravity status check timed out"));
-    }, ACP_AUTH_TIMEOUT_MS);
-    try {
-      const initialized = await peer.request("initialize", {
-        protocolVersion: 1,
-        clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-        clientInfo: { name: "maru", version: "0.0.0" },
-      });
-      if (field(initialized, "protocolVersion") !== 1) return "unknown";
-      const session = await peer.request("session/new", { cwd, mcpServers: [] });
-      return text(field(session, "sessionId")) ? "signed-in" : "unknown";
-    } catch (error) {
-      return error instanceof RpcError && error.code === ACP_AUTH_REQUIRED && /authentication required|not signed in/i.test(error.message)
-        ? "signed-out"
-        : "unknown";
-    } finally {
-      clearTimeout(timeout);
-      await transport.stop();
-    }
-  } finally {
-    await rm(cwd, { recursive: true, force: true });
   }
 }
 

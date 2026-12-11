@@ -147,6 +147,10 @@ export const models = defineMessages(
     'models.signIn.waitingForCode': 'Waiting for code…',
     'models.signIn.waitingForBrowser': 'Waiting for the browser…',
     'models.signIn.onDevice': 'Sign in on that device',
+    'models.signIn.onDeviceRun': 'Open a terminal on {device} and run this command.',
+    'models.signIn.onDeviceRunThen':
+      'Open a terminal on {device}, run this command, then type {next} and follow the steps.',
+    'models.signIn.onDeviceCheck': 'When you finish, select Check again.',
     'models.signIn.notInstalled': 'Not installed',
     'models.signIn.notInstalledOn': "{engine} isn't installed on {device}.",
     'models.signIn.installing': 'Installing, then signing in',
@@ -474,6 +478,10 @@ export const models = defineMessages(
     'models.signIn.waitingForCode': '코드를 기다리는 중…',
     'models.signIn.waitingForBrowser': '브라우저를 기다리는 중…',
     'models.signIn.onDevice': '그 기기에서 로그인하세요',
+    'models.signIn.onDeviceRun': '{device}에서 터미널을 열고 이 명령을 실행하세요.',
+    'models.signIn.onDeviceRunThen':
+      '{device}에서 터미널을 열고 이 명령을 실행한 뒤 {next}을(를) 입력해 안내를 따르세요.',
+    'models.signIn.onDeviceCheck': '다 마치면 다시 확인을 누르세요.',
     'models.signIn.notInstalled': '설치되지 않음',
     'models.signIn.notInstalledOn': '{device}에 {engine}이(가) 설치되어 있지 않아요.',
     'models.signIn.installing': '설치한 뒤 로그인해요',

@@ -7,6 +7,7 @@ import {
   isSubscriptionEngine,
   needsBackupAccount,
   providerSubtitleOf,
+  onDeviceStepText,
   signInRowView,
   subscriptionEngineSpec,
   actionErrorText,
@@ -319,7 +320,9 @@ function SignInPanel({
         <>
           <span className="subscription-device-hint">
             {view.message ??
-              t('models.subs.signInOn', { engine: engineLabel, device: device.deviceName })}
+              (device.engine
+                ? onDeviceStepText(device.engine, device.deviceName)
+                : t('models.subs.signInOn', { engine: engineLabel, device: device.deviceName }))}
           </span>
           {view.code && (
             <div className="subscription-device-field">

@@ -3,10 +3,13 @@ import { deviceActionInput } from '../../shared/provider-rows'
 import {
   signInRowView,
   engineCliName,
+  onDeviceStepText,
+  subscriptionEngineSpec,
   type SubscriptionDeviceState,
   type SubscriptionsApi,
 } from '../../shared/subscriptions'
 import { useT } from '../i18n'
+import { showToast } from './toasts'
 import './models-page.css'
 
 export function SignInStrip({
@@ -21,7 +24,65 @@ export function SignInStrip({
   const input = deviceActionInput(device)
   const [code, setCode] = useState('')
   const [copied, setCopied] = useState(false)
+  const [checking, setChecking] = useState(false)
   const phase = device.signIn?.phase ?? null
+  const copyCommand = (command: string) => {
+    void navigator.clipboard?.writeText(command).then(
+      () => setCopied(true),
+      () => undefined,
+    )
+  }
+  if (phase?.phase === 'on-device') {
+    const engine = device.engine ?? 'claude'
+    const command = phase.command
+    return (
+      <div className="models-signin">
+        <span className="models-signin-message">
+          {phase.message ?? onDeviceStepText(engine, device.deviceName)}
+        </span>
+        {command ? (
+          <code
+            className="models-signin-command"
+            aria-label={t('models.subs.commandFor', { device: device.deviceName })}
+          >
+            {command}
+          </code>
+        ) : null}
+        {command ? (
+          <button type="button" className="text-button" onClick={() => copyCommand(command)}>
+            {copied ? t('common.copied') : t('models.signIn.copyCommand')}
+          </button>
+        ) : null}
+        {subscriptionEngineSpec(engine).reportsStatus ? (
+          <button
+            type="button"
+            className="text-button"
+            data-variant="primary"
+            disabled={checking}
+            onClick={() => {
+              setChecking(true)
+              void api
+                .check(input)
+                .then((result) => {
+                  if (!result.ok) showToast(result.error, undefined, { tone: 'error' })
+                })
+                .finally(() => setChecking(false))
+            }}
+          >
+            {t('models.subs.checkAgain')}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="text-button"
+          data-variant="ghost"
+          onClick={() => void api.cancel(input)}
+        >
+          {t('common.cancel')}
+        </button>
+      </div>
+    )
+  }
   if (phase?.phase === 'not-installed') {
     const label = engineCliName(device.engine ?? 'claude')
     return (
@@ -67,12 +128,7 @@ export function SignInStrip({
             <button
               type="button"
               className="text-button"
-              onClick={() => {
-                void navigator.clipboard?.writeText(phase.command ?? '').then(
-                  () => setCopied(true),
-                  () => undefined,
-                )
-              }}
+              onClick={() => copyCommand(phase.command ?? '')}
             >
               {copied ? t('common.copied') : t('models.signIn.copyCommand')}
             </button>

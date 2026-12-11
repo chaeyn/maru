@@ -86,6 +86,7 @@ export type SubscriptionEngineSpec = {
   readonly codePaste: EngineCodePasteSpec | null
   readonly apiKey: EngineApiKeySpec | null
   readonly onDeviceCommand: string | null
+  readonly onDeviceThen?: string
   readonly reportsStatus: boolean
   readonly chat: boolean
   readonly order: number
@@ -312,7 +313,8 @@ export const SUBSCRIPTION_ENGINES: Readonly<Record<SubscriptionEngine, Subscript
     codePaste: null,
     apiKey: null,
     onDeviceCommand: 'qwen',
-    reportsStatus: false,
+    onDeviceThen: '/auth',
+    reportsStatus: true,
     chat: false,
     order: 8,
   },
@@ -352,6 +354,7 @@ export const SUBSCRIPTION_ENGINES: Readonly<Record<SubscriptionEngine, Subscript
     codePaste: null,
     apiKey: null,
     onDeviceCommand: 'pi',
+    onDeviceThen: '/login',
     reportsStatus: false,
     chat: false,
     order: 10,
@@ -476,7 +479,7 @@ export type SignInPhase =
   | { readonly phase: 'downloading' }
   | { readonly phase: 'waiting-for-code'; readonly url: string }
   | { readonly phase: 'waiting-for-browser'; readonly url: string; readonly code?: string }
-  | { readonly phase: 'on-device'; readonly message: string; readonly command?: string }
+  | { readonly phase: 'on-device'; readonly message?: string; readonly command?: string }
   | {
       readonly phase: 'not-installed'
       readonly details: string
@@ -504,6 +507,18 @@ export type SignInRowView = {
 }
 
 const NO_PANEL = { panel: null, url: null, code: null, message: null } as const
+
+export function waitsOnPerson(phase: SignInPhase | null | undefined): boolean {
+  return phase?.phase === 'on-device' || phase?.phase === 'not-installed'
+}
+
+export function onDeviceStepText(engine: SubscriptionEngine, device: string): string {
+  const spec = subscriptionEngineSpec(engine)
+  const run = spec.onDeviceThen
+    ? t('models.signIn.onDeviceRunThen', { device, next: spec.onDeviceThen })
+    : t('models.signIn.onDeviceRun', { device })
+  return spec.reportsStatus ? `${run} ${t('models.signIn.onDeviceCheck')}` : run
+}
 
 export function signInRowView(phase: SignInPhase | null): SignInRowView {
   if (!phase) return { text: t('models.signIn.finishInBrowser'), ...NO_PANEL }
@@ -534,7 +549,7 @@ export function signInRowView(phase: SignInPhase | null): SignInRowView {
         panel: 'on-device',
         url: null,
         code: phase.command ?? null,
-        message: phase.message,
+        message: phase.message ?? null,
       }
     case 'not-installed':
       return {
@@ -1011,9 +1026,10 @@ export function groupSubscriptions(
     const progress = signingIn.find(sameAccount)
     const pending = progress !== undefined
     const notice = notices.find(sameAccount)
-    const presentation = pending
-      ? { tone: 'muted' as const, label: t('models.status.signingIn') }
-      : statusPresentation(account)
+    const presentation =
+      pending && !waitsOnPerson(progress?.phase)
+        ? { tone: 'muted' as const, label: t('models.status.signingIn') }
+        : statusPresentation(account)
     const signedInAs =
       !pending &&
       account.kind === 'subscription' &&

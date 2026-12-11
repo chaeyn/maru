@@ -882,7 +882,7 @@ export function createServerAccountsService(
             if (isOnDeviceSignInError(error, spec)) {
               advanceSignIn(state, entry, {
                 phase: 'on-device',
-                message: errorText(error),
+                ...(spec.signIn === 'on-device' ? {} : { message: errorText(error) }),
                 ...(spec.onDeviceCommand ? { command: spec.onDeviceCommand } : {}),
               })
               return

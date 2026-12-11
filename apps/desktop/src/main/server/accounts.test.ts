@@ -638,3 +638,132 @@ describe('Claude sign-in when the CLI is not installed', () => {
     }
   })
 })
+
+describe('Qwen Code sign-in through the accounts service', () => {
+  const qwen = { serverId: 'mac', accountId: 'dev-primary', engine: 'qwen' as const }
+
+  function world(signIn: () => Promise<unknown>) {
+    let signedIn: boolean | null = null
+    const agents = () => ({
+      agents: [
+        {
+          device: 'dev-primary',
+          name: 'qwen',
+          version: '0.29.9',
+          signedIn,
+          connected: true,
+          checkedAt: '2026-12-11T00:00:00.000Z',
+        },
+      ],
+    })
+    const call = (method: string): Promise<unknown> => {
+      if (method === 'account.list') return Promise.resolve({ accounts: [] })
+      if (method === 'agent.list') return Promise.resolve(agents())
+      if (method === 'device.list') {
+        return Promise.resolve({
+          devices: [{ id: 'dev-primary', kind: 'primary', name: 'test-box', revoked: false }],
+        })
+      }
+      if (method === 'account.signIn') return signIn()
+      return Promise.resolve({})
+    }
+    const source: ServerAccountSource = {
+      serverId: 'mac',
+      url: () => 'ws://127.0.0.1:4777',
+      isConnected: () => true,
+      call: call as ServerAccountSource['call'],
+      onEvent: () => () => undefined,
+      onStatusChange: () => () => undefined,
+    }
+    const service = createServerAccountsService({ sources: [source], platform: 'darwin' })
+    return {
+      service,
+      signInOnDevice: () => {
+        signedIn = true
+      },
+    }
+  }
+
+  const unavailable = (message: string) =>
+    Object.assign(new Error(message), { code: 'unavailable' })
+  const phaseOf = (service: ReturnType<typeof world>['service']) =>
+    service.snapshot().signingIn.find((entry) => entry.engine === 'qwen')?.phase
+
+  async function startSignIn(service: ReturnType<typeof world>['service']) {
+    await vi.waitFor(() =>
+      expect(service.snapshot().entries.some((entry) => entry.account.id === 'dev-primary')).toBe(
+        true,
+      ),
+    )
+    expect((await service.signIn(qwen)).ok).toBe(true)
+  }
+
+  it('offers the install step when the server has no Qwen Code CLI', async () => {
+    const { service } = world(() =>
+      Promise.reject(
+        unavailable("Qwen Code isn't installed on this device.\nChecked: ~/.local/bin/qwen"),
+      ),
+    )
+    try {
+      await startSignIn(service)
+      await vi.waitFor(() =>
+        expect(phaseOf(service)).toEqual({
+          phase: 'not-installed',
+          details: 'Checked: ~/.local/bin/qwen',
+          command: 'npm install -g @qwen-code/qwen-code',
+        }),
+      )
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('shows the on-device step without the server text, then reaches Signed in on Check again', async () => {
+    const { service, signInOnDevice } = world(() =>
+      Promise.reject(
+        unavailable(
+          'Qwen Code has no sign-in that Maru Server can run; run qwen, then /auth on test-box',
+        ),
+      ),
+    )
+    try {
+      await startSignIn(service)
+      await vi.waitFor(() =>
+        expect(phaseOf(service)).toEqual({ phase: 'on-device', command: 'qwen' }),
+      )
+      expect(await service.check(qwen)).toEqual({
+        ok: false,
+        error: 'Qwen Code is not signed in yet.',
+      })
+      signInOnDevice()
+      expect(await service.check(qwen)).toEqual({ ok: true, message: 'Signed in.' })
+      expect(service.snapshot().signingIn).toEqual([])
+      expect(service.snapshot().notices).toContainEqual(
+        expect.objectContaining({ tone: 'ok', text: 'Signed in to Qwen Code.' }),
+      )
+      expect(
+        service.snapshot().entries.find((entry) => entry.account.id === 'dev-primary')?.account
+          .status,
+      ).toBe('signed-in')
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('ends a refused sign-in with its reason instead of leaving it signing in', async () => {
+    const { service } = world(() =>
+      Promise.reject(
+        Object.assign(new Error('the server refused the sign-in'), { code: 'internal' }),
+      ),
+    )
+    try {
+      await startSignIn(service)
+      await vi.waitFor(() => expect(service.snapshot().signingIn).toEqual([]))
+      expect(service.snapshot().notices).toContainEqual(
+        expect.objectContaining({ tone: 'error', text: 'the server refused the sign-in' }),
+      )
+    } finally {
+      service.stop()
+    }
+  })
+})
