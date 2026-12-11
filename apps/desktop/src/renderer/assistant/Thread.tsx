@@ -899,13 +899,10 @@ export function Thread({
     (element: HTMLElement) => {
       cancelProgrammaticScroll(programmaticScroll.current)
       const divider = element.querySelector<HTMLElement>('[data-divider="new"]')
-      if (divider) {
-        scrollToDivider(element, divider, programmaticScroll.current)
-        applyStick({ type: 'opened', pinToNewDivider: true })
-      } else {
-        scrollToBottom(element, programmaticScroll.current)
-        applyStick({ type: 'opened', pinToNewDivider: false })
-      }
+      const pin = divider !== null && divider.offsetTop < maxScrollTop(element)
+      if (pin) scrollToDivider(element, divider, programmaticScroll.current)
+      else scrollToBottom(element, programmaticScroll.current)
+      applyStick({ type: 'opened', pinToNewDivider: pin })
       lastUserId.current = trailingUserMessageId(itemsRef.current)
       seenIds.current = new Set(incomingIds(itemsRef.current))
       lastTailRef.current = tailRef.current

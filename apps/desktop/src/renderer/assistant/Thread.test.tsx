@@ -2106,6 +2106,50 @@ describe('Thread following report', () => {
     ])
     expect(reports.at(-1)).toBe(false)
   })
+
+  it('follows from the bottom when the unread rows under the NEW divider fit in the window', () => {
+    const previous = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop')
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset.divider === 'new' ? 1700 : 0
+      },
+    })
+    try {
+      const reports: boolean[] = []
+      const tree = (items: ThreadItem[]) => (
+        <AssistantContext.Provider value={stubEnvironment()}>
+          <UiProvider container={null}>
+            <Thread
+              items={items}
+              label="Conversation"
+              onFollowingChange={(following) => reports.push(following)}
+            />
+          </UiProvider>
+        </AssistantContext.Provider>
+      )
+      const opened: ThreadItem[] = [
+        bubble('u1', 'user', 'Hello'),
+        { kind: 'new-divider', key: 'new' },
+        bubble('a1', 'assistant', 'Short unread reply'),
+      ]
+      const view = render(tree(opened))
+      const box = scrollerBox()
+
+      expect(atTrueBottom(box)).toBe(true)
+      expect(reports.at(-1)).toBe(true)
+
+      act(() => {
+        box._scrollHeight = 2400
+        view.rerender(tree([...opened, bubble('a2', 'assistant', 'Arrived after opening')]))
+      })
+
+      expect(atTrueBottom(box)).toBe(true)
+      expect(screen.queryByRole('button', { name: SCROLL_BUTTON })).toBeNull()
+    } finally {
+      if (previous) Object.defineProperty(HTMLElement.prototype, 'offsetTop', previous)
+    }
+  })
 })
 
 function installRowLayout(box: ScrollBox, rowHeight: number) {
