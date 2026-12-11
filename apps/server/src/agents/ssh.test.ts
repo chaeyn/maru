@@ -1,9 +1,10 @@
+import { execFileSync } from "node:child_process";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import type { SshScriptResult } from "../devices/ssh.js";
-import { ENGINES } from "../engines/worker.js";
+import { ENGINES, readSignInDetail } from "../engines/worker.js";
 import { agentProblem, listAgents } from "./agents.js";
 import { agentCheckScript, parseAgentCheck, refreshSshAgents, sshEngineRunner, type SshAgentsHost } from "./ssh.js";
 import { readDevice } from "../devices/devices.js";
@@ -25,6 +26,14 @@ describe("agentCheckScript", () => {
     expect(script).toContain("command -v claude >/dev/null");
     expect(script).toContain("out=$(claude --version 2>/dev/null </dev/null)");
     expect(script).toContain('echo "maru-agent $code"');
+  });
+
+  it("never starts Qwen Code over ssh to read its sign-in, so the state stays unknown", async () => {
+    const run = sshEngineRunner("test-box", (_host, script) => {
+      expect(script).not.toMatch(/\bqwen\b/);
+      return Promise.resolve({ ok: true as const, stdout: execFileSync("sh", ["-c", script], { encoding: "utf8" }), stderr: "" });
+    });
+    expect(await readSignInDetail(ENGINES.qwen, run)).toEqual({ state: "unknown", identity: null });
   });
 
   it("quotes a value so the remote shell cannot run it", () => {

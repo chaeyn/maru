@@ -9,6 +9,7 @@ export interface AcpSignIn {
   readonly tokenSource?: string;
   readonly tokenFormat?: "json";
   readonly onDevice?: string;
+  readonly sessionProbe?: true;
 }
 
 export interface AcpEngineEntry extends AcpEngineConfig {
@@ -81,7 +82,7 @@ export const ACP_ENGINES: Readonly<Record<AcpEngineName, AcpEngineEntry>> = {
     command: ["qwen", "--acp"],
     versionArgs: ["--version"],
     sessionModel: true,
-    signIn: { deviceArgs: null, tokenEnv: null, onDevice: "qwen, then /auth" },
+    signIn: { deviceArgs: null, tokenEnv: null, onDevice: "qwen, then /auth", sessionProbe: true },
   },
   opencode: {
     name: "opencode",

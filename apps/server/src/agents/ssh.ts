@@ -4,6 +4,7 @@ import { text } from "../db/rows.js";
 import { runSshScript, type SshScriptResult } from "../devices/ssh.js";
 import { remoteAgentPathPrelude } from "../engines/acp-transport.js";
 import { antigravityRemoteProbeScript, isAntigravityAuthProbe } from "../accounts/antigravity-auth.js";
+import { isAcpSessionProbe } from "../engines/acp-session-probe.js";
 import type { RunResult, Runner } from "../engines/worker.js";
 import { applyAgentReport } from "./agents.js";
 import { detectAgents } from "./detect.js";
@@ -29,6 +30,7 @@ const looked = new WeakMap<DatabaseSync, Set<string>>();
 
 export function agentCheckScript(bin: string, args: readonly string[]): string {
   if (isAntigravityAuthProbe(bin, args)) return `${PATH_PRELUDE}\n${antigravityRemoteProbeScript()}`;
+  if (isAcpSessionProbe(args)) return `echo 'state unknown'\necho '${MARK} 0'\n`;
   const command = [bin, ...args].map(shellQuote).join(" ");
   return `${PATH_PRELUDE}command -v ${shellQuote(bin)} >/dev/null 2>&1 || { echo '${MARK} ${String(NOT_FOUND)}'; exit 0; }
 out=$(${command} 2>/dev/null </dev/null); code=$?

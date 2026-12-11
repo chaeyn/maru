@@ -4,7 +4,8 @@ import type { PermissionMode } from "@chaeyn/maru-protocol";
 import { ANTIGRAVITY_AUTH_ARGS, antigravityLocalAuthStdout, isAntigravityAuthProbe, parseAntigravityAuthProbe } from "../accounts/antigravity-auth.js";
 import { field } from "../providers/agent/jsonrpc.js";
 import { acpEngine } from "./acp.js";
-import { ACP_ENGINES, ACP_ENGINE_NAMES, type AcpEngineName } from "./acp-engines.js";
+import { ACP_ENGINES, ACP_ENGINE_NAMES, acpEngineEntry, type AcpEngineName } from "./acp-engines.js";
+import { acpSessionProbeArgs, acpSessionProbeStdout, isAcpSessionProbe, parseAcpSessionProbe } from "./acp-session-probe.js";
 import { resolveEngine, withBinDir, type EngineBinary } from "./resolve.js";
 
 export const WORKER_ENGINES = ["claude", "codex", ...ACP_ENGINE_NAMES] as const;
@@ -131,6 +132,7 @@ export function engineRunner(env: NodeJS.ProcessEnv): Runner {
     if (isAntigravityAuthProbe(engine.bin, args)) {
       return { code: 0, stdout: await antigravityLocalAuthStdout(engine, env) };
     }
+    if (isAcpSessionProbe(args)) return { code: 0, stdout: await acpSessionProbeStdout(engine, args, env) };
     const located = await resolveEngine(engine, env);
     if (!located.found) return { code: null, stdout: "", checked: located.checked };
     return runCommand(located.path, args, withBinDir(env, located.path));
@@ -240,6 +242,12 @@ export async function readSignInDetail(
     const result = await run(engine, ANTIGRAVITY_AUTH_ARGS);
     if (result.code === null) return { state: "unknown", identity: null };
     return parseAntigravityAuthProbe(result.stdout, now);
+  }
+  const acp = acpEngineEntry(engine.name);
+  if (acp?.signIn.sessionProbe === true) {
+    const result = await run(engine, acpSessionProbeArgs(acp.command.slice(1)));
+    const state = result.code === 0 ? parseAcpSessionProbe(result.stdout) : null;
+    return { state: state === "signed-in" ? "signed-in" : "unknown", identity: null };
   }
   const args = engine.signInArgs;
   if (args === null) return { state: "unknown", identity: null };
