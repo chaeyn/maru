@@ -185,8 +185,10 @@ describe("migrate from an empty file", () => {
         { version: 69, name: "model_usage" },
         { version: 70, name: "routine_precheck_and_skipped_calls" },
         { version: 71, name: "bot_approval_minutes" },
+        { version: 72, name: "summary_chunks" },
       ]);
-      expect(SCHEMA_VERSION).toBe(71);
+      expect(SCHEMA_VERSION).toBe(72);
+      expect(tableNames(db).has("summary_chunks")).toBe(true);
       expect(tableNames(db).has("agent_disconnects")).toBe(true);
       expect(tableNames(db).has("catch_ups")).toBe(true);
       expect(tableNames(db).has("skipped_calls")).toBe(true);
@@ -438,6 +440,7 @@ describe("migrate from an empty file", () => {
         { version: 69, name: "model_usage" },
         { version: 70, name: "routine_precheck_and_skipped_calls" },
         { version: 71, name: "bot_approval_minutes" },
+        { version: 72, name: "summary_chunks" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -708,6 +711,7 @@ describe("migrate from an empty file", () => {
         { version: 69, name: "model_usage" },
         { version: 70, name: "routine_precheck_and_skipped_calls" },
         { version: 71, name: "bot_approval_minutes" },
+        { version: 72, name: "summary_chunks" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

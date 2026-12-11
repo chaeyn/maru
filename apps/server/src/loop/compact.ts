@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { historyTokens, parse } from "@chaeyn/maru-protocol";
 import { providerAccountFor } from "../accounts/accounts.js";
@@ -28,6 +29,17 @@ const CHUNK_TOKENS = 30_000;
 const SUMMARY_FRACTION = 0.2;
 const SUMMARY_MIN_TOKENS = 1024;
 const SUMMARY_MAX_TOKENS = 4096;
+const PARALLEL_CALLS = 3;
+const TAIL_CHARS = 12_000;
+const OMITTED_LINE = "Older text was omitted and remains searchable with history.";
+const NEVER = new AbortController().signal;
+
+export interface CompactTiming {
+  readonly waitMs: number;
+  readonly callMs: number;
+}
+
+const FOLD_TIMING: CompactTiming = { waitMs: 30_000, callMs: 120_000 };
 
 export const SUMMARY_SECTIONS = [
   "Goals",
@@ -49,11 +61,13 @@ const SUMMARY_SYSTEM = [
   ...SUMMARY_SECTIONS.map((section) => `## ${section}`),
 ].join("\n");
 
+type LoadedAccount = { readonly provider: Provider; readonly account: ProviderAccount };
+
 type AccountLoader = (
   db: DatabaseSync,
   secrets: SecretStore,
   accountId: string,
-) => Promise<{ readonly provider: Provider; readonly account: ProviderAccount }>;
+) => Promise<LoadedAccount>;
 
 export interface CompactRequest {
   readonly conversationId: string;
@@ -71,6 +85,8 @@ export interface CompactRequest {
   readonly extraTokens: number;
   readonly effort?: string | null;
   readonly onFolded?: (fold: readonly StoredMessage[]) => void;
+  readonly onFolding?: (folding: boolean) => void;
+  readonly timing?: CompactTiming;
 }
 
 export function readCompaction(
@@ -96,48 +112,161 @@ export async function compactTurn(request: CompactRequest): Promise<boolean> {
   const fold = rowsToFold(request.reason, live, request.turnId, limit, estimateTokens(stored.text));
   if (fold.length === 0) return false;
   if (isAborted(request.signal)) throw new Cancelled();
-  const summary = await summarize(request, stored.text, fold);
-  if (summary === null) return false;
-  if (isAborted(request.signal)) throw new Cancelled();
-  const covered = newestSeq(fold);
-  if (covered <= 0) return false;
-  const written = writeSummary(request.db, request.conversationId, summary, covered);
-  if (written) request.onFolded?.(fold);
-  return written;
-}
-
-async function summarize(request: CompactRequest, previous: string, fold: readonly StoredMessage[]): Promise<string | null> {
+  const timing = request.timing ?? FOLD_TIMING;
+  const job = runningFold(request) ?? startFold(request, stored.text, fold, timing);
+  request.onFolding?.(true);
   try {
-    const load = request.loadProvider ?? providerAccountFor;
-    const loaded = await load(request.db, request.secrets, request.account);
+    const finished = await waitForFold(job, request.signal);
+    if (finished === true || request.reason === "near-window") return finished === true;
+    const summary = await summarizeTail(request, stored.text, fold, timing.callMs);
     if (isAborted(request.signal)) throw new Cancelled();
-    return await condense(loaded, request, sourceParts(previous, fold));
-  } catch (error) {
-    if (error instanceof Cancelled) throw error;
-    if (isAborted(request.signal)) throw new Cancelled();
-    return null;
+    if (summary === null) return false;
+    const covered = newestSeq(fold);
+    if (writeSummary(request.db, request.conversationId, summary, covered, false) === "advanced") request.onFolded?.(fold);
+    return (readCompaction(request.db, request.conversationId).throughSeq ?? 0) >= covered;
+  } finally {
+    request.onFolding?.(false);
   }
 }
 
-async function condense(
-  loaded: { readonly provider: Provider; readonly account: ProviderAccount },
-  request: CompactRequest,
-  parts: readonly string[],
-): Promise<string | null> {
+interface FoldJob {
+  readonly deadline: number;
+  readonly done: Promise<boolean>;
+}
+
+const foldJobs = new WeakMap<DatabaseSync, Map<string, FoldJob>>();
+
+function jobsOf(db: DatabaseSync): Map<string, FoldJob> {
+  let jobs = foldJobs.get(db);
+  if (jobs === undefined) {
+    jobs = new Map();
+    foldJobs.set(db, jobs);
+  }
+  return jobs;
+}
+
+function runningFold(request: CompactRequest): FoldJob | undefined {
+  return jobsOf(request.db).get(request.conversationId);
+}
+
+function startFold(request: CompactRequest, previous: string, fold: readonly StoredMessage[], timing: CompactTiming): FoldJob {
+  const jobs = jobsOf(request.db);
+  const done = summarizeFold(request, sourceParts(previous, fold), timing.callMs)
+    .then((summary) => (summary === null ? false : storeFold(request, summary, fold)))
+    .catch(() => false);
+  const job: FoldJob = { deadline: Date.now() + timing.waitMs, done };
+  jobs.set(request.conversationId, job);
+  void done.then(() => {
+    if (jobs.get(request.conversationId) === job) jobs.delete(request.conversationId);
+  });
+  return job;
+}
+
+function waitForFold(job: FoldJob, signal: AbortSignal): Promise<boolean | null> {
+  return new Promise((resolve, reject) => {
+    const cancel = (): void => {
+      finish();
+      reject(new Cancelled());
+    };
+    const timer = setTimeout(
+      () => {
+        finish();
+        resolve(null);
+      },
+      Math.max(0, job.deadline - Date.now()),
+    );
+    const finish = (): void => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+    };
+    if (signal.aborted) {
+      cancel();
+      return;
+    }
+    signal.addEventListener("abort", cancel, { once: true });
+    void job.done.then((written) => {
+      finish();
+      resolve(written);
+    });
+  });
+}
+
+function storeFold(request: CompactRequest, summary: string, fold: readonly StoredMessage[]): boolean {
+  const covered = newestSeq(fold);
+  if (covered <= 0) return false;
+  const written = writeSummary(request.db, request.conversationId, summary, covered, true);
+  if (written === "kept") return false;
+  request.db.prepare("DELETE FROM summary_chunks WHERE conversation_id = ?").run(request.conversationId);
+  if (written === "advanced") request.onFolded?.(fold);
+  return true;
+}
+
+async function summarizeFold(request: CompactRequest, parts: readonly string[], callMs: number): Promise<string | null> {
+  const loaded = await (request.loadProvider ?? providerAccountFor)(request.db, request.secrets, request.account);
   const maxTokens = summaryBudget(parts);
   let texts = parts;
   do {
     const chunks = packChunks(texts);
     if (texts !== parts && chunks.length >= texts.length) return null;
-    const next: string[] = [];
-    for (const chunk of chunks) {
-      const summary = await readSummary(loaded, request, chunk, maxTokens);
-      if (summary === null) return null;
-      next.push(summary);
-    }
-    texts = next;
+    const next = await inParallel(chunks, (chunk) => chunkSummary(loaded, request, chunk, maxTokens, callMs));
+    if (next.some((summary) => summary === null)) return null;
+    texts = next.filter((summary) => summary !== null);
   } while (texts.length > 1);
   return texts[0] ?? null;
+}
+
+async function chunkSummary(
+  loaded: LoadedAccount,
+  request: CompactRequest,
+  source: string,
+  maxTokens: number,
+  callMs: number,
+): Promise<string | null> {
+  const hash = createHash("sha256").update(`${SUMMARY_SYSTEM}\n${String(maxTokens)}\n${source}`).digest("hex");
+  const kept = request.db
+    .prepare("SELECT summary FROM summary_chunks WHERE conversation_id = ? AND source_hash = ?")
+    .get(request.conversationId, hash);
+  if (kept !== undefined) return text(kept, "summary");
+  const summary = await readSummary(loaded, request, source, maxTokens, NEVER, callMs);
+  if (summary === null) return null;
+  request.db
+    .prepare(
+      `INSERT INTO summary_chunks (conversation_id, source_hash, summary, created_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (conversation_id, source_hash) DO NOTHING`,
+    )
+    .run(request.conversationId, hash, summary, request.now().toISOString());
+  return summary;
+}
+
+async function inParallel<T, R>(items: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = [];
+  let next = 0;
+  const lane = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await work(items[index] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_CALLS, items.length) }, lane));
+  return results;
+}
+
+async function summarizeTail(
+  request: CompactRequest,
+  previous: string,
+  fold: readonly StoredMessage[],
+  callMs: number,
+): Promise<string | null> {
+  try {
+    const loaded = await (request.loadProvider ?? providerAccountFor)(request.db, request.secrets, request.account);
+    const rendered = toContents(fold).map(renderContent).filter((part) => part.length > 0).join("\n");
+    const body = rendered.length > TAIL_CHARS ? `${OMITTED_LINE}\n${rendered.slice(rendered.length - TAIL_CHARS)}` : rendered;
+    const source = [previous, body].filter((part) => part.length > 0).join("\n\n");
+    return await readSummary(loaded, request, source, SUMMARY_MIN_TOKENS, request.signal, callMs);
+  } catch {
+    return null;
+  }
 }
 
 function summaryBudget(parts: readonly string[]): number {
@@ -181,10 +310,32 @@ function splitPart(part: string): string[] {
 }
 
 async function readSummary(
-  loaded: { readonly provider: Provider; readonly account: ProviderAccount },
+  loaded: LoadedAccount,
   request: CompactRequest,
   source: string,
   maxTokens: number,
+  parent: AbortSignal,
+  callMs: number,
+): Promise<string | null> {
+  const signal = AbortSignal.any([parent, AbortSignal.timeout(callMs)]);
+  const timedOut = new Promise<null>((resolve) => {
+    signal.addEventListener(
+      "abort",
+      () => {
+        resolve(null);
+      },
+      { once: true },
+    );
+  });
+  return Promise.race([streamSummary(loaded, request, source, maxTokens, signal), timedOut]);
+}
+
+async function streamSummary(
+  loaded: LoadedAccount,
+  request: CompactRequest,
+  source: string,
+  maxTokens: number,
+  signal: AbortSignal,
 ): Promise<string | null> {
   let text = "";
   let stop: Stop | null = null;
@@ -196,14 +347,14 @@ async function readSummary(
       system: SUMMARY_SYSTEM,
       messages: [{ role: "user", text: source }],
       maxTokens,
-      signal: request.signal,
+      signal,
       ...(request.effort === undefined || request.effort === null || request.effort.length === 0
         ? {}
         : { effort: request.effort }),
     },
     { fetch: request.fetch },
   )) {
-    if (isAborted(request.signal)) throw new Cancelled();
+    if (signal.aborted) return null;
     switch (event.type) {
       case "text":
         text += event.text;
@@ -229,16 +380,22 @@ async function readSummary(
   return summary.length === 0 ? null : summary;
 }
 
-function writeSummary(db: DatabaseSync, conversationId: string, summary: string, throughSeq: number): boolean {
+function writeSummary(
+  db: DatabaseSync,
+  conversationId: string,
+  summary: string,
+  throughSeq: number,
+  replace: boolean,
+): "advanced" | "replaced" | "kept" {
   return withTransaction(db, () => {
-    const updated = db
-      .prepare(
-        `UPDATE conversations
-         SET context_summary = ?, summarized_through_seq = ?
-         WHERE id = ? AND (summarized_through_seq IS NULL OR summarized_through_seq < ?)`,
-      )
-      .run(summary, throughSeq, conversationId, throughSeq);
-    return Number(updated.changes) > 0;
+    const current = readCompaction(db, conversationId).throughSeq ?? 0;
+    if (current > throughSeq || (current === throughSeq && !replace)) return "kept";
+    db.prepare("UPDATE conversations SET context_summary = ?, summarized_through_seq = ? WHERE id = ?").run(
+      summary,
+      throughSeq,
+      conversationId,
+    );
+    return current < throughSeq ? "advanced" : "replaced";
   });
 }
 

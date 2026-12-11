@@ -1897,6 +1897,19 @@ CREATE INDEX skipped_calls_created ON skipped_calls (created_at);
     name: "bot_approval_minutes",
     sql: "ALTER TABLE bots ADD COLUMN approval_minutes INTEGER CHECK (approval_minutes BETWEEN 1 AND 60);",
   },
+  {
+    version: 72,
+    name: "summary_chunks",
+    sql: `
+CREATE TABLE summary_chunks (
+  conversation_id TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (conversation_id, source_hash)
+);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);
