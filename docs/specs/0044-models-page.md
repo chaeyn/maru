@@ -38,7 +38,7 @@ The `⋯` menu is Sign in again, Sign out, Usage, and Remove. Sign in again is o
 
 A ChatGPT account is a row like any other subscription (issue #1061): the ChatGPT mark, "ChatGPT", `Subscription`, the status, the ring, and the same `⋯` menu as the Claude row. Each account is its own row, signed in with Sign in with ChatGPT, and its models then appear in Available models, Chat model, and the composer picker. The row never says OpenAI or Codex.
 
-Claude, ChatGPT, Antigravity, and Grok Build are chat models: a signed-in account of each lists its models in Available models, Chat model, and the composer picker. An Antigravity CLI that is already signed in on the primary counts as signed in, so its models appear without a sign-in from Maru (issue #1575). GitHub Copilot, Kiro, Auggie, Qwen Code, OpenCode, and Pi run only as Workers (spec [0029](0029-subscription-engines.md)), so their rows read "Subscription · Workers only" and add no chat models.
+Claude, ChatGPT, Antigravity, and Grok Build are chat models: a signed-in account of each lists its models in Available models, Chat model, and the composer picker. An Antigravity CLI that is already signed in on the primary counts as signed in, so its models appear without a sign-in from Maru (issue #1575). GitHub Copilot, Kiro, Auggie, OpenCode, and Pi run only as Workers (spec [0029](0029-subscription-engines.md)), so their rows read "Subscription · Workers only" and add no chat models.
 
 Models shows no Codex row. Chats need only Sign in with ChatGPT. The Codex CLI keeps its own sign-in on each device, and Maru asks for it only when a Codex Worker needs it (Workers, below). Maru never copies the ChatGPT token into the Codex CLI.
 

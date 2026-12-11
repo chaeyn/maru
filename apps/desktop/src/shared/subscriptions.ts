@@ -11,7 +11,6 @@ export const SUBSCRIPTION_ENGINE_IDS = [
   'auggie',
   'grok',
   'antigravity',
-  'qwen',
   'opencode',
   'pi',
 ] as const
@@ -33,7 +32,6 @@ export const ENGINE_CLI_INSTALL: Readonly<Record<SubscriptionEngine, string | nu
   auggie: 'npm install -g @augmentcode/auggie',
   grok: null,
   antigravity: null,
-  qwen: 'npm install -g @qwen-code/qwen-code',
   opencode: 'npm install -g opencode-ai',
   pi: 'npm install -g @earendil-works/pi-coding-agent pi-acp@0.0.35',
 }
@@ -297,27 +295,6 @@ export const SUBSCRIPTION_ENGINES: Readonly<Record<SubscriptionEngine, Subscript
     chat: true,
     order: 7,
   },
-  qwen: {
-    id: 'qwen',
-    label: 'Qwen Code',
-    signedInLabel: 'Qwen Code',
-    subtitle: 'Qwen Code CLI',
-    addLabel: 'Qwen Code',
-    addPlaceholder: 'Qwen Code',
-    get addNote() {
-      return t('models.engine.qwen.addNote')
-    },
-    icon: null,
-    storage: 'agent',
-    signIn: 'on-device',
-    codePaste: null,
-    apiKey: null,
-    onDeviceCommand: 'qwen',
-    onDeviceThen: '/auth',
-    reportsStatus: true,
-    chat: false,
-    order: 8,
-  },
   opencode: {
     id: 'opencode',
     label: 'OpenCode',
@@ -514,10 +491,9 @@ export function waitsOnPerson(phase: SignInPhase | null | undefined): boolean {
 
 export function onDeviceStepText(engine: SubscriptionEngine, device: string): string {
   const spec = subscriptionEngineSpec(engine)
-  const run = spec.onDeviceThen
+  return spec.onDeviceThen
     ? t('models.signIn.onDeviceRunThen', { device, next: spec.onDeviceThen })
     : t('models.signIn.onDeviceRun', { device })
-  return spec.reportsStatus ? `${run} ${t('models.signIn.onDeviceCheck')}` : run
 }
 
 export function signInRowView(phase: SignInPhase | null): SignInRowView {

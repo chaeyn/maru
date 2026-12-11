@@ -173,7 +173,7 @@ describe('provider row names', () => {
   })
 
   it('marks engines that run only as Workers and leaves chat engines plain', () => {
-    const engine = (id: 'antigravity' | 'grok' | 'qwen' | 'opencode'): ServerAccountEntry =>
+    const engine = (id: 'antigravity' | 'grok' | 'opencode'): ServerAccountEntry =>
       entry(id, {
         kind: 'subscription',
         id: 'primary',
@@ -183,17 +183,11 @@ describe('provider row names', () => {
         skipUntil: null,
         error: null,
       })
-    const groups = groupsOf([
-      engine('antigravity'),
-      engine('grok'),
-      engine('qwen'),
-      engine('opencode'),
-    ])
+    const groups = groupsOf([engine('antigravity'), engine('grok'), engine('opencode')])
     const lines = new Map(providerRowNames(groups).map((row) => [row.providerKey, row.kindLine]))
     expect(Object.fromEntries(lines)).toEqual({
       antigravity: 'Subscription',
       grok: 'Subscription',
-      qwen: 'Subscription · Workers only',
       opencode: 'Subscription · Workers only',
     })
   })
@@ -479,16 +473,13 @@ describe('connect catalog', () => {
     expect(nextAccountId('ChatGPT', new Set())).toBe('chatgpt')
   })
 
-  it('offers Qwen Code, OpenCode, and Pi as subscriptions named after their CLI', () => {
+  it('offers OpenCode and Pi, but not Qwen Code, as subscriptions named after their CLI', () => {
     const subscriptions = CONNECT_ITEMS.filter((item) => item.group === 'subscription')
-    expect(subscriptions.slice(-4).map((item) => [item.engine, item.label])).toEqual([
+    expect(subscriptions.slice(-3).map((item) => [item.engine, item.label])).toEqual([
       ['antigravity', 'Antigravity'],
-      ['qwen', 'Qwen Code'],
       ['opencode', 'OpenCode'],
       ['pi', 'Pi'],
     ])
-    expect(filterConnectItems(CONNECT_ITEMS, 'qwen').map((item) => item.label)).toEqual([
-      'Qwen Code',
-    ])
+    expect(filterConnectItems(CONNECT_ITEMS, 'qwen')).toEqual([])
   })
 })

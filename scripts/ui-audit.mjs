@@ -778,7 +778,7 @@ export const STATES = [
     id: "models-engine-on-device",
     scenario: "default",
     enter: ["models-page", "on-device"],
-    reveal: ".models-row[data-provider='qwen']",
+    reveal: ".models-row[data-provider='opencode']",
   },
   {
     id: "models-engine-install-failed",
@@ -3310,8 +3310,8 @@ export async function enterState(action, arg, mac) {
       }
     } else if (arg === "on-device") {
       const menu = await wait(
-        () => document.querySelector("button[aria-label='Qwen Code actions']"),
-        "Qwen Code actions",
+        () => document.querySelector("button[aria-label='OpenCode actions']"),
+        "OpenCode actions",
       );
       menu.focus();
       menu.dispatchEvent(
@@ -3331,7 +3331,7 @@ export async function enterState(action, arg, mac) {
       );
       again.click();
       await wait(
-        () => document.querySelector(".models-row[data-provider='qwen'] .models-signin-message"),
+        () => document.querySelector(".models-row[data-provider='opencode'] .models-signin-message"),
         "on-device sign-in step",
       );
     } else if (arg === "chatgpt-plan") {
