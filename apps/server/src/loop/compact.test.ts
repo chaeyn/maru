@@ -18,9 +18,9 @@ import { readSoul } from "../bots/soul.js";
 import { settleSoulWork } from "../bots/soul-fast.js";
 import { applyTaskUpdate } from "../models/tasks.js";
 import { updateSettings } from "../settings/settings.js";
-import { SUMMARY_SECTIONS } from "./compact.js";
+import { SUMMARY_SECTIONS, type CompactTiming } from "./compact.js";
 import { readTokenUsage } from "../usage/tokens.js";
-import { sendConversation, type LoopHost } from "./engine.js";
+import { FOLDING_STATUS, sendConversation, stopConversation, type LoopHost } from "./engine.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
 const SUMMARY = "Earlier turns covered the harbour.";
@@ -285,6 +285,175 @@ describe("compaction", () => {
     expect(readTurnUsage(db, sent.turn)).toMatchObject({ reports: calls.length, input: calls.length * 100, output: calls.length * 10 });
   });
 
+  it("starts the reply within the wait budget on a 300,000-token history and finishes the fold in the background", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    insertModelWindow(db, 1_000_000);
+    insertUser(db, conversationId, `row-1 fact-early-harbour ${"h".repeat(120_000)}`);
+    for (let index = 2; index <= 7; index += 1) insertUser(db, conversationId, `row-${String(index)} ${"h".repeat(120_000)}`);
+    insertUser(db, conversationId, `row-8 fact-late-lantern ${"h".repeat(120_000)}`);
+    for (let index = 9; index <= 10; index += 1) insertUser(db, conversationId, `row-${String(index)} ${"h".repeat(120_000)}`);
+    const calls = { started: 0, finished: 0, running: 0, most: 0 };
+    const seen: { chatWhilePending: boolean | null; foldStatus: unknown[]; chatStatus: unknown } = {
+      chatWhilePending: null,
+      foldStatus: [],
+      chatStatus: undefined,
+    };
+    const statusOf = (): unknown => db.prepare("SELECT status_text FROM turns WHERE status = 'running'").get()?.status_text;
+    const provider: Provider = {
+      wire: "messages",
+      models: () => Promise.resolve({ models: [], builtIn: false }),
+      stream: (request) => {
+        if (!isSummary(request)) {
+          seen.chatWhilePending = calls.finished < calls.started;
+          seen.chatStatus = statusOf();
+          return answer("pong");
+        }
+        seen.foldStatus.push(statusOf());
+        calls.started += 1;
+        calls.running += 1;
+        calls.most = Math.max(calls.most, calls.running);
+        return delayed(100, templateEvents(request), () => {
+          calls.running -= 1;
+          calls.finished += 1;
+        });
+      },
+      classify: () => failure("network", "stop", "failed"),
+    };
+    const host = { ...makeHost(db, provider), compactTiming: { waitMs: 20, callMs: 5_000 } };
+    const started = Date.now();
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await settle(db, sent.turn);
+
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(turnState(db, conversationId, sent.turn)).toBe("done");
+    expect(seen.chatWhilePending).toBe(true);
+    expect(seen.chatStatus).toBeNull();
+    expect(seen.foldStatus[0]).toBe(FOLDING_STATUS);
+    const stored = await storedSummary(db, conversationId);
+    expect(stored).toContain("fact-early-harbour");
+    expect(stored).toContain("fact-late-lantern");
+    expect(headings(stored)).toEqual(SUMMARY_SECTIONS.map((section) => `## ${section}`));
+    expect(calls.most).toBe(3);
+  });
+
+  it("keeps folding after the person stops the turn, so the next turn does not start over", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    updateSettings(db, { key: "budget-1", historyTokens: 10_000 }, NOW);
+    insertFolds(db, conversationId);
+    const release = gate();
+    const sources: string[] = [];
+    const provider = summarizing(sources, (request) => delayedUntil(release.opened, templateEvents(request)));
+    const host = makeHost(db, provider);
+    const first = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await until(() => sources.length > 0);
+    stopConversation(host, { conversation: conversationId, key: "stop-1" });
+    await settle(db, first.turn);
+    expect(turnState(db, conversationId, first.turn)).toBe("stopped");
+
+    release.open();
+    const stored = await storedSummary(db, conversationId);
+    expect(stored).toContain("fact-early-harbour");
+    const calls = sources.length;
+    const second = sendConversation(host, { conversation: conversationId, id: "msg-2", text: ASK });
+    await settle(db, second.turn);
+    expect(turnState(db, conversationId, second.turn)).toBe("done");
+    expect(sources).toHaveLength(calls);
+  });
+
+  it("reuses the chunk summaries of a failed fold on the next turn", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    updateSettings(db, { key: "budget-1", historyTokens: 10_000 }, NOW);
+    insertFolds(db, conversationId);
+    const sources: string[] = [];
+    let failed = false;
+    const provider = summarizing(sources, (request) => {
+      if (!failed && JSON.stringify(request.messages).includes("filler-3")) {
+        failed = true;
+        return events([done("error")]);
+      }
+      return templateEvents(request);
+    });
+    const host = makeHost(db, provider);
+    const first = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await settle(db, first.turn);
+    expect(turnState(db, conversationId, first.turn)).toBe("done");
+    expect(summaryRow(db, conversationId)).toEqual({ context_summary: null, summarized_through_seq: null });
+    const firstCalls = sources.length;
+
+    const second = sendConversation(host, { conversation: conversationId, id: "msg-2", text: ASK });
+    await settle(db, second.turn);
+    const again = sources.slice(firstCalls);
+    expect(again.filter((source) => source.includes("filler-3"))).toHaveLength(1);
+    expect(again.some((source) => source.includes("fact-early-harbour") && !source.startsWith("##"))).toBe(false);
+    const stored = await storedSummary(db, conversationId);
+    expect(stored).toContain("fact-early-harbour");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM summary_chunks").get()).toEqual({ n: 0 });
+  });
+
+  it("ends a hung summary call at its time limit", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    updateSettings(db, { key: "budget-1", historyTokens: 10_000 }, NOW);
+    insertFolds(db, conversationId);
+    const sources: string[] = [];
+    let hang = true;
+    const provider = summarizing(sources, (request) => (hang ? never() : templateEvents(request)));
+    const host = { ...makeHost(db, provider), compactTiming: { waitMs: 20, callMs: 100 } satisfies CompactTiming };
+    const first = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await settle(db, first.turn);
+    expect(turnState(db, conversationId, first.turn)).toBe("done");
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    hang = false;
+    const second = sendConversation(host, { conversation: conversationId, id: "msg-2", text: ASK });
+    await settle(db, second.turn);
+    expect(await storedSummary(db, conversationId)).toContain("fact-early-harbour");
+  });
+
+  it("answers a too-long chat from a summary of the newest folded text and replaces it when the full fold ends", async () => {
+    const db = open();
+    const { conversationId } = seedOne(db);
+    insertFolds(db, conversationId);
+    const release = gate();
+    let chats = 0;
+    const requests: ModelRequest[] = [];
+    const provider: Provider = {
+      wire: "messages",
+      models: () => Promise.resolve({ models: [], builtIn: false }),
+      stream: (request) => {
+        requests.push(request);
+        if (isSummary(request)) {
+          const source = JSON.stringify(request.messages);
+          if (source.includes("Older text was omitted")) return answer("tail summary fact-late-lantern");
+          return delayedUntil(release.opened, templateEvents(request));
+        }
+        chats += 1;
+        return chats === 1 ? events([done("context_window")]) : answer("pong");
+      },
+      classify: (error) =>
+        isPlainObject(error) && error.stop === "context_window"
+          ? failure("context_too_long", "compact", "too long")
+          : failure("network", "stop", "failed"),
+    };
+    const host = { ...makeHost(db, provider), compactTiming: { waitMs: 20, callMs: 5_000 } };
+    const sent = sendConversation(host, { conversation: conversationId, id: "msg-1", text: ASK });
+    await settle(db, sent.turn);
+
+    expect(turnState(db, conversationId, sent.turn)).toBe("done");
+    const retry = requests.filter((request) => !isSummary(request)).at(-1);
+    expect(retry?.system ?? "").toContain("tail summary fact-late-lantern");
+    expect(JSON.stringify(retry?.messages ?? [])).not.toContain("filler-3");
+
+    release.open();
+    await until(() => (summaryRow(db, conversationId) as { context_summary: string }).context_summary.includes("## Goals"));
+    expect((summaryRow(db, conversationId) as { context_summary: string }).context_summary).toContain("fact-early-harbour");
+  });
+
   it("does not summarize a one-message conversation that is already too long", async () => {
     const db = open();
     const { conversationId } = seedOne(db);
@@ -302,6 +471,83 @@ describe("compaction", () => {
     expect(summaryRow(db, conversationId)).toEqual({ context_summary: null, summarized_through_seq: null });
   });
 });
+
+function insertFolds(db: DatabaseSync, conversationId: string): void {
+  insertUser(db, conversationId, `first fact-early-harbour ${"h".repeat(100_000)}`);
+  for (let index = 2; index <= 4; index += 1) insertUser(db, conversationId, `filler-${String(index)} ${"h".repeat(100_000)}`);
+  insertUser(db, conversationId, `last fact-late-lantern ${"h".repeat(4_000)}`);
+}
+
+function summarizing(sources: string[], summary: (request: ModelRequest) => AsyncIterable<ModelEvent>): Provider {
+  return {
+    wire: "messages",
+    models: () => Promise.resolve({ models: [], builtIn: false }),
+    stream: (request) => {
+      if (!isSummary(request)) return answer("pong");
+      sources.push(request.messages.map((message) => message.text).join(""));
+      return summary(request);
+    },
+    classify: () => failure("network", "stop", "failed"),
+  };
+}
+
+function templateEvents(request: ModelRequest): AsyncIterable<ModelEvent> {
+  const facts = [...new Set(JSON.stringify(request.messages).match(/fact-[a-z]+-[a-z]+/g) ?? [])];
+  const text = SUMMARY_SECTIONS.map((section) =>
+    section === "Names and ids" ? `## ${section}\n${facts.join(", ") || "None."}` : `## ${section}\nNone.`,
+  ).join("\n");
+  return events([{ type: "text", text }, done("end")]);
+}
+
+async function* delayed(ms: number, list: AsyncIterable<ModelEvent>, after: () => void): AsyncIterable<ModelEvent> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+  after();
+  yield* list;
+}
+
+async function* delayedUntil(opened: Promise<void>, list: AsyncIterable<ModelEvent>): AsyncIterable<ModelEvent> {
+  await opened;
+  yield* list;
+}
+
+async function* never(): AsyncIterable<ModelEvent> {
+  await new Promise<never>(() => undefined);
+  yield done("end");
+}
+
+function gate(): { readonly open: () => void; readonly opened: Promise<void> } {
+  let open = (): void => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return {
+    open: () => {
+      open();
+    },
+    opened,
+  };
+}
+
+async function until(check: () => boolean): Promise<void> {
+  const deadline = Date.now() + 3000;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error("condition did not hold");
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+  }
+}
+
+async function storedSummary(db: DatabaseSync, conversationId: string): Promise<string> {
+  await until(() => (summaryRow(db, conversationId) as { context_summary: string | null }).context_summary !== null);
+  return (summaryRow(db, conversationId) as { context_summary: string }).context_summary;
+}
+
+function turnState(db: DatabaseSync, conversationId: string, turnId: string): string | undefined {
+  return readConversationPage(db, { conversation: conversationId }).turns.find((item) => item.id === turnId)?.state;
+}
 
 function fallingBack(requests: ModelRequest[], summaries: { n: number }): Provider {
   return {

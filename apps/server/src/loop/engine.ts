@@ -65,7 +65,7 @@ import type { VaultHost } from "../vault/host.js";
 import { inBackground, proposeFromHistory } from "../bots/soul-fast.js";
 import { soulNoteText } from "../bots/soul.js";
 import { attachRecall } from "../memory/attach.js";
-import { compactTurn, readCompaction, type CompactRequest } from "./compact.js";
+import { compactTurn, readCompaction, type CompactRequest, type CompactTiming } from "./compact.js";
 import {
   BOT_TURN_NOTE,
   composeSystem,
@@ -172,6 +172,7 @@ export interface LoopHost {
   readonly wait?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly streamIdleMs?: number;
   readonly compact?: (request: CompactRequest) => Promise<boolean>;
+  readonly compactTiming?: CompactTiming;
 }
 
 interface ActiveTurn {
@@ -292,6 +293,7 @@ const controllers = new WeakMap<DatabaseSync, Map<string, AbortController>>();
 const stopKeys = new WeakMap<DatabaseSync, Set<string>>();
 const retryKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 const editKeys = new WeakMap<DatabaseSync, Map<string, string>>();
+export const FOLDING_STATUS = "Tidying older messages";
 const KEY_LIMIT = 256;
 
 export interface TeamSendDecision {
@@ -1773,11 +1775,13 @@ function clearPartial(db: DatabaseSync, turnId: string): void {
   db.prepare("UPDATE turns SET partial_message_id = NULL, partial_text = NULL WHERE id = ?").run(turnId);
 }
 
-function setStatus(host: LoopHost, turnId: string, status: string): void {
+function setStatus(host: LoopHost, turnId: string, status: string, shown = true): void {
   const wrote = withTransaction(host.db, () => {
-    const updated = host.db
-      .prepare("UPDATE turns SET status_text = ? WHERE id = ? AND status = 'running'")
-      .run(status, turnId);
+    const updated = shown
+      ? host.db.prepare("UPDATE turns SET status_text = ? WHERE id = ? AND status = 'running'").run(status, turnId)
+      : host.db
+          .prepare("UPDATE turns SET status_text = NULL WHERE id = ? AND status = 'running' AND status_text = ?")
+          .run(turnId, status);
     if (Number(updated.changes) === 0) return false;
     appendEvent(host.db, { type: "turn", ref: turnId, createdAt: nowIso(host) });
     return true;
@@ -2136,6 +2140,10 @@ function compactionRequest(
     onFolded: (fold) => {
       inBackground(proposeFromHistory(host, active.botId, fold));
     },
+    onFolding: (folding) => {
+      setStatus(host, active.id, FOLDING_STATUS, folding);
+    },
+    ...(host.compactTiming === undefined ? {} : { timing: host.compactTiming }),
   };
 }
 
