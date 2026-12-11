@@ -1692,12 +1692,33 @@ describe('Grok Build account on an older Maru Server', () => {
 
 describe('Qwen Code, OpenCode, and Pi accounts on Maru Server', () => {
   it.each([
-    ['qwen', 'Qwen Code', 'Qwen Code CLI', 'qwen, then /auth', 'qwen'],
-    ['opencode', 'OpenCode', 'OpenCode CLI', 'opencode auth login', 'opencode auth login'],
-    ['pi', 'Pi', 'Pi coding agent', 'pi, then /login', 'pi'],
+    [
+      'qwen',
+      'Qwen Code',
+      'Qwen Code CLI',
+      'Signed out',
+      'Open a terminal on This Mac, run this command, then type /auth and follow the steps. When you finish, select Check again.',
+      'qwen',
+    ],
+    [
+      'opencode',
+      'OpenCode',
+      'OpenCode CLI',
+      "Sign-in status isn't reported by OpenCode",
+      'Open a terminal on This Mac and run this command.',
+      'opencode auth login',
+    ],
+    [
+      'pi',
+      'Pi',
+      'Pi coding agent',
+      "Sign-in status isn't reported by Pi",
+      'Open a terminal on This Mac, run this command, then type /login and follow the steps.',
+      'pi',
+    ],
   ] as const)(
-    'adds %s with a neutral status and shows the on-device sign-in the server names',
-    async (engine, label, subtitle, step, command) => {
+    'adds %s and shows the full on-device step instead of the server text',
+    async (engine, label, subtitle, status, step, command) => {
       const server = await startServer()
       server.setPrimaryDevice('This Mac', 'dev-primary')
       const { view } = await settings(server)
@@ -1712,9 +1733,7 @@ describe('Qwen Code, OpenCode, and Pi accounts on Maru Server', () => {
 
       const card = await cardOf(view, label)
       expect(within(card).getByText(subtitle)).toBeTruthy()
-      expect(
-        within(card).getAllByText(`Sign-in status isn't reported by ${label}`).length,
-      ).toBeGreaterThan(0)
+      expect(within(card).getAllByText(status).length).toBeGreaterThan(0)
       expect(within(card).queryByRole('button', { name: 'Use an API key' })).toBeNull()
 
       server.setAgent('dev-primary', engine, null)
@@ -1722,11 +1741,8 @@ describe('Qwen Code, OpenCode, and Pi accounts on Maru Server', () => {
         fireEvent.click(button(card, 'Sign in'))
       })
 
-      expect(
-        await within(card).findByText(
-          `${label} has no sign-in that Maru Server can run; run ${step} on This Mac`,
-        ),
-      ).toBeTruthy()
+      expect(await within(card).findByText(step)).toBeTruthy()
+      expect(within(card).queryByText(/has no sign-in that Maru Server can run/)).toBeNull()
       expect(within(card).getByText(/Sign in on that device/)).toBeTruthy()
       expect((await within(card).findByLabelText('Sign-in command for This Mac')).textContent).toBe(
         command,

@@ -196,22 +196,42 @@ describe('Models providers', () => {
     await api.cancel(signIn.mock.calls[1]?.[0] ?? { serverId: '', accountId: '' })
   })
 
-  it('tells a Qwen Code row to sign in on its device with the step the server names', async () => {
+  it('gives a Qwen Code row one clear terminal step, then Check again reaches Signed in', async () => {
     const api = createFakeSubscriptions()
     await mount(api)
     await screen.findByText('Qwen Code')
     const qwen = () => row('Qwen Code')
-    expect(qwen().querySelector('.models-status')?.textContent).toBe(
-      "Sign-in status isn't reported by Qwen Code",
+    expect(qwen().querySelector('.models-status')?.textContent).toBe('Signed out')
+    await openMenu(qwen(), 'Qwen Code actions')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign in again' }))
+    await vi.waitFor(() => expect(qwen().querySelector('.models-signin')).not.toBeNull())
+    expect(qwen().querySelector('.models-signin-message')?.textContent).toMatch(
+      /^Open a terminal on .+, run this command, then type \/auth and follow the steps\. When you finish, select Check again\.$/,
     )
+    expect(within(qwen()).queryByText(/has no sign-in that Maru Server can run/)).toBeNull()
+    expect(qwen().querySelector('.models-status')?.textContent).not.toBe('Signing in…')
+    expect(within(qwen()).getByLabelText(/^Sign-in command for /).textContent).toBe('qwen')
+    expect(within(qwen()).getByRole('button', { name: 'Copy command' })).toBeTruthy()
+    fireEvent.click(within(qwen()).getByRole('button', { name: 'Check again' }))
+    await vi.waitFor(() => expect(qwen().querySelector('.models-signin')).toBeNull())
+    expect(qwen().querySelector('.models-status')?.textContent).toBe('Signed in')
+  })
+
+  it('offers to install Qwen Code instead of a sign-in when its CLI is missing', async () => {
+    const api = createFakeSubscriptions({ signIn: 'not-installed' })
+    await mount(api)
+    await screen.findByText('Qwen Code')
+    const qwen = () => row('Qwen Code')
     await openMenu(qwen(), 'Qwen Code actions')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sign in again' }))
     await vi.waitFor(() =>
-      expect(within(qwen()).getByText(/run qwen, then \/auth on that device/)).toBeTruthy(),
+      expect(within(qwen()).getByText('npm install -g @qwen-code/qwen-code')).toBeTruthy(),
     )
-    expect(within(qwen()).getByText('qwen')).toBeTruthy()
-    fireEvent.click(within(qwen()).getByRole('button', { name: 'Cancel' }))
-    await vi.waitFor(() => expect(qwen().querySelector('.models-signin')).toBeNull())
+    expect(qwen().querySelector('.models-signin-message')?.textContent).toMatch(
+      /^Qwen Code isn't installed on .+\.$/,
+    )
+    expect(within(qwen()).getByRole('button', { name: 'Install' })).toBeTruthy()
+    expect(qwen().querySelector('.models-status')?.textContent).not.toBe('Signing in…')
   })
 
   it('renames a Claude subscription from the row menu', async () => {

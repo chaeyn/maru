@@ -30,6 +30,7 @@ import {
   type SubscriptionActionResult,
   type SubscriptionsApi,
   type SubscriptionsSnapshot,
+  waitsOnPerson,
 } from '../../shared/subscriptions'
 import { forgetUsageRing, usageRingFor } from '../../shared/usage-ring-cache'
 import { reloadUsageFeed, useUsageFeed } from '../usage/feed'
@@ -142,9 +143,10 @@ function ProviderRow({
   const t = useT()
   const [renaming, setRenaming] = useState(false)
   const pending = group.devices.find((device) => device.signingIn)
-  const meter: RowMeter = pending
-    ? { kind: 'status', text: t('models.status.signingIn') }
-    : rowMeter(group)
+  const meter: RowMeter =
+    pending && !waitsOnPerson(pending.signIn?.phase)
+      ? { kind: 'status', text: t('models.status.signingIn') }
+      : rowMeter(group)
   const fraction =
     meter.kind === 'ring' && !meter.empty ? usageRingFor(group.key, meter.used, fresh) : null
   const shown = fraction !== null && fraction > 0 ? fraction : null

@@ -8,6 +8,7 @@ import {
   deviceActionOf,
   formatElapsed,
   fullestUsageWindow,
+  onDeviceStepText,
   signInRowView,
   type SignInPhase,
   groupSubscriptions,
@@ -683,11 +684,11 @@ describe('signInRowView', () => {
       'pi',
     ])
     const engines = [
-      ['qwen', 'Qwen Code', 'qwen', 'npm install -g @qwen-code/qwen-code'],
-      ['opencode', 'OpenCode', 'opencode auth login', 'npm install -g opencode-ai'],
-      ['pi', 'Pi', 'pi', 'npm install -g @earendil-works/pi-coding-agent pi-acp@0.0.35'],
+      ['qwen', 'Qwen Code', 'qwen', 'npm install -g @qwen-code/qwen-code', true],
+      ['opencode', 'OpenCode', 'opencode auth login', 'npm install -g opencode-ai', false],
+      ['pi', 'Pi', 'pi', 'npm install -g @earendil-works/pi-coding-agent pi-acp@0.0.35', false],
     ] as const
-    for (const [engine, label, command, install] of engines) {
+    for (const [engine, label, command, install, reportsStatus] of engines) {
       expect(SUBSCRIPTION_ENGINES[engine]).toMatchObject({
         label,
         storage: 'agent',
@@ -695,7 +696,7 @@ describe('signInRowView', () => {
         codePaste: null,
         apiKey: null,
         onDeviceCommand: command,
-        reportsStatus: false,
+        reportsStatus,
       })
       expect(engineCliState(engine, null).installCommand).toBe(install)
     }
@@ -718,7 +719,7 @@ describe('signInRowView', () => {
       })),
     )
     expect(grouped.map((g) => [g.provider, g.tone, g.statusLabel])).toEqual([
-      ['qwen', 'muted', "Sign-in status isn't reported by Qwen Code"],
+      ['qwen', 'muted', 'Signed out'],
       ['opencode', 'muted', "Sign-in status isn't reported by OpenCode"],
       ['pi', 'muted', "Sign-in status isn't reported by Pi"],
     ])
@@ -726,6 +727,42 @@ describe('signInRowView', () => {
       expect(group.devices[0]?.action).toBe('sign-in')
       expect(group.devices[0]?.canUseApiKey).toBe(false)
     }
+  })
+
+  it('names the full on-device step, with the follow-up the CLI asks for', () => {
+    expect(onDeviceStepText('qwen', 'test-box')).toBe(
+      'Open a terminal on test-box, run this command, then type /auth and follow the steps. When you finish, select Check again.',
+    )
+    expect(onDeviceStepText('pi', 'test-box')).toBe(
+      'Open a terminal on test-box, run this command, then type /login and follow the steps.',
+    )
+    expect(onDeviceStepText('opencode', 'test-box')).toBe(
+      'Open a terminal on test-box and run this command.',
+    )
+  })
+
+  it('stops saying Signing in while a sign-in waits on the person', () => {
+    const entry: ServerAccountEntry = {
+      serverId: 'mac',
+      deviceName: 'test-box',
+      account: {
+        kind: 'subscription',
+        id: 'primary',
+        label: 'Qwen Code',
+        engine: 'qwen',
+        status: 'signed-out',
+        skipUntil: null,
+        error: null,
+      },
+    }
+    const label = (phase: SignInPhase) =>
+      groupSubscriptions(
+        [entry],
+        [{ serverId: 'mac', accountId: 'primary', engine: 'qwen', phase }],
+      )[0]?.statusLabel
+    expect(label({ phase: 'preparing' })).toBe('Signing in…')
+    expect(label({ phase: 'on-device', command: 'qwen' })).toBe('Signed out')
+    expect(label({ phase: 'not-installed', details: '', command: null })).toBe('Signed out')
   })
 
   it('lists Grok Build as the one Grok engine, with an API key route and no Cursor CLI', () => {
