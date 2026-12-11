@@ -390,6 +390,7 @@ export function createServerAccountsService(
         (account) => account.kind === 'subscription' && account.engine === 'claude',
       ).length
       for (const account of state.accounts.values()) {
+        if (account.kind === 'subscription' && !isSubscriptionEngine(account.engine)) continue
         if (account.kind === 'subscription' && isAgentStorageEngine(account.engine)) continue
         const cliEngine =
           account.kind === 'subscription'

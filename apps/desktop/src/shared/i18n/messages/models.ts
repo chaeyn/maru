@@ -134,8 +134,6 @@ export const models = defineMessages(
     'models.engine.antigravity.codePlaceholder': 'Paste the code or landing-page URL',
     'models.engine.antigravity.hint':
       'Sign in to Antigravity in your browser, then paste the authorization code or landing-page URL.',
-    'models.engine.qwen.addNote':
-      'Maru uses Qwen Code on {device}. To sign in, run qwen on that device, then /auth.',
     'models.engine.opencode.addNote':
       'Maru uses OpenCode on {device}. To sign in to a provider, run opencode auth login on that device.',
     'models.engine.pi.addNote':
@@ -150,7 +148,6 @@ export const models = defineMessages(
     'models.signIn.onDeviceRun': 'Open a terminal on {device} and run this command.',
     'models.signIn.onDeviceRunThen':
       'Open a terminal on {device}, run this command, then type {next} and follow the steps.',
-    'models.signIn.onDeviceCheck': 'When you finish, select Check again.',
     'models.signIn.notInstalled': 'Not installed',
     'models.signIn.notInstalledOn': "{engine} isn't installed on {device}.",
     'models.signIn.installing': 'Installing, then signing in',
@@ -465,8 +462,6 @@ export const models = defineMessages(
     'models.engine.antigravity.codePlaceholder': '코드 또는 랜딩 페이지 URL 붙여넣기',
     'models.engine.antigravity.hint':
       '브라우저에서 Antigravity에 로그인한 뒤 인증 코드나 랜딩 페이지 URL을 붙여넣으세요.',
-    'models.engine.qwen.addNote':
-      'Maru는 {device}의 Qwen Code를 사용해요. 로그인하려면 그 기기에서 qwen을 실행한 뒤 /auth를 입력하세요.',
     'models.engine.opencode.addNote':
       'Maru는 {device}의 OpenCode를 사용해요. 제공자에 로그인하려면 그 기기에서 opencode auth login을 실행하세요.',
     'models.engine.pi.addNote':
@@ -481,7 +476,6 @@ export const models = defineMessages(
     'models.signIn.onDeviceRun': '{device}에서 터미널을 열고 이 명령을 실행하세요.',
     'models.signIn.onDeviceRunThen':
       '{device}에서 터미널을 열고 이 명령을 실행한 뒤 {next}을(를) 입력해 안내를 따르세요.',
-    'models.signIn.onDeviceCheck': '다 마치면 다시 확인을 누르세요.',
     'models.signIn.notInstalled': '설치되지 않음',
     'models.signIn.notInstalledOn': '{device}에 {engine}이(가) 설치되어 있지 않아요.',
     'models.signIn.installing': '설치한 뒤 로그인해요',

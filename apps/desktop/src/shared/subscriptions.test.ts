@@ -20,6 +20,7 @@ import {
   usageWindowsOf,
   type ServerAccountEntry,
   type SubscriptionAccount,
+  isSubscriptionEngine,
 } from './subscriptions'
 
 const chatgpt = (
@@ -676,15 +677,13 @@ describe('signInRowView', () => {
     expect(signInJsonSecrets('not json')).toEqual([])
   })
 
-  it('lists Qwen Code, OpenCode, and Pi after Antigravity as on-device sign-ins with an install command', () => {
-    expect(SUBSCRIPTION_ENGINE_LIST.map((spec) => spec.id).slice(-4)).toEqual([
+  it('lists OpenCode and Pi after Antigravity as on-device sign-ins with an install command, and never Qwen Code', () => {
+    expect(SUBSCRIPTION_ENGINE_LIST.map((spec) => spec.id).slice(-3)).toEqual([
       'antigravity',
-      'qwen',
       'opencode',
       'pi',
     ])
     const engines = [
-      ['qwen', 'Qwen Code', 'qwen', 'npm install -g @qwen-code/qwen-code', true],
       ['opencode', 'OpenCode', 'opencode auth login', 'npm install -g opencode-ai', false],
       ['pi', 'Pi', 'pi', 'npm install -g @earendil-works/pi-coding-agent pi-acp@0.0.35', false],
     ] as const
@@ -700,7 +699,8 @@ describe('signInRowView', () => {
       })
       expect(engineCliState(engine, null).installCommand).toBe(install)
     }
-    expect(SUBSCRIPTION_ENGINES.qwen.addNote).toContain('/auth')
+    expect(isSubscriptionEngine('qwen')).toBe(false)
+    expect(SUBSCRIPTION_ENGINE_LIST.some((spec) => /qwen/i.test(spec.label))).toBe(false)
     expect(SUBSCRIPTION_ENGINES.pi.addNote).toContain('/login')
 
     const grouped = groupSubscriptions(
@@ -719,7 +719,6 @@ describe('signInRowView', () => {
       })),
     )
     expect(grouped.map((g) => [g.provider, g.tone, g.statusLabel])).toEqual([
-      ['qwen', 'muted', 'Signed out'],
       ['opencode', 'muted', "Sign-in status isn't reported by OpenCode"],
       ['pi', 'muted', "Sign-in status isn't reported by Pi"],
     ])
@@ -730,9 +729,6 @@ describe('signInRowView', () => {
   })
 
   it('names the full on-device step, with the follow-up the CLI asks for', () => {
-    expect(onDeviceStepText('qwen', 'test-box')).toBe(
-      'Open a terminal on test-box, run this command, then type /auth and follow the steps. When you finish, select Check again.',
-    )
     expect(onDeviceStepText('pi', 'test-box')).toBe(
       'Open a terminal on test-box, run this command, then type /login and follow the steps.',
     )
@@ -748,8 +744,8 @@ describe('signInRowView', () => {
       account: {
         kind: 'subscription',
         id: 'primary',
-        label: 'Qwen Code',
-        engine: 'qwen',
+        label: 'OpenCode',
+        engine: 'opencode',
         status: 'signed-out',
         skipUntil: null,
         error: null,
@@ -758,11 +754,12 @@ describe('signInRowView', () => {
     const label = (phase: SignInPhase) =>
       groupSubscriptions(
         [entry],
-        [{ serverId: 'mac', accountId: 'primary', engine: 'qwen', phase }],
+        [{ serverId: 'mac', accountId: 'primary', engine: 'opencode', phase }],
       )[0]?.statusLabel
     expect(label({ phase: 'preparing' })).toBe('Signing in…')
-    expect(label({ phase: 'on-device', command: 'qwen' })).toBe('Signed out')
-    expect(label({ phase: 'not-installed', details: '', command: null })).toBe('Signed out')
+    const unreported = "Sign-in status isn't reported by OpenCode"
+    expect(label({ phase: 'on-device', command: 'opencode auth login' })).toBe(unreported)
+    expect(label({ phase: 'not-installed', details: '', command: null })).toBe(unreported)
   })
 
   it('lists Grok Build as the one Grok engine, with an API key route and no Cursor CLI', () => {

@@ -192,19 +192,6 @@ function initialEntries(): ServerAccountEntry[] {
       account: {
         kind: 'subscription',
         id: 'home-primary',
-        label: 'Qwen Code',
-        engine: 'qwen',
-        status: 'signed-out',
-        skipUntil: null,
-        error: null,
-      },
-    },
-    {
-      serverId: 'home',
-      deviceName: 'Home server',
-      account: {
-        kind: 'subscription',
-        id: 'home-primary',
         label: 'OpenCode',
         engine: 'opencode',
         status: 'signed-out',

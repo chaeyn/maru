@@ -1690,16 +1690,8 @@ describe('Grok Build account on an older Maru Server', () => {
   })
 })
 
-describe('Qwen Code, OpenCode, and Pi accounts on Maru Server', () => {
+describe('OpenCode and Pi accounts on Maru Server', () => {
   it.each([
-    [
-      'qwen',
-      'Qwen Code',
-      'Qwen Code CLI',
-      'Signed out',
-      'Open a terminal on This Mac, run this command, then type /auth and follow the steps. When you finish, select Check again.',
-      'qwen',
-    ],
     [
       'opencode',
       'OpenCode',

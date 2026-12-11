@@ -130,7 +130,6 @@ const FAKE_PASTE_ENGINES = {
 } as const
 
 const FAKE_ON_DEVICE_ENGINES: Readonly<Record<string, { label: string; command: string }>> = {
-  qwen: { label: 'Qwen Code', command: 'qwen, then /auth' },
   opencode: { label: 'OpenCode', command: 'opencode auth login' },
   pi: { label: 'Pi', command: 'pi, then /login' },
 }
