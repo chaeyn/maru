@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBot, listBots } from "../bots/bots.js";
 import { insertMessage } from "../conversations/messages.js";
 import { migrate, openDatabase } from "../db/database.js";
@@ -186,6 +186,30 @@ describe("runTool", () => {
     expect(saved.endsWith("FINAL-ERROR-LINE\n")).toBe(true);
     expect(file.startsWith(fixture.folder)).toBe(true);
     expect(Number(cutText.replaceAll(",", ""))).toBeGreaterThan(saved.length - 40_000);
+  });
+
+  it("returns when the command exits even if a background process holds the output", async () => {
+    const fixture = openFixture("full");
+    const started = Date.now();
+    const result = await callTool(fixture, "shell", { command: "sleep 30 & echo $!; echo done" });
+    const background = Number(/^(\d+)\n/u.exec(result.text)?.[1]);
+    if (Number.isInteger(background)) livePids.push(background);
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(result.status).toBe("done");
+    expect(result.text).toContain("done");
+    expect(result.text).toContain("background process still holds its output");
+  });
+
+  it("kills a shell call that outlives the limit and marks it", async () => {
+    const fixture = openFixture("full");
+    vi.stubEnv("MARU_SHELL_TIMEOUT_MS", "300");
+    const started = Date.now();
+    const result = await callTool(fixture, "shell", { command: "echo before; sleep 30" });
+    vi.unstubAllEnvs();
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(result.status).toBe("failed");
+    expect(result.text).toContain("before");
+    expect(result.text).toContain("shell call killed after 0.3s");
   });
 
   it("returns short shell output unchanged and writes no file", async () => {

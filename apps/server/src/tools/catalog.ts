@@ -58,7 +58,8 @@ export const MODEL_TOOLS: readonly ModelTool[] = [
   },
   {
     name: "shell",
-    description: "Run a shell command in the working folder.",
+    description:
+      "Run a shell command in the working folder. The call ends when the command exits, or is killed after 10 minutes. To leave a process running, detach it and redirect its output: `nohup cmd >file 2>&1 &`, or `ssh -f -n host cmd >/dev/null 2>&1`.",
     parameters: {
       ...objectSchema,
       properties: {
