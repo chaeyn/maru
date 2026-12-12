@@ -1,14 +1,5 @@
 import { titleOf, type Note } from "./note.js";
 
-export interface SearchHit {
-  readonly path: string;
-  readonly title: string;
-  readonly snippet: string;
-  readonly updated: string;
-}
-
-const SNIPPET_RADIUS = 80;
-
 export class NoteIndex {
   private readonly notes = new Map<string, Note>();
   private names: Map<string, string[]> | null = null;
@@ -88,41 +79,6 @@ export class NoteIndex {
     return out;
   }
 
-  search(query: string, limit: number, folder?: string): SearchHit[] {
-    const words = query.toLowerCase().split(/\s+/u).filter((word) => word.length > 0);
-    const tags = words.filter((word) => word.startsWith("#") && word.length > 1).map((word) => word.slice(1));
-    const terms = words.filter((word) => !word.startsWith("#") || word.length === 1);
-    const prefix = folder === undefined ? null : `${folder.replace(/^\/+|\/+$/gu, "")}/`;
-    const scored: { readonly note: Note; readonly score: number }[] = [];
-    for (const note of this.notes.values()) {
-      if (prefix !== null && prefix !== "/" && !note.path.startsWith(prefix)) continue;
-      const noteTags = note.tags.map((tag) => tag.toLowerCase());
-      if (!tags.every((tag) => noteTags.some((have) => have === tag || have.startsWith(`${tag}/`)))) continue;
-      const title = note.title.toLowerCase();
-      const body = note.body.toLowerCase();
-      const tagText = noteTags.join(" ");
-      let score = tags.length;
-      let matched = true;
-      for (const term of terms) {
-        const inTitle = title.includes(term);
-        const count = occurrences(body, term);
-        if (!inTitle && count === 0 && !tagText.includes(term)) {
-          matched = false;
-          break;
-        }
-        score += (inTitle ? 100 : 0) + count;
-      }
-      if (matched && (terms.length > 0 || tags.length > 0)) scored.push({ note, score });
-    }
-    scored.sort((left, right) => right.score - left.score || compare(left.note.path, right.note.path));
-    return scored.slice(0, limit).map(({ note }) => ({
-      path: note.path,
-      title: note.title,
-      snippet: snippetOf(note.body, terms),
-      updated: note.updated,
-    }));
-  }
-
   private nameMap(): Map<string, string[]> {
     if (this.names !== null) return this.names;
     const names = new Map<string, string[]>();
@@ -156,27 +112,6 @@ function normalize(path: string): string {
     else out.push(part);
   }
   return out.join("/");
-}
-
-function occurrences(haystack: string, needle: string): number {
-  let count = 0;
-  let from = 0;
-  for (;;) {
-    const at = haystack.indexOf(needle, from);
-    if (at < 0) return count;
-    count += 1;
-    from = at + needle.length;
-  }
-}
-
-function snippetOf(body: string, terms: readonly string[]): string {
-  const lower = body.toLowerCase();
-  const hits = terms.map((term) => lower.indexOf(term)).filter((at) => at >= 0);
-  const at = hits.length === 0 ? 0 : Math.min(...hits);
-  const start = Math.max(0, at - SNIPPET_RADIUS);
-  const end = Math.min(body.length, at + SNIPPET_RADIUS);
-  const text = body.slice(start, end).replace(/\s+/gu, " ").trim();
-  return `${start > 0 ? "…" : ""}${text}${end < body.length ? "…" : ""}`;
 }
 
 function compare(left: string, right: string): number {
