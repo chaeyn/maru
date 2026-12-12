@@ -19,6 +19,7 @@ export async function vaultCall(services: Services, params: Params<"vault.call">
   const args = isPlainObject(params.arguments) ? params.arguments : {};
   const result = await callVaultTool(vault, params.tool, args, {
     author,
+    bot: params.bot ?? null,
     canWrite: true,
     now: services.now,
     refusal: () => services.move.refusal(),

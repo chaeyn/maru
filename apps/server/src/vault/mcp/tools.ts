@@ -2,7 +2,7 @@ import { isPlainObject, type VaultTool } from "@chaeyn/maru-protocol";
 import { fromJsonSchema, McpServer, type JsonSchemaType } from "@modelcontextprotocol/server";
 import { DaemonError } from "../../daemon/errors.js";
 import { MethodError } from "../../protocol/errors.js";
-import { AUTHOR_META } from "./meta.js";
+import { AUTHOR_META, BOT_META } from "./meta.js";
 import type { NotesMcpSession } from "./session.js";
 
 type Args = Record<string, unknown>;
@@ -104,9 +104,10 @@ export function notesMcpServer(session: NotesMcpSession, options: { readonly tru
       tool.name,
       { title: tool.title, description: tool.description, inputSchema: fromJsonSchema(inputSchema(tool)) },
       (args: unknown, ctx: { readonly mcpReq?: { readonly _meta?: Record<string, unknown> } }) => {
-        const meta = ctx.mcpReq?._meta?.[AUTHOR_META];
-        const author = options.trustAuthorMeta && typeof meta === "string" && meta.length > 0 ? meta.slice(0, 200) : undefined;
-        return runTool(() => session.call(tool.name, asArgs(args), author));
+        const meta = options.trustAuthorMeta ? ctx.mcpReq?._meta : undefined;
+        const author = metaText(meta?.[AUTHOR_META])?.slice(0, 200);
+        const bot = metaText(meta?.[BOT_META]);
+        return runTool(() => session.call(tool.name, asArgs(args), author, bot));
       },
     );
   }
@@ -120,6 +121,10 @@ function inputSchema(tool: ToolSpec): JsonSchemaType {
     ...(tool.required === undefined ? {} : { required: tool.required }),
     additionalProperties: false,
   } as unknown as JsonSchemaType;
+}
+
+function metaText(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 function asArgs(value: unknown): Args {

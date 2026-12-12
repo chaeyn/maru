@@ -19,6 +19,7 @@ afterEach(async () => {
 
 const context: VaultCallContext = {
   author: "Test Bot",
+  bot: null,
   canWrite: true,
   now: () => new Date(2026, 0, 2, 9, 5, 7),
   refusal: () => null,

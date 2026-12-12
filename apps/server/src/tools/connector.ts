@@ -32,7 +32,7 @@ import { streamUpload, uploadTarget, withoutArgument } from "../connectors/uploa
 import { redactStoredText } from "./redact.js";
 import { checkArguments } from "./argument-check.js";
 import { IMAGE_LIMIT_BYTES, base64Bytes, imageContent, tooLargeText } from "./image-file.js";
-import { AUTHOR_META } from "../vault/mcp/meta.js";
+import { AUTHOR_META, BOT_META } from "../vault/mcp/meta.js";
 
 const RESULT_LIMIT = 40_000;
 const SEARCH_LIMIT = 10;
@@ -114,16 +114,21 @@ export function wrapConnectorData(address: string, content: string, id: string):
   return `${first}\n${marker}\n${clipped}\n${marker}`;
 }
 
+export interface ConnectorCaller {
+  readonly botId: string;
+  readonly name: string | undefined;
+}
+
 export async function runConnectorTool(
   env: ConnectorToolEnv,
   name: ConnectorToolName,
   args: Record<string, unknown>,
   folder?: string,
-  author?: string,
+  caller?: ConnectorCaller,
   conversationId?: string,
 ): Promise<ToolOutcome> {
   if (name === "connector_search") return search(env.db, args);
-  return call(env, args, folder, author, conversationId);
+  return call(env, args, folder, caller, conversationId);
 }
 
 function search(db: DatabaseSync, args: Record<string, unknown>): ToolOutcome {
@@ -287,7 +292,7 @@ async function call(
   env: ConnectorToolEnv,
   args: Record<string, unknown>,
   folder: string | undefined,
-  author: string | undefined,
+  caller: ConnectorCaller | undefined,
   conversationId: string | undefined,
 ): Promise<ToolOutcome> {
   const inspected = inspectConnectorCall(env.db, args);
@@ -313,7 +318,7 @@ async function call(
       toolArguments,
       new Date().toISOString(),
       env.fetch,
-      author === undefined ? undefined : { [AUTHOR_META]: author },
+      caller === undefined ? undefined : { [BOT_META]: caller.botId, ...(caller.name === undefined ? {} : { [AUTHOR_META]: caller.name }) },
     );
     const saver = folder === undefined ? undefined : folderSaver(folder);
     if (!outcome.ok) {
