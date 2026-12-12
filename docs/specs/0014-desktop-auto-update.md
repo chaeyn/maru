@@ -167,6 +167,14 @@ its text). Without a feed yml it refuses to run. It is a dry run unless `--apply
 passed; the Beta workflow passes `--apply` only when the repository variable
 `R2_PRUNE_APPLY` is `true`. A prune failure does not fail the build.
 
+After a successful stable publish, `desktop-build` runs the same script with
+`--channel stable --keep 3`, which keeps the newest three stable `desktop/vX.Y.Z/`
+folders under the same feed guard and never touches a pre-release folder. Without
+`--channel stable` the script never selects a stable folder. Every run also removes
+server archives in `desktop/0/latest/` and `desktop/0/beta/` that the folder's
+`support.json` does not name; a folder without a `support.json`, or one that names no
+archive, is left alone. `--apply` follows the same `R2_PRUNE_APPLY` variable.
+
 `scripts/prune-desktop-r2.mjs --legacy` lists the objects under `desktop/` that this
 layout no longer produces: DMG blockmaps and `.sha256` files, binary copies (DMGs
 included) in `desktop/0/latest/` and `desktop/0/beta/`, server archives there that no
