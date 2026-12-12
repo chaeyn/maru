@@ -21,6 +21,7 @@ import { CREDENTIAL_NAME } from "../secrets/names.js";
 import { SCHEMA_VERSION } from "../db/schema.js";
 import type { CarryTarget } from "./carry.js";
 import { RESTARTED } from "./lock.js";
+import { noTailnet } from "./tailnet.js";
 
 const MOVING = "The main device is moving to test-box.";
 const running: RunningDaemon[] = [];
@@ -205,6 +206,7 @@ async function serve(
     env: { CREDENTIALS_DIRECTORY: credentials },
     stderr: () => undefined,
     carryTargets: () => readyTarget,
+    tailnet: noTailnet,
     ready: (ready) => {
       services = ready;
     },

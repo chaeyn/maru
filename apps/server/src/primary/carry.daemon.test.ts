@@ -33,6 +33,7 @@ import { DATABASE_FILENAME } from "../daemon/paths.js";
 import { openDatabase } from "../db/database.js";
 import { copyStep } from "./outside.js";
 import { receiveBundle } from "./receive.js";
+import { moveRecordFile, readMoveRecord } from "./record.js";
 
 const HELD =
   "This device holds a copy of the main device and waits for the hand-over.";
@@ -43,6 +44,36 @@ afterEach(async () => {
 });
 
 describe("carrying the main device to a target", () => {
+  it("warns that apps reach the source over tailscale serve the target lacks, and keeps the target's address for apps", async () => {
+    const target = targetSide();
+    const port: { value: number } = { value: 0 };
+    const source = await sourceWithData(
+      target,
+      { tailnet: { host: "test-box.example.ts.net", serves: [] } },
+      {
+        dialReach: () => new Promise(() => undefined),
+        tailnet: () =>
+          Promise.resolve({
+            host: "old-box.example.ts.net",
+            serves: [{ host: "old-box.example.ts.net", port: 8443, to: port.value }],
+          }),
+      },
+    );
+    port.value = source.daemon.port;
+    const checked = await callMethod(source.daemon.socketPath, "primary.check", {
+      target: "dev-ssh",
+      reach: SSH_REACH,
+    });
+    expect(checked.blockers).toEqual([]);
+    expect(checked.notes).toContain(
+      "Apps reach primary at https://old-box.example.ts.net:8443 through tailscale serve. test-box does not serve it. Run on test-box: tailscale serve --bg --https=8443 http://127.0.0.1:8787",
+    );
+    await carry(source, "move-1");
+    expect(readMoveRecord(moveRecordFile(source.dataDirPath))?.apps).toBe(
+      "wss://test-box.example.ts.net:8443",
+    );
+  });
+
   it("restores the same data on the target, holds it, and opens the secrets under the target's key", async () => {
     const target = targetSide();
     const source = await sourceWithData(target);

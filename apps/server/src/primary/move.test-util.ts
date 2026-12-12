@@ -25,6 +25,7 @@ import {
   probeTarget,
   type UnattendedSealing,
 } from "./target.js";
+import { noTailnet, type Tailnet } from "./tailnet.js";
 
 export const API_KEY = "test-api-key-0123456789abcdef";
 export const SSH_REACH = { kind: "ssh", host: "test-box", port: 8787 } as const;
@@ -77,7 +78,7 @@ export async function stopDaemon(daemon: RunningDaemon): Promise<void> {
 }
 
 type SourceOptions = Partial<
-  Pick<ServeOptions, "retire" | "dialReach" | "port">
+  Pick<ServeOptions, "retire" | "dialReach" | "port" | "tailnet">
 > & {
   readonly beforeListen?: () => Promise<void>;
 };
@@ -107,6 +108,7 @@ export interface Bend {
   bundle?: (bytes: Buffer) => Buffer;
   prepare?: () => Promise<never>;
   trySsh?: (host: string) => Promise<string | null>;
+  tailnet?: Tailnet | null;
 }
 
 export function targetSide(port = 0): TargetSide {
@@ -183,6 +185,7 @@ function localTarget(target: TargetSide, bend: Bend): CarryTarget {
     probe: async () => ({
       ...(await probeTarget(probe)),
       freeBytes: 10 * 1024 ** 3,
+      ...(bend.tailnet === undefined ? {} : { tailnet: bend.tailnet }),
     }),
     prepare: () => bend.prepare?.() ?? prepareArrival(probe),
     trySsh: (host) => bend.trySsh?.(host) ?? Promise.resolve(null),
@@ -253,7 +256,7 @@ export async function serve(
   dataDir: string,
   home: string,
   options: Partial<
-    Pick<ServeOptions, "carryTargets" | "retire" | "dialReach" | "port">
+    Pick<ServeOptions, "carryTargets" | "retire" | "dialReach" | "port" | "tailnet">
   > & { readonly beforeListen?: () => Promise<void> } = {},
 ): Promise<Daemon> {
   const credentials = join(home, "credentials");
@@ -271,6 +274,7 @@ export async function serve(
     platform: "linux",
     env: { CREDENTIALS_DIRECTORY: credentials },
     stderr: () => undefined,
+    tailnet: noTailnet,
     ...daemonOptions,
     ready: (ready) => {
       services = ready;

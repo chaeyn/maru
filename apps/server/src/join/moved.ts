@@ -20,7 +20,8 @@ export function movedTo(record: MoveRecord): MovedTo | null {
     return null;
   return {
     name: record.target.name,
-    address: record.reach.kind === "address" ? record.reach.url : null,
+    address:
+      record.reach.kind === "address" ? record.reach.url : (record.apps ?? null),
     at: record.handedOverAt,
   };
 }
