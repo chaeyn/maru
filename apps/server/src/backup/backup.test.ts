@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Worker } from "node:worker_threads";
@@ -173,6 +173,57 @@ describe("maru backup and restore", () => {
     expect(messageText(seeded.dataDir, "msg-1")).toBe(MESSAGE);
     const status = await run(["status"], { env: seeded.env, home: seeded.home, platform: "linux" });
     expect(status.exitCode).toBe(0);
+  });
+
+  it("keeps links and long paths, leaves out scratch folders, and carries a bot's memory", async () => {
+    const seeded = await seed();
+    await seeded.daemon.close();
+    const longDir = `claude-accounts/acct-1/skills/synced/${"a".repeat(36)}_${"b".repeat(36)}/docx/scripts/office/${"s".repeat(60)}`;
+    const longFile = `${longDir}/${"f".repeat(245 - longDir.length - 1)}`;
+    mkdirSync(join(seeded.dataDir, longDir), { recursive: true });
+    writeFileSync(join(seeded.dataDir, longFile), "long\n");
+    const staging = join(seeded.dataDir, "claude-accounts", "acct-1", "skills", "synced", "s1", ".staging", "4242", ".replaced-x");
+    mkdirSync(staging, { recursive: true });
+    writeFileSync(join(staging, "old.md"), "old\n");
+    mkdirSync(join(seeded.dataDir, "runs", "tmp-night"), { recursive: true });
+    writeFileSync(join(seeded.dataDir, "runs", "tmp-night", "scratch.txt"), "scratch\n");
+    writeFileSync(join(seeded.dataDir, "runs", "kept.txt"), "kept\n");
+    const elsewhere = join(seeded.home, "elsewhere");
+    symlinkSync(elsewhere, join(seeded.dataDir, "plugins", "linked"));
+    const vaultFolder = join(seeded.home, "Test Vault", "Maru", "Test Bot");
+    mkdirSync(vaultFolder, { recursive: true });
+    writeFileSync(join(vaultFolder, "facts.md"), "vault-fact\n");
+    mkdirSync(join(seeded.dataDir, "bots", "bot-9"));
+    symlinkSync(vaultFolder, join(seeded.dataDir, "bots", "bot-9", "memory"));
+
+    const file = join(seeded.home, "links.tar");
+    expect(await run(["backup", file], { env: seeded.env, home: seeded.home, platform: "linux" })).toMatchObject({ exitCode: 0 });
+    const listing = execFileSync("tar", ["-tf", file], { encoding: "utf8" });
+    expect(listing).toContain(longFile);
+    expect(listing).not.toContain(".staging");
+    expect(listing).not.toContain("tmp-night");
+
+    const restored = join(seeded.home, "restored");
+    const first = await run(["restore", file], { env: { MARU_HOME: restored }, home: seeded.home, platform: "linux" });
+    expect(first).toMatchObject({ exitCode: 0, stderr: "" });
+    expect(readFileSync(join(restored, longFile), "utf8")).toBe("long\n");
+    expect(readFileSync(join(restored, "runs", "kept.txt"), "utf8")).toBe("kept\n");
+    expect(existsSync(join(restored, "runs", "tmp-night"))).toBe(false);
+    expect(existsSync(join(restored, "claude-accounts", "acct-1", "skills", "synced", "s1", ".staging"))).toBe(false);
+    expect(readlinkSync(join(restored, "plugins", "linked"))).toBe(elsewhere);
+    const memory = join(restored, "bots", "bot-9", "memory");
+    expect(lstatSync(memory).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(memory)).toBe(vaultFolder);
+    expect(existsSync(join(restored, "bot-memory"))).toBe(false);
+
+    rmSync(join(seeded.home, "Test Vault"), { recursive: true, force: true });
+    const elsewhereRestore = join(seeded.home, "restored-2");
+    const second = await run(["restore", file], { env: { MARU_HOME: elsewhereRestore }, home: seeded.home, platform: "linux" });
+    expect(second).toMatchObject({ exitCode: 0, stderr: "" });
+    const carried = join(elsewhereRestore, "bots", "bot-9", "memory");
+    expect(lstatSync(carried).isDirectory()).toBe(true);
+    expect(readFileSync(join(carried, "facts.md"), "utf8")).toBe("vault-fact\n");
+    expect(existsSync(join(elsewhereRestore, "bot-memory"))).toBe(false);
   });
 
   it("restores when server.sock is a regular file", async () => {

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { lstat, mkdtemp, open, readdir, readFile, realpath, rename, rm } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, open, readdir, readFile, readlink, realpath, rename, rm, stat, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
@@ -79,6 +79,7 @@ export async function restoreData(input: RestoreInput): Promise<void> {
     await removeStaleStages(root);
     stage = await mkdtemp(join(dirname(root), `${basename(root)}.stage-`));
     await extractArchive(archive, stage, restoreSkipped);
+    await settleMemory(stage);
     assertSnapshot(join(stage, DATABASE_FILENAME));
     await input.beforePublish?.(stage);
     await assertStopped(root);
@@ -99,38 +100,86 @@ function excluded(name: string): boolean {
   return false;
 }
 
-const BOT_MEMORY = /^bots\/[^/]+\/memory$/u;
+const BOT_MEMORY = /^bots\/([^/]+)\/memory$/u;
+const MEMORY_COPIES = "bot-memory";
+const RUN_SCRATCH = /^runs\/tmp-[^/]*(?:\/|$)/u;
+const STAGING = ".staging";
+
+function leftOut(relativePath: string): boolean {
+  if (RUN_SCRATCH.test(relativePath)) return true;
+  return relativePath.split("/").some((part) => part === STAGING || excluded(part));
+}
 
 function restoreSkipped(relativePath: string): boolean {
   if (relativePath === DATABASE_FILENAME) return false;
-  return relativePath.split("/").some(excluded);
+  return leftOut(relativePath);
+}
+
+interface Memory {
+  readonly bot: string;
+  readonly folder: string;
 }
 
 async function collect(root: string): Promise<ArchiveMember[]> {
   const members: ArchiveMember[] = [];
-  await walk(root, "", members);
+  const memories: Memory[] = [];
+  await walk(root, "", members, memories);
+  if (memories.length === 0) return members;
+  members.push({ kind: "directory", path: MEMORY_COPIES, mode: 0o700 });
+  for (const memory of memories) {
+    const path = `${MEMORY_COPIES}/${memory.bot}`;
+    members.push({ kind: "directory", path, mode: permissionBits((await stat(memory.folder)).mode) });
+    await walk(memory.folder, path, members, []);
+  }
   return members;
 }
 
-async function walk(dir: string, relativePath: string, members: ArchiveMember[]): Promise<void> {
+async function walk(dir: string, relativePath: string, members: ArchiveMember[], memories: Memory[]): Promise<void> {
   const names = await readdir(dir);
   names.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
   for (const name of names) {
-    if (excluded(name)) continue;
     const path = relativePath.length === 0 ? name : `${relativePath}/${name}`;
-    const linked = join(dir, name);
-    const full = BOT_MEMORY.test(path) ? await realpath(linked).catch(() => linked) : linked;
+    if (leftOut(path)) continue;
+    const full = join(dir, name);
     const info = await lstat(full);
-    if (info.isSymbolicLink()) continue;
+    if (info.isSymbolicLink()) {
+      members.push({ kind: "symlink", path, target: await readlink(full) });
+      const bot = BOT_MEMORY.exec(path)?.[1];
+      const folder = bot === undefined ? null : await realpath(full).catch(() => null);
+      if (bot !== undefined && folder !== null && (await stat(folder)).isDirectory()) memories.push({ bot, folder });
+      continue;
+    }
     const mode = permissionBits(info.mode);
     if (info.isDirectory()) {
       members.push({ kind: "directory", path, mode });
-      await walk(full, path, members);
+      await walk(full, path, members, memories);
       continue;
     }
     if (!info.isFile()) continue;
     members.push({ kind: "file", path, mode, source: full });
   }
+}
+
+async function settleMemory(stage: string): Promise<void> {
+  const copies = join(stage, MEMORY_COPIES);
+  let bots: string[];
+  try {
+    bots = await readdir(copies);
+  } catch (error) {
+    if (errorCode(error) === "ENOENT") return;
+    throw error;
+  }
+  for (const bot of bots) {
+    const link = join(stage, "bots", bot, "memory");
+    const info = await lstat(link).catch(() => null);
+    if (info?.isSymbolicLink() !== true) continue;
+    const target = await stat(link).catch(() => null);
+    if (target?.isDirectory() === true) continue;
+    await unlink(link);
+    await mkdir(dirname(link), { recursive: true });
+    await rename(join(copies, bot), link);
+  }
+  await rm(copies, { recursive: true, force: true });
 }
 
 function documentSeqIn(database: string): number {

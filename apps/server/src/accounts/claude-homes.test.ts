@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -90,5 +91,21 @@ describe("prepareClaudeHome", () => {
   it("does nothing for an account with no folder", async () => {
     await prepareClaudeHome("acct-2", defaults);
     expect(() => statSync(claudeHomePath("acct-2") ?? "")).toThrow();
+  });
+
+  it("removes skill sync leftovers of processes that ended and keeps a running one", async () => {
+    const ended = spawnSync(process.execPath, ["-e", ""]).pid;
+    const skill = join(home, "skills", "synced", "skill-a_skill-b");
+    const stale = join(skill, ".staging", String(ended), ".replaced-docx", "scripts");
+    const other = join(home, "skills", "synced", "skill-c", ".staging", String(ended), ".replaced-xlsx");
+    const live = join(home, "skills", "synced", "skill-d", ".staging", String(process.pid), ".replaced-pdf");
+    for (const folder of [stale, other, live]) mkdirSync(folder, { recursive: true });
+    writeFileSync(join(stale, "file.py"), "x\n");
+    writeFileSync(join(skill, "SKILL.md"), "skill\n");
+    await prepareClaudeHome("acct-1", defaults);
+    expect(existsSync(join(skill, ".staging"))).toBe(false);
+    expect(existsSync(join(home, "skills", "synced", "skill-c", ".staging"))).toBe(false);
+    expect(readFileSync(join(skill, "SKILL.md"), "utf8")).toBe("skill\n");
+    expect(existsSync(live)).toBe(true);
   });
 });
