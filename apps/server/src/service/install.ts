@@ -40,7 +40,7 @@ export interface InstallServiceOptions {
   readonly wait?: (ms: number) => Promise<void>;
 }
 
-export interface InstallResult {
+interface InstallResult {
   readonly summary: string;
   readonly unitPath: string;
   readonly warnings: readonly string[];

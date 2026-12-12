@@ -41,7 +41,7 @@ export interface TranscriptLineDelta {
   readonly changed: readonly TranscriptLineChange[];
 }
 
-export interface TranscriptLines {
+interface TranscriptLines {
   readonly state: TranscriptState;
   readonly lines: readonly TranscriptLineDelta[];
 }

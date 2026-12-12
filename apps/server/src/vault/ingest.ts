@@ -8,9 +8,9 @@ import type { TidyRun, TidyStep, WorkNote } from "./tidy.js";
 import { jobOwns, shortTitle, type TidyWriter } from "./tidy-writer.js";
 
 export const INGEST_PER_RUN = 20;
-export const CONVERSATION_ROWS = 10;
-export const CONVERSATION_IDLE_MS = 6 * 60 * 60 * 1000;
-export const INGEST_TEXT_CAP = 12_000;
+const CONVERSATION_ROWS = 10;
+const CONVERSATION_IDLE_MS = 6 * 60 * 60 * 1000;
+const INGEST_TEXT_CAP = 12_000;
 const LINES_MAX = 10;
 const LINE_MAX = 300;
 const TAGS_MAX = 8;
@@ -32,7 +32,7 @@ export interface ModelAnswer {
 
 export type IngestModel = (system: string, prompt: string, bot: string | null) => Promise<ModelAnswer>;
 
-export interface Summary {
+interface Summary {
   readonly title: string;
   readonly lines: readonly string[];
   readonly tags: readonly string[];

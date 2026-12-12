@@ -5,7 +5,7 @@ import type { NotificationSettingsStore } from './settings'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type NotificationsIpcDeps = {
+type NotificationsIpcDeps = {
   ipc: IpcMainLike
   store: NotificationSettingsStore
   getWindow: () => BrowserWindow | null

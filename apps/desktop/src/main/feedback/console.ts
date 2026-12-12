@@ -1,6 +1,6 @@
 import type { MainLog } from '../log'
 
-export type ConsoleDetails = {
+type ConsoleDetails = {
   readonly level: 'info' | 'warning' | 'error' | 'debug'
   readonly message: string
   readonly sourceId: string

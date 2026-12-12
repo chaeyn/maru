@@ -18,7 +18,7 @@ export type TokenTotals = Pick<
 
 export type TokenLine = TokenTotals & { readonly key: string; readonly label: string }
 
-export const KIND_LABEL: Record<UsageKind, MessageKey> = {
+const KIND_LABEL: Record<UsageKind, MessageKey> = {
   chat: 'usage.tokens.kind.chat',
   routine: 'usage.tokens.kind.routine',
   'check-in': 'usage.tokens.kind.checkIn',

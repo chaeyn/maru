@@ -15,14 +15,14 @@ const QUERY_MAX = 400;
 const DEFAULT_COUNT = 5;
 const SITE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
-export interface WebSearchEnv {
+interface WebSearchEnv {
   readonly db: DatabaseSync;
   readonly secrets?: SecretStore;
   readonly fetch?: FetchLike;
   readonly now?: () => Date;
 }
 
-export interface WebSearchOutcome {
+interface WebSearchOutcome {
   readonly status: "done" | "failed";
   readonly summary: string;
   readonly text: string;

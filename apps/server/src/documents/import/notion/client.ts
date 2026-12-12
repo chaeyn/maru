@@ -1,8 +1,8 @@
-export const NOTION_API_VERSION = "2022-06-28";
+const NOTION_API_VERSION = "2022-06-28";
 
 export const NOTION_API_ORIGIN = "https://api.notion.com";
 
-export const NOTION_REQUESTS_PER_SECOND = 3;
+const NOTION_REQUESTS_PER_SECOND = 3;
 
 const WINDOW_MS = 1000;
 const MAX_ATTEMPTS = 8;
@@ -51,7 +51,7 @@ export interface NotionClient {
   block(id: string): Promise<NotionBlock>;
 }
 
-export interface NotionClientOptions {
+interface NotionClientOptions {
   readonly secret: string;
   readonly origin?: string;
   readonly fetch?: typeof fetch;
@@ -81,7 +81,7 @@ export function recordOf(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
-export function asRecord(value: unknown, message: string): Record<string, unknown> {
+function asRecord(value: unknown, message: string): Record<string, unknown> {
   const record = recordOf(value);
   if (record === null) throw new Error(message);
   return record;
@@ -91,7 +91,7 @@ export function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-export function asArray(value: unknown, message: string): unknown[] {
+function asArray(value: unknown, message: string): unknown[] {
   if (!Array.isArray(value)) throw new Error(message);
   return value;
 }
@@ -252,7 +252,7 @@ export function createNotionClient(options: NotionClientOptions): NotionClient {
   };
 }
 
-export function parsePage(value: unknown): NotionPage {
+function parsePage(value: unknown): NotionPage {
   const record = asRecord(value, "Notion returned an unexpected page");
   const created = asString(record.created_time);
   const updated = asString(record.last_edited_time);
@@ -268,7 +268,7 @@ export function parsePage(value: unknown): NotionPage {
   };
 }
 
-export function parseBlock(value: unknown): NotionBlock {
+function parseBlock(value: unknown): NotionBlock {
   const record = asRecord(value, "Notion returned an unexpected block");
   const type = asString(record.type);
   if (type.length === 0) throw new Error("Notion returned an unexpected block");

@@ -8,12 +8,12 @@ import { acceptDelivery } from "./runs.js";
 import { verifySignature, type HookHeaders } from "./verify.js";
 
 export const HOOK_BODY_LIMIT = 262_144;
-export const HOOK_DISCARD_LIMIT = 1_048_576;
+const HOOK_DISCARD_LIMIT = 1_048_576;
 export const HOOK_ROUTE_PREFIX = "/hooks/";
 
 const HOOK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
-export type HookHost = LoopHost & { readonly log?: AccountLog };
+type HookHost = LoopHost & { readonly log?: AccountLog };
 
 export type HookReply =
   | { readonly status: number; readonly json: unknown; readonly retryAfterSeconds?: number }

@@ -2,7 +2,7 @@ import type { RouteLine, RouteMember } from "../team-route.js";
 
 export type RouteTag = "small-talk" | "follow-up" | "reply-to" | "touches-work" | "mention" | "korean" | "multi-topic" | "work";
 
-export interface RouteTeam {
+interface RouteTeam {
   readonly leader: string;
   readonly members: readonly RouteMember[];
 }

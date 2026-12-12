@@ -36,7 +36,7 @@ export interface Prepared extends TargetFacts {
   readonly publicKey: string;
 }
 
-export interface ProbeInput {
+interface ProbeInput {
   readonly dataDir: string;
   readonly platform?: NodeJS.Platform;
   readonly run?: CommandRunner;

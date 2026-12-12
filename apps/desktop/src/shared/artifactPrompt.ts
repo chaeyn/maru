@@ -1,18 +1,17 @@
 export const ARTIFACT_PROMPT_MAX_CHARS = 4000
 
-export const ARTIFACT_PROMPT_INTERVAL_MS = 1000
+const ARTIFACT_PROMPT_INTERVAL_MS = 1000
 
 export const ARTIFACT_PROMPT_CHANNEL = 'artifacts:send-prompt'
 
 const PROMPT_ID = /^[A-Za-z0-9_-]{1,80}$/
 
-export type ArtifactPromptRefusal = 'gesture' | 'rate' | 'length' | 'type' | 'conversation'
+type ArtifactPromptRefusal = 'gesture' | 'rate' | 'length' | 'type' | 'conversation'
 
-export type ArtifactPromptDecision =
+type ArtifactPromptDecision =
   { ok: true; text: string } | { ok: false; reason: ArtifactPromptRefusal }
 
-export type ArtifactPromptReply =
-  { id: string; ok: true } | { id: string; ok: false; error: string }
+type ArtifactPromptReply = { id: string; ok: true } | { id: string; ok: false; error: string }
 
 export function noteUserGesture(event: { isTrusted: boolean }, onGesture: () => void): void {
   if (event.isTrusted) onGesture()
@@ -37,7 +36,7 @@ export function artifactPromptError(reason: ArtifactPromptRefusal): string {
   }
 }
 
-export function decideArtifactPrompt(input: {
+function decideArtifactPrompt(input: {
   text: unknown
   now: number
   lastAcceptedAt: number | null
@@ -55,7 +54,7 @@ export function decideArtifactPrompt(input: {
   return { ok: true, text: input.text }
 }
 
-export type ArtifactPromptApi = {
+type ArtifactPromptApi = {
   sendPrompt(text: unknown): Promise<void>
 }
 

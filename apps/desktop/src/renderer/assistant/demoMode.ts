@@ -1,4 +1,4 @@
-export const DEMO_ACCOUNT_NAME = 'Alex Kim'
+const DEMO_ACCOUNT_NAME = 'Alex Kim'
 
 export function demoAccountName(search: string): string | null {
   return new URLSearchParams(search).get('fake') === 'demo' ? DEMO_ACCOUNT_NAME : null

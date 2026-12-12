@@ -82,7 +82,7 @@ export function itemKey(text: string): string {
   return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ");
 }
 
-export function itemLine(text: string, date: string): string {
+function itemLine(text: string, date: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
   const clipped = clean.length <= ITEM_TEXT_CAP ? clean : clean.slice(0, ITEM_TEXT_CAP);
   return `- ${clipped} (as of ${date})`;
@@ -114,7 +114,7 @@ export function appendLine(source: string, line: string): string {
   return `${source.endsWith("\n") ? source : `${source}\n`}${line}\n`;
 }
 
-export function newestFirst(items: readonly MemoryItem[]): MemoryItem[] {
+function newestFirst(items: readonly MemoryItem[]): MemoryItem[] {
   let carried = "";
   const dated = items.map((item) => {
     if (item.date !== null && item.date > carried) carried = item.date;

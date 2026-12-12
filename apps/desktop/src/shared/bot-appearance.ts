@@ -50,7 +50,7 @@ const LEGACY_AVATAR_IDS: Readonly<Record<string, AvatarId>> = {
   moon: 'bean',
 }
 
-export type AvatarColor = {
+type AvatarColor = {
   slot: number
   label: MessageKey
   body: string
@@ -142,13 +142,13 @@ export type BotAppearanceApi = {
 
 const AVATAR_SET = new Set<string>(AVATAR_IDS)
 
-export function appearanceSlot(id: string, count: number): number {
+function appearanceSlot(id: string, count: number): number {
   let hash = 0
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return (hash % count) + 1
 }
 
-export function isAvatarId(value: unknown): value is AvatarId {
+function isAvatarId(value: unknown): value is AvatarId {
   return typeof value === 'string' && AVATAR_SET.has(value)
 }
 

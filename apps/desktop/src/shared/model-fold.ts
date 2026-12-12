@@ -1,10 +1,10 @@
-export type FoldableModel = {
+type FoldableModel = {
   id: string
   group?: string
   status?: 'current' | 'legacy'
 }
 
-export type FoldRow<T> =
+type FoldRow<T> =
   { kind: 'model'; model: T } | { kind: 'older'; group: string; count: number; open: boolean }
 
 export function foldModelMenu<T extends FoldableModel>(

@@ -13,16 +13,16 @@ const TOOL_CALL_TYPES = new Set(["toolcall", "tool_use", "tooluse"]);
 const TOOL_RESULT_TYPES = new Set(["tool_result", "toolresult"]);
 const CRON_TAG = /^\[cron:[^\s\]]+(?:\s+[^\]]+)?\]/;
 
-export type SessionKind = "main" | "older" | "card";
+type SessionKind = "main" | "older" | "card";
 
-export interface TranscriptSession {
+interface TranscriptSession {
   readonly botId: string;
   readonly key: string;
   readonly kind: SessionKind;
   readonly name: string;
 }
 
-export interface TranscriptResult {
+interface TranscriptResult {
   readonly messages: readonly PlannedMessage[];
   readonly turns: readonly PlannedTurn[];
   readonly reactions: readonly PlannedReaction[];
@@ -38,7 +38,7 @@ export function sessionKind(key: string): SessionKind | null {
   return null;
 }
 
-export function rowId(kind: string, sourceId: string): string {
+function rowId(kind: string, sourceId: string): string {
   return `imp-${kind}-${createHash("sha256").update(sourceId).digest("hex").slice(0, 24)}`;
 }
 

@@ -1,11 +1,11 @@
 import { closeSync, mkdirSync, openSync, readdirSync, rmSync, statSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
-export const SHELL_HEAD_BYTES = 15_000;
-export const SHELL_TAIL_BYTES = 22_000;
-export const SHELL_OUTPUT_DIR = ".shell-output";
-export const SHELL_OUTPUT_KEEP_DAYS = 7;
-export const SHELL_FILE_BYTES = 64 * 1024 * 1024;
+const SHELL_HEAD_BYTES = 15_000;
+const SHELL_TAIL_BYTES = 22_000;
+const SHELL_OUTPUT_DIR = ".shell-output";
+const SHELL_OUTPUT_KEEP_DAYS = 7;
+const SHELL_FILE_BYTES = 64 * 1024 * 1024;
 
 const SPILL_BYTES = SHELL_HEAD_BYTES + SHELL_TAIL_BYTES;
 const DAY_MS = 24 * 60 * 60 * 1000;

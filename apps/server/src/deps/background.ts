@@ -7,11 +7,11 @@ import { CUA_DRIVER_INSTALL, CUA_DRIVER_INSTALLER, CUA_DRIVER_PIN, pinnedRelease
 import { cuaDriverRoute, cuaRunner, type CuaDriverSource } from "../desktop/cua-bundled.js";
 import type { CommandResult, CommandRunner } from "../desktop/runner.js";
 
-export type DepId = "tmux" | "cua-driver";
+type DepId = "tmux" | "cua-driver";
 
-export type DepState = "present" | "installing" | "installed" | "failed" | "manual";
+type DepState = "present" | "installing" | "installed" | "failed" | "manual";
 
-export interface DepRow {
+interface DepRow {
   readonly id: DepId;
   readonly version: string | null;
   readonly state: DepState;
@@ -20,7 +20,7 @@ export interface DepRow {
   readonly bundled?: true;
 }
 
-export interface DepsStatus {
+interface DepsStatus {
   readonly updatedAt: string;
   readonly enabled: boolean;
   readonly tools: readonly DepRow[];
@@ -41,7 +41,7 @@ export interface BackgroundDepsOptions {
   readonly signal?: AbortSignal;
 }
 
-export const DEPS_INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
+const DEPS_INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 
 const LINUX_INSTALL: Readonly<Record<string, readonly string[]>> = {
   "apt-get": ["apt-get", "install", "-y", "tmux"],
@@ -52,11 +52,11 @@ const LINUX_INSTALL: Readonly<Record<string, readonly string[]>> = {
 
 const TOOL_PATH = '"$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"';
 
-export function depsDir(dataDir: string): string {
+function depsDir(dataDir: string): string {
   return join(dataDir, "deps");
 }
 
-export function depsStatusPath(dataDir: string): string {
+function depsStatusPath(dataDir: string): string {
   return join(depsDir(dataDir), "status.json");
 }
 

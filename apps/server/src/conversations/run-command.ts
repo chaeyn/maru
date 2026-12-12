@@ -5,12 +5,12 @@ import { redactStoredText } from "../tools/redact.js";
 export const RUN_OUTPUT_MAX = 4000;
 
 export const NOT_MARU = "only a maru command can be posted on a run card";
-export const NOT_PROGRAM = "a run command is one program and its arguments, with no shell operators";
+const NOT_PROGRAM = "a run command is one program and its arguments, with no shell operators";
 export const NEEDS_RUN = "maru ask --run needs a command and a one-line reason";
 export const ONE_LINE = "a reason is one line";
 export const UNMATCHED_QUOTE = "a run command has an unmatched quote";
 export const COMMAND_TOO_LONG = `a run command is at most ${String(RUN_COMMAND_MAX)} characters`;
-export const REASON_TOO_LONG = `a reason is at most ${String(RUN_REASON_MAX)} characters`;
+const REASON_TOO_LONG = `a reason is at most ${String(RUN_REASON_MAX)} characters`;
 
 const SHELL = /[|&;<>`$\\\r\n]/;
 
@@ -21,13 +21,13 @@ export class RunCommandError extends Error {
   }
 }
 
-export interface PreparedRun {
+interface PreparedRun {
   readonly command: string;
   readonly reason: string;
   readonly binding: string;
 }
 
-export function checkedCommand(command: string): string {
+function checkedCommand(command: string): string {
   const trimmed = command.trim();
   if (trimmed.length === 0) throw new RunCommandError(NOT_MARU);
   if (trimmed.length > RUN_COMMAND_MAX) throw new RunCommandError(COMMAND_TOO_LONG);
@@ -37,7 +37,7 @@ export function checkedCommand(command: string): string {
   return trimmed;
 }
 
-export function checkedDeviceCommand(command: string): string {
+function checkedDeviceCommand(command: string): string {
   const trimmed = command.trim();
   if (trimmed.length === 0) throw new RunCommandError(NOT_PROGRAM);
   if (trimmed.length > RUN_COMMAND_MAX) throw new RunCommandError(COMMAND_TOO_LONG);
@@ -54,7 +54,7 @@ export function commandArgv(command: string): string[] {
   return tokenize(checkedCommand(command));
 }
 
-export function checkedReason(reason: string): string {
+function checkedReason(reason: string): string {
   if (reason.includes("\n") || reason.includes("\r")) throw new RunCommandError(ONE_LINE);
   const line = reason.trim();
   if (line.length === 0) throw new RunCommandError(NEEDS_RUN);

@@ -7,8 +7,8 @@ import { resolveDataDir } from "../daemon/paths.js";
 import { allPermissionsGranted, parsePermissions } from "./mac-permissions.js";
 import type { CommandResult, CommandRunner } from "./runner.js";
 
-export const CUA_DRIVER_IDENTIFIER = "com.chaeyn.maru.cua-driver";
-export const CUA_HOST_BUNDLE_ID = "com.chaeyn.maru.server";
+const CUA_DRIVER_IDENTIFIER = "com.chaeyn.maru.cua-driver";
+const CUA_HOST_BUNDLE_ID = "com.chaeyn.maru.server";
 
 const REQUIREMENT = [
   `identifier "${CUA_DRIVER_IDENTIFIER}"`,
@@ -38,7 +38,7 @@ export interface CuaDriverRoute {
   readonly stop?: () => Promise<void> | void;
 }
 
-export interface CuaSourceOptions {
+interface CuaSourceOptions {
   readonly now?: () => number;
   readonly retryMs?: number;
   readonly onBundledChanged?: () => void;
@@ -50,7 +50,7 @@ export interface DaemonChild {
   once(event: "exit" | "error", listener: () => void): unknown;
 }
 
-export interface EmbeddedDaemonOptions {
+interface EmbeddedDaemonOptions {
   readonly socketPath: string;
   readonly spawnDaemon?: (path: string, socket: string) => DaemonChild;
   readonly startMs?: number;
@@ -76,7 +76,7 @@ export async function findBundledCua(candidates: readonly string[], run: Command
   return INSTALLED;
 }
 
-export async function fileIdentity(path: string): Promise<string | null> {
+async function fileIdentity(path: string): Promise<string | null> {
   try {
     const info = await stat(path);
     return `${String(info.ino)}:${String(info.size)}:${String(info.mtimeMs)}`;
@@ -171,7 +171,7 @@ async function grantAsHost(base: CommandRunner, route: CuaDriverRoute): Promise<
   return { code: 0, stdout: JSON.stringify({ guide: "started" }), stderr: "" };
 }
 
-export type EmbeddedDaemon = ((path: string) => Promise<string>) & {
+type EmbeddedDaemon = ((path: string) => Promise<string>) & {
   readonly running: () => boolean;
   readonly stop: () => Promise<void>;
 };

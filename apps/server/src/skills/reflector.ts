@@ -10,7 +10,7 @@ export interface ReflectorTimers {
   clear(handle: unknown): void;
 }
 
-export interface SkillReflector {
+interface SkillReflector {
   turnEnded(conversationId: string): void;
   idle(): Promise<void>;
   stop(): void;

@@ -44,7 +44,7 @@ const CLOSE_FAILED = 1011;
 
 const CLOSE_HANDSHAKE_MS = 1_000;
 
-export interface TerminalServices {
+interface TerminalServices {
   readonly tickets: TicketStore;
   readonly dataDir: string;
   readonly runEnv: NodeJS.ProcessEnv;
@@ -61,12 +61,12 @@ export interface Source {
   readonly ptyCommand: (args: readonly string[]) => [string, string[]];
 }
 
-export interface ViewerTarget {
+interface ViewerTarget {
   readonly tmuxTarget: string;
   readonly mode: "watch" | "control";
 }
 
-export interface TermSize {
+interface TermSize {
   readonly cols: number;
   readonly rows: number;
 }

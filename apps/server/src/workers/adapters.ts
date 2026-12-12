@@ -56,7 +56,7 @@ function adapterSecretId(name: AdapterName): string {
   return `adapter:${name}`;
 }
 
-export function requireAdapter(adapter: WorkerAdapter): WorkerAdapter {
+function requireAdapter(adapter: WorkerAdapter): WorkerAdapter {
   if (adapter.name === "github" && (adapter.runId === undefined) === (adapter.pr === undefined)) {
     throw new MethodError("invalid_params", "a github adapter needs exactly one of runId or pr");
   }

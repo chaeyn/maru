@@ -7,10 +7,10 @@ import type { SecretStore } from "../secrets/store.js";
 import { meteredStream } from "../usage/model-usage.js";
 import type { IngestModel } from "./ingest.js";
 
-export const TASK_MODEL_TIMEOUT_MS = 60_000;
+const TASK_MODEL_TIMEOUT_MS = 60_000;
 const MAX_TOKENS = 4000;
 
-export interface TaskModelHost {
+interface TaskModelHost {
   readonly db: DatabaseSync;
   readonly secrets: SecretStore;
   readonly fetch: FetchLike;

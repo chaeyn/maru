@@ -6,7 +6,7 @@ export const LINUX_DESKTOP_CHANNELS = {
   handback: 'linux-desktop:handback',
 } as const
 
-export const DESKTOP_REF_PREFIX = 'desktop:'
+const DESKTOP_REF_PREFIX = 'desktop:'
 
 export type LinuxDesktopResult =
   { ok: true; url: string; paused: boolean } | { ok: false; error: string }

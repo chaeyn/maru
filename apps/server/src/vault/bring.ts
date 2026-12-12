@@ -3,7 +3,7 @@ import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { OWNER_FILE } from "./memory.js";
 import { isSkippedSegment } from "./vault.js";
 
-export interface BringResult {
+interface BringResult {
   readonly copied: readonly string[];
   readonly renamed: readonly string[];
   readonly unchanged: number;

@@ -17,7 +17,7 @@ import {
 
 const INFO = "maru-move-secrets-v1";
 
-export interface MoveKey {
+interface MoveKey {
   readonly publicKey: string;
   readonly privateKey: KeyObject;
 }

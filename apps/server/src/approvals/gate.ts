@@ -169,13 +169,13 @@ export function noteBotChange(services: Services, caller: Caller, method: Method
   writeAudit(services.db, services.now().toISOString(), `bot:${caller.botId}`, action, method);
 }
 
-export function conversationOf(params: unknown): string | null {
+function conversationOf(params: unknown): string | null {
   if (typeof params !== "object" || params === null) return null;
   const value = (params as Record<string, unknown>)["conversation"];
   return typeof value === "string" ? value : null;
 }
 
-export function publicParams(params: unknown): string {
+function publicParams(params: unknown): string {
   const json = JSON.stringify(redact(params));
   return json.length <= 2000 ? json : `${json.slice(0, 2000)}…`;
 }

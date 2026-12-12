@@ -1,13 +1,12 @@
 import { execFile } from 'node:child_process'
 import { resolve } from 'node:path'
 import type { UpdateEligibility } from '../../shared/updater'
-import { disableReason, updatesAllowed } from '../../shared/updater'
 
-export type AppLike = {
+type AppLike = {
   isPackaged: boolean
 }
 
-export type ExecAsync = (file: string, args: string[]) => Promise<unknown>
+type ExecAsync = (file: string, args: string[]) => Promise<unknown>
 
 const execFileAsync: ExecAsync = (file, args) =>
   new Promise((done, fail) => {
@@ -46,11 +45,3 @@ export async function readUpdateEligibility(
     isCodeSigned,
   }
 }
-
-export function initialDisabledStatus(eligibility: UpdateEligibility) {
-  const reason = disableReason(eligibility)
-  if (!reason) return null
-  return { kind: 'disabled' as const, reason }
-}
-
-export { updatesAllowed }

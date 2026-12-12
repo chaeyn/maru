@@ -8,7 +8,7 @@ export function hookSecretId(hookId: string): string {
   return `hook:${hookId}`;
 }
 
-export const NOTION_SECRET_PREFIX = "import:notion:";
+const NOTION_SECRET_PREFIX = "import:notion:";
 
 export function notionSecretId(label: string): string {
   return `${NOTION_SECRET_PREFIX}${label}`;

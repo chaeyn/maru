@@ -21,7 +21,7 @@ export type PasteData = {
   getData(type: string): string
 }
 
-export type ClassifiedPaste =
+type ClassifiedPaste =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'files'; readonly files: readonly PasteFile[] }
   | { readonly kind: 'paths'; readonly paths: readonly string[] }
@@ -40,7 +40,7 @@ function listedFiles(data: PasteData): PasteFile[] {
   return files
 }
 
-export function fileUris(data: PasteData): string[] {
+function fileUris(data: PasteData): string[] {
   let raw = ''
   try {
     raw = data.getData('text/uri-list') || data.getData('public.file-url')

@@ -18,7 +18,7 @@ const LINES = {
   connect: 'Pairing this app…',
 } as const
 
-export function fakePlaceMode(query: URLSearchParams): FakePlaceMode {
+function fakePlaceMode(query: URLSearchParams): FakePlaceMode {
   const mode = query.get('fakePlace')
   return mode === 'checking' || mode === 'fail' ? mode : 'connected'
 }

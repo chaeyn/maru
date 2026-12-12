@@ -173,7 +173,7 @@ export type ServerConnectorsApi = {
   onChange(listener: (snapshot: ServerConnectorsSnapshot) => void): () => void
 }
 
-export const CONNECTOR_SLUG = /^[a-z0-9-]{1,32}$/
+const CONNECTOR_SLUG = /^[a-z0-9-]{1,32}$/
 
 export const CONNECTION_STATE_LABEL: Record<ServerConnectionState, string> = {
   loading: 'Connecting',

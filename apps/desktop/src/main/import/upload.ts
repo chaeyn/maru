@@ -26,8 +26,8 @@ const TICKET = /^[A-Za-z0-9_-]{43}$/
 const PROTOCOL_PATH_MAX = 1024
 const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000
 
-export const UPLOAD_BUNDLE_NAME = 'bundle.zip'
-export const UPLOAD_EXPORT_DIR = 'export'
+const UPLOAD_BUNDLE_NAME = 'bundle.zip'
+const UPLOAD_EXPORT_DIR = 'export'
 
 export type ComputerImportDeps = {
   call<M extends MethodName>(method: M, params: Params<M>): Promise<Result<M>>
@@ -53,7 +53,7 @@ export function createImportService(deps: ComputerImportDeps): ImportService {
   }
 }
 
-export async function runImportRequest(
+async function runImportRequest(
   deps: ComputerImportDeps,
   request: ImportRunRequest,
   onProgress: (line: string) => void,
@@ -208,7 +208,7 @@ async function putTar(
   return { ok: true }
 }
 
-export function importUploadUrl(serverUrl: string, pathname: string): string {
+function importUploadUrl(serverUrl: string, pathname: string): string {
   const url = new URL(serverUrl)
   url.protocol = url.protocol === 'wss:' || url.protocol === 'https:' ? 'https:' : 'http:'
   url.pathname = pathname

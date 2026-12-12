@@ -24,7 +24,7 @@ const REPLACED = [
   DEVICE_KEY_FILENAME,
 ] as const;
 
-export interface EnterInput {
+interface EnterInput {
   readonly dataDir: string;
   readonly join: string;
   readonly code: string;
@@ -32,7 +32,7 @@ export interface EnterInput {
   readonly fetch: typeof fetch;
 }
 
-export interface Entered {
+interface Entered {
   readonly record: JoinRecord;
   readonly movedTo: string | null;
 }
@@ -73,14 +73,14 @@ async function moveAside(root: string, now: string): Promise<string | null> {
   return aside;
 }
 
-export interface PairJoinedInput {
+interface PairJoinedInput {
   readonly join: string;
   readonly code: string;
   readonly fetch: typeof fetch;
   readonly dial?: DialReach;
 }
 
-export interface Paired {
+interface Paired {
   readonly record: JoinRecord;
   readonly privateKey: KeyObject;
 }

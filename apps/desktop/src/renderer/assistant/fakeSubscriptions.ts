@@ -289,7 +289,7 @@ function planEntries(withChatGpt: boolean): ServerAccountEntry[] {
   return entries
 }
 
-export type FakeSubscriptionSet = 'default' | 'empty' | 'codex-only' | 'chatgpt-single' | 'demo'
+type FakeSubscriptionSet = 'default' | 'empty' | 'codex-only' | 'chatgpt-single' | 'demo'
 
 export function fakeSubscriptionSetOf(value: string | null): FakeSubscriptionSet {
   return value === 'empty' ||
@@ -383,7 +383,7 @@ function entriesOf(set: FakeSubscriptionSet): ServerAccountEntry[] {
   return withCli(initialEntries())
 }
 
-export type FakeSignIn =
+type FakeSignIn =
   | 'code'
   | 'preparing'
   | 'device-code'

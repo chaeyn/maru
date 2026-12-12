@@ -6,11 +6,11 @@ function owned(value: Uint8Array): Uint8Array<ArrayBuffer> {
   return copy;
 }
 
-export function utf8(value: string): Uint8Array<ArrayBuffer> {
+function utf8(value: string): Uint8Array<ArrayBuffer> {
   return owned(text.encode(value));
 }
 
-export function base64url(bytes: Uint8Array): string {
+function base64url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");

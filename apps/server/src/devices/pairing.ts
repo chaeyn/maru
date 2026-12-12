@@ -63,7 +63,7 @@ function newCode(): string {
   return code;
 }
 
-export function normalizeCode(code: string): string {
+function normalizeCode(code: string): string {
   return code.replace(/[\s-]/g, "").toUpperCase();
 }
 

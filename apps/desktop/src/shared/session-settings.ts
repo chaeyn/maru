@@ -94,9 +94,10 @@ export type SettingsPatch = Partial<SessionSettings>
 
 export type PatchResult = { ok: true; view: ControlsView } | { ok: false; error: string }
 
-export const FALLBACK_THINKING_LEVELS: Choice[] = ['off', 'low', 'medium', 'high', 'max'].map(
-  (id) => ({ id, label: id }),
-)
+const FALLBACK_THINKING_LEVELS: Choice[] = ['off', 'low', 'medium', 'high', 'max'].map((id) => ({
+  id,
+  label: id,
+}))
 
 const THINKING_LABELS: Partial<Record<string, MessageKey>> = {
   off: 'models.thinking.off',
@@ -131,7 +132,7 @@ export function modelName(view: ControlsView, ref: string | null): string {
 
 export type Availability = { ok: true } | { ok: false; reason: string }
 
-export type MenuChoice = {
+type MenuChoice = {
   id: string
   label: string
   detail?: string

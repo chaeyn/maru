@@ -27,7 +27,7 @@ const TERMINAL: ReadonlySet<UpdateStatus['kind']> = new Set([
   'disabled',
 ])
 
-export type ReleaseInstall =
+type ReleaseInstall =
   | { readonly kind: 'started' }
   | { readonly kind: 'confirm' }
   | { readonly kind: 'failed'; readonly message: string }

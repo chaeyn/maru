@@ -6,7 +6,7 @@ import { isMediaId, mediaPath, readMedia, sizeText } from "../media/store.js";
 import { contained } from "../permissions/paths.js";
 
 export const CONNECTOR_FILE_LIMIT = 20 * 1024 * 1024;
-export const FILE_REF_KEY = "$file";
+const FILE_REF_KEY = "$file";
 
 const MAX_DEPTH = 8;
 
@@ -17,7 +17,7 @@ export interface FileContext {
   readonly conversationId: string | undefined;
 }
 
-export type FileArguments =
+type FileArguments =
   | { readonly ok: true; readonly arguments: Record<string, unknown> }
   | { readonly ok: false; readonly message: string };
 
@@ -76,7 +76,7 @@ async function walk(value: unknown, context: FileContext, budget: { left: number
   return value;
 }
 
-export interface LocatedFile {
+interface LocatedFile {
   readonly path: string;
   readonly size: number;
 }

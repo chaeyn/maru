@@ -36,7 +36,7 @@ import {
 import { teamSessionKey } from '../../shared/teams'
 import type { ServerRoster } from './client'
 
-export type ServerControlsDeps = {
+type ServerControlsDeps = {
   call<M extends MethodName>(method: M, params: Params<M>): Promise<Result<M>>
   roster(): ServerRoster
   newId?: () => string
@@ -60,7 +60,7 @@ const STATUS_TEXT: Partial<Record<Account['status'], string>> = {
   'usage-limit-reached': 'usage limit reached',
 }
 
-export function modelRef(entry: ChainEntry | null): string | null {
+function modelRef(entry: ChainEntry | null): string | null {
   return entry ? `${entry.account}/${entry.model}` : null
 }
 
@@ -104,7 +104,7 @@ function listNotes(lists: readonly ModelList[], accounts: ReadonlyMap<string, Ac
   return { modelsError: null, modelsNotice: notes.length > 0 ? notes.join(' ') : null }
 }
 
-export function serverControlsView(input: {
+function serverControlsView(input: {
   bot: Bot
   conversation: Conversation | null
   lists: readonly ModelList[]
@@ -189,7 +189,7 @@ export function newBotModels(models: readonly ModelOption[], bots: readonly Bot[
   }
 }
 
-export function serverChain(bot: Bot): ModelChain {
+function serverChain(bot: Bot): ModelChain {
   const [primary, ...fallbacks] = bot.chain
   return {
     agentId: bot.id,

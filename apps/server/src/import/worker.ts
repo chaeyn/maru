@@ -21,7 +21,7 @@ const MAX_PROGRESS = 2000;
 const MAX_ENGINE = 32;
 const MAX_PATH = 1024;
 
-export interface PlannedJob {
+interface PlannedJob {
   readonly id: string;
   readonly title: string;
   readonly kind: Worker["kind"];
@@ -36,7 +36,7 @@ export interface PlannedJob {
   readonly agentId: string | null;
 }
 
-export type SessionShape =
+type SessionShape =
   | { readonly kind: "main" }
   | { readonly kind: "briefing" }
   | { readonly kind: "cron"; readonly jobId: string }

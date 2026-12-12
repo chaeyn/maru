@@ -1,4 +1,4 @@
-export type ComposerListEdit = {
+type ComposerListEdit = {
   start: number
   end: number
   text: string

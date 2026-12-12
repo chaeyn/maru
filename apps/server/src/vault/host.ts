@@ -12,12 +12,12 @@ import { initRepository, insideRepository, MARU_AUTHOR, systemGit, type RunGit }
 import { lastRun } from "./runs.js";
 import { Vault } from "./vault.js";
 
-export const VAULT_SETTING = "vault.path";
-export const DEFAULT_VAULT_NAME = "Maru Vault";
+const VAULT_SETTING = "vault.path";
+const DEFAULT_VAULT_NAME = "Maru Vault";
 
-export type VaultStatus = Result<"vault.status">;
+type VaultStatus = Result<"vault.status">;
 
-export interface VaultHostOptions {
+interface VaultHostOptions {
   readonly db: DatabaseSync;
   readonly dataDir: string;
   readonly home?: string;
@@ -42,7 +42,7 @@ const GITIGNORE = `.trash/
 .obsidian/workspace*.json
 `;
 
-export function defaultVaultPath(options: { readonly dataDir: string; readonly home?: string; readonly env?: NodeJS.ProcessEnv }): string {
+function defaultVaultPath(options: { readonly dataDir: string; readonly home?: string; readonly env?: NodeJS.ProcessEnv }): string {
   const env = options.env ?? process.env;
   const override = env["MARU_VAULT"];
   if (override !== undefined && override.length > 0 && isAbsolute(override)) return resolve(override);

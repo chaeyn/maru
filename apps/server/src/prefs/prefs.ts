@@ -9,7 +9,7 @@ const prefsKeys = new WeakMap<DatabaseSync, Map<string, true>>();
 const memberIds = array(id, { min: 2, max: 6 });
 const APPEARANCE_REF = "appearance:";
 
-export type PrefsRef =
+type PrefsRef =
   | { readonly change: "pins" }
   | { readonly change: "groups" }
   | { readonly change: "appearance"; readonly bot: string };

@@ -70,7 +70,7 @@ import { runPlace, sshConfigHosts, type PlaceHost } from './place'
 const INSTALL_TIMEOUT_MS = 5 * 60 * 1000
 const COPY_MAX_CHARS = 16 * 1024
 
-export interface SetupIpcDeps {
+interface SetupIpcDeps {
   readonly ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   readonly clipboard: Pick<Clipboard, 'writeText'>
   readonly workspaces: WorkspacesStore

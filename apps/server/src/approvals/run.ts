@@ -25,7 +25,7 @@ import { approvalExpiry } from "./store.js";
 
 type RunApproval = Extract<Approval, { kind: "run" }>;
 
-export type RunHost = LoopHost & { readonly dataDir: string; readonly runEnv: NodeJS.ProcessEnv };
+type RunHost = LoopHost & { readonly dataDir: string; readonly runEnv: NodeJS.ProcessEnv };
 
 const CHANGED = "the command on this card changed";
 

@@ -23,9 +23,9 @@ export type IpcSocket = {
   on(event: 'close', listener: () => void): void
 }
 
-export type TimerHandle = { cancel(): void }
+type TimerHandle = { cancel(): void }
 
-export type DiscordClientDeps = {
+type DiscordClientDeps = {
   applicationId: string
   paths: readonly string[]
   connect: (path: string) => Promise<IpcSocket>
@@ -47,7 +47,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export async function connectFirst(
+async function connectFirst(
   paths: readonly string[],
   connect: (path: string) => Promise<IpcSocket>,
 ): Promise<IpcSocket | null> {

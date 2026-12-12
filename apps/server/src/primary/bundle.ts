@@ -31,7 +31,7 @@ export const dataCounts = object({
   routines: count,
   skills: count,
 });
-export type DataCounts = Infer<typeof dataCounts>;
+type DataCounts = Infer<typeof dataCounts>;
 
 const manifest = object({
   version: integer({ min: 1, max: 1 }),

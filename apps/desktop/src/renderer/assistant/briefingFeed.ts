@@ -4,11 +4,11 @@ import {
   type Routine,
   type RunStep,
 } from '../../shared/assistant'
-import { isSchedulerProvenance, isSchedulerUserTurn } from './sysEvents'
+import { isSchedulerUserTurn } from './sysEvents'
 import type { TimelineEntry } from './timeline'
 import { t } from '../i18n'
 
-export { isSchedulerProvenance, isSchedulerUserTurn }
+export { isSchedulerUserTurn }
 
 const CRON_TAG_RE = /^\[cron:([^\s\]]+)(?:\s+([^\]]+))?\]/
 

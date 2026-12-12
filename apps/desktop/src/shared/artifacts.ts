@@ -5,7 +5,7 @@ export const ARTIFACT_SCHEME = 'maru-artifact'
 
 export const ARTIFACT_PARTITION = 'persist:maru-artifacts'
 
-export const ARTIFACT_HOSTS: readonly string[] = [
+const ARTIFACT_HOSTS: readonly string[] = [
   'cdnjs.cloudflare.com',
   'cdn.jsdelivr.net',
   'unpkg.com',
@@ -74,7 +74,7 @@ export function artifactPathname(raw: string): string {
   }
 }
 
-export type ArtifactResolveResult = string | null | { readonly error: string }
+type ArtifactResolveResult = string | null | { readonly error: string }
 
 export async function resolveArtifactFile(
   resolve: (mediaId: string) => Promise<ArtifactResolveResult>,

@@ -54,7 +54,7 @@ export const JOBS = {
   unsupported: "five",
 } as const;
 
-export const TIMES = {
+const TIMES = {
   helloAtlas: 1_893_456_000_000,
   toolAtlas: 1_893_456_060_000,
   replyAtlas: 1_893_456_120_000,

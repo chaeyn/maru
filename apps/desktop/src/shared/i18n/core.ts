@@ -26,7 +26,7 @@ export function defineMessages<const E extends Messages>(
   return { en, ko }
 }
 
-export function isLanguage(value: unknown): value is Language {
+function isLanguage(value: unknown): value is Language {
   return value === 'en' || value === 'ko'
 }
 
@@ -92,7 +92,7 @@ export function missingKeys<E extends Messages>(catalog: Catalog<E>): string[] {
   return Object.keys(catalog.en).filter((key) => catalog.ko[key] === undefined)
 }
 
-export type Translator<K extends string> = (key: K, params?: Params) => string
+type Translator<K extends string> = (key: K, params?: Params) => string
 
 export function createTranslator<E extends Messages>(
   catalog: Catalog<E>,

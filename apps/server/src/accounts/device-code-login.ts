@@ -19,9 +19,9 @@ import {
   STOPPED_TEXT,
 } from "./sign-in.js";
 
-export const DEVICE_CODE_TIMEOUT_MS = 30_000;
-export const DEVICE_WAIT_MS = 25_000;
-export const PASTE_CODE_TIMEOUT_MS = 60_000;
+const DEVICE_CODE_TIMEOUT_MS = 30_000;
+const DEVICE_WAIT_MS = 25_000;
+const PASTE_CODE_TIMEOUT_MS = 60_000;
 
 const PTY_COLUMNS = 4096;
 const PTY_ROWS = 40;
@@ -48,15 +48,15 @@ export interface DeviceCodeHost {
   readonly signedIn?: () => Promise<void>;
 }
 
-export type DeviceWaitOutcome = SignInOutcome | { readonly outcome: "pending" };
+type DeviceWaitOutcome = SignInOutcome | { readonly outcome: "pending" };
 
-export interface DeviceCodeStart {
+interface DeviceCodeStart {
   readonly url: string;
   readonly userCode?: string;
   readonly signIn: string;
 }
 
-export interface PasteCodeStart {
+interface PasteCodeStart {
   readonly url: string;
   readonly signIn: string;
 }
@@ -72,7 +72,7 @@ export function deviceCodeIn(output: string): { readonly url: string; readonly u
   return { url, userCode };
 }
 
-export function unfoldWrappedUrl(output: string): string {
+function unfoldWrappedUrl(output: string): string {
   const lines = output.split(/\r?\n|\r/);
   const merged: string[] = [];
   for (const line of lines) {

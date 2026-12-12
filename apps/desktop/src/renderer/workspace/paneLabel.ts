@@ -19,7 +19,7 @@ const KIND_LABEL: Record<PaneKind, MessageKey> = {
   artifact: 'workspace.kind.artifact',
 }
 
-export function paneKindLabel(kind: PaneKind): string {
+function paneKindLabel(kind: PaneKind): string {
   return t(KIND_LABEL[kind])
 }
 

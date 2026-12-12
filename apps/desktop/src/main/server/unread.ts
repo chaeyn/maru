@@ -12,7 +12,7 @@ import { conversationSessionKey } from './roster'
 
 type NoticeFrame = Extract<EventFrame, { event: 'notice' }>
 
-export type ServerUnreadDeps = {
+type ServerUnreadDeps = {
   call<M extends MethodName>(method: M, params: Params<M>): Promise<Result<M>>
   roster(): ServerRoster
   isFocused(): boolean
@@ -22,7 +22,7 @@ export type ServerUnreadDeps = {
   log?: (message: string) => void
 }
 
-export type ServerUnread = {
+type ServerUnread = {
   open(sessionKey: string | null): void
   reading(sessionKey: string, atBottom: boolean): void
   focused(): void

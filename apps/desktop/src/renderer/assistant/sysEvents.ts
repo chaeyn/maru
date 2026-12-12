@@ -5,8 +5,6 @@ import { isTeamSessionKey, parseTeamSessionKey } from '../../shared/teamModel'
 import { hasInternalWakeTextMarker, isSchedulerProvenance } from '../../shared/sessionPreview'
 import { t } from '../i18n'
 
-export { isSchedulerProvenance }
-
 const SCHEDULER_SOURCE_TOOLS = new Set([
   'cron',
   'cron_execution',
@@ -59,7 +57,7 @@ export type SystemEvent = {
   queuePosition?: number
 }
 
-export type DirectGroupOrigin = {
+type DirectGroupOrigin = {
   groupId?: string
   groupName?: string
   fallbackName: string

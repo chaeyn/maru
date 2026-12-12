@@ -6,7 +6,7 @@ const SAVE_EVERY_MS = 30_000
 const STORE_KEY = 'maru.lastActiveAt'
 const ACTIVITY = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'focus'] as const
 
-export type AwayClock = {
+type AwayClock = {
   active(): void
   awayMinutes(): number
 }

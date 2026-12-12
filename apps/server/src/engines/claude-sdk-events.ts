@@ -11,7 +11,7 @@ export type SdkUsage = {
   readonly costUsd: number;
 };
 
-export type SdkOutcome =
+type SdkOutcome =
   | { readonly kind: "done"; readonly text: string; readonly usage: SdkUsage }
   | { readonly kind: "failed"; readonly error: string; readonly usage: SdkUsage }
   | { readonly kind: "interrupted"; readonly usage: SdkUsage };

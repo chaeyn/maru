@@ -7,8 +7,8 @@ import type { NoteVersion } from "./search.js";
 import { TidyWriter } from "./tidy-writer.js";
 import type { Vault } from "./vault.js";
 
-export const TIDY_EVERY_MS = 30 * 60 * 1000;
-export const TIDY_FIRST_MS = 5 * 60 * 1000;
+const TIDY_EVERY_MS = 30 * 60 * 1000;
+const TIDY_FIRST_MS = 5 * 60 * 1000;
 
 export interface WorkNote extends NoteVersion {
   readonly localOnly: boolean;
@@ -38,7 +38,7 @@ export interface TidyStep {
   run(run: TidyRun): Promise<StepResult>;
 }
 
-export interface TidyOptions {
+interface TidyOptions {
   readonly db: DatabaseSync;
   readonly vault: () => Promise<Vault>;
   readonly now: () => Date;
@@ -48,9 +48,9 @@ export interface TidyOptions {
   readonly pid?: number;
 }
 
-export type TickResult = { readonly kind: RunKind; readonly outcome: "done" | "busy" | "waiting" };
+type TickResult = { readonly kind: RunKind; readonly outcome: "done" | "busy" | "waiting" };
 
-export function findWork(vault: Vault, db: DatabaseSync, now: Date): TidyWork {
+function findWork(vault: Vault, db: DatabaseSync, now: Date): TidyWork {
   const { rules } = vault;
   const changed = vault.fts
     .untidied()

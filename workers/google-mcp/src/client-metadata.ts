@@ -3,7 +3,7 @@ import { json } from "./http.js";
 
 export const CLIENT_METADATA_PATH = "/oauth/client-metadata.json";
 
-export function clientMetadataDocument(issuer: string): Record<string, unknown> {
+function clientMetadataDocument(issuer: string): Record<string, unknown> {
   return {
     client_id: `${issuer}${CLIENT_METADATA_PATH}`,
     client_name: "Maru",

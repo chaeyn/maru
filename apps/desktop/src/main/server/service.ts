@@ -72,7 +72,7 @@ function writePairedServer(file: SettingsFile, server: StoredServer | null): voi
   file.write(`${JSON.stringify(stored, null, 2)}\n`)
 }
 
-export const REACH_CHECK_MS = 20_000
+const REACH_CHECK_MS = 20_000
 
 type Verdict = { ok: true } | { ok: false; error: string }
 
@@ -168,7 +168,7 @@ function pairingWay(
   })
 }
 
-export type MaruServerServiceDeps = {
+type MaruServerServiceDeps = {
   file: SettingsFile
   identity: { publicKey: string; sign(text: string): string }
   headers: (url: string) => Record<string, string> | undefined

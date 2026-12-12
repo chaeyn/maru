@@ -8,7 +8,7 @@ export interface GitRunner {
   (args: readonly string[], cwd: string): Promise<{ ok: boolean; stdout: string }>
 }
 
-export const defaultGit: GitRunner = async (args, cwd) => {
+const defaultGit: GitRunner = async (args, cwd) => {
   try {
     const { stdout } = await execFileAsync('git', [...args], {
       cwd,

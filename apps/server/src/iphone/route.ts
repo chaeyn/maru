@@ -7,13 +7,13 @@ import type { IphoneAccess, IphoneCallResult, IphoneCheck, IphoneDevice, IphoneW
 import { iphoneTool, iphoneToolList, REFUSED_TEXT, REFUSED_TOOLS } from "./tools.js";
 
 export const IPHONE_CONNECTOR = "iphone";
-export const IPHONE_PLUGIN = "iphone";
-export const IPHONE_FIELD = "host";
+const IPHONE_PLUGIN = "iphone";
+const IPHONE_FIELD = "host";
 
 const ACCESS_ANSWER_MS = 300_000;
 const CALL_ANSWER_MS = 120_000;
 
-export interface IphoneRoute {
+interface IphoneRoute {
   readonly db: () => DatabaseSync | null;
   readonly asks: () => DeviceAsks | null;
   readonly local: IphoneDevice | null;

@@ -56,7 +56,7 @@ const systemClock: McpClock = {
   },
 };
 
-export function childEnv(
+function childEnv(
   daemon: NodeJS.ProcessEnv,
   connectionEnv: Readonly<Record<string, string>>,
 ): Record<string, string> {

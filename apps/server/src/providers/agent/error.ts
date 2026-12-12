@@ -1,5 +1,5 @@
 export const STEP_LIMIT_FAILURE = "invalid request: the step limit was reached";
-export const STEP_LIMIT_STOP = "max_turn_requests";
+const STEP_LIMIT_STOP = "max_turn_requests";
 
 const STEP_LIMIT_TEXT = /\bstep limit\b|\bmax_turn_requests\b|\btoo many steps\b|\bmaximum (?:number of )?steps\b/i;
 

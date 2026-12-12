@@ -3,7 +3,7 @@ import { parseGatewayUrl } from '../shared/google-workspace'
 
 export const RETURN_SCHEME = 'maru'
 
-export type SignInReturnTarget = 'models' | 'connectors'
+type SignInReturnTarget = 'models' | 'connectors'
 
 export const SIGN_IN_RETURN_URLS: Readonly<Record<SignInReturnTarget, string>> = {
   models: `${RETURN_SCHEME}://sign-in?to=models`,
@@ -25,13 +25,13 @@ export type ReturnWindow = {
   webContents: { send(channel: string, ...args: unknown[]): void }
 }
 
-export type SignInReturnDeps = {
+type SignInReturnDeps = {
   readonly getWindow: () => ReturnWindow | null
   readonly focusApp: () => void
   readonly channel: string
 }
 
-export type SignInReturn = {
+type SignInReturn = {
   open(url: string): boolean
   finished(): void
   takeInvite(): string | null
@@ -78,7 +78,7 @@ export function returnUrlInArgv(argv: readonly string[]): string | null {
   return argv.find((arg) => isReturnUrl(arg)) ?? null
 }
 
-export function bringToFront(window: ReturnWindow | null, focusApp: () => void): boolean {
+function bringToFront(window: ReturnWindow | null, focusApp: () => void): boolean {
   if (!window || window.isDestroyed()) return false
   if (window.isMinimized()) window.restore()
   if (!window.isVisible()) window.show()

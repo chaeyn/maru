@@ -42,7 +42,7 @@ type Source = {
   readonly read?: (path: string, deps: UsageDeps) => Promise<AgentReading>;
 };
 
-export const SOURCES: Readonly<Record<UsageAgentName, Source>> = {
+const SOURCES: Readonly<Record<UsageAgentName, Source>> = {
   claude: {
     bin: "claude",
     installDirs: ["~/.claude/local"],
@@ -325,11 +325,11 @@ export function grokAuthKey(env: NodeJS.ProcessEnv, read: (path: string) => stri
   return typeof key === "string" && key.trim().length > 0 ? key.trim() : null;
 }
 
-export function antigravityTokenFile(home: string): string {
+function antigravityTokenFile(home: string): string {
   return join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token");
 }
 
-export function antigravityAccessToken(parsed: unknown, now: Date): string | null {
+function antigravityAccessToken(parsed: unknown, now: Date): string | null {
   const token = record(record(parsed)?.["token"]);
   const access = token?.["access_token"];
   if (typeof access !== "string" || access.trim().length === 0) return null;
@@ -338,12 +338,12 @@ export function antigravityAccessToken(parsed: unknown, now: Date): string | nul
   return access.trim();
 }
 
-export function antigravityVersion(output: string): string | null {
+function antigravityVersion(output: string): string | null {
   const match = /^\s*v?(\d{1,4}\.\d{1,4}\.\d{1,6})\s*$/m.exec(output);
   return match?.[1] ?? null;
 }
 
-export function antigravityAgent(version: string): string {
+function antigravityAgent(version: string): string {
   return `antigravity/cli/${version}`;
 }
 

@@ -29,7 +29,7 @@ export function joinFile(root: string): string {
   return join(root, JOIN_FILENAME);
 }
 
-export function deviceKeyFile(root: string): string {
+function deviceKeyFile(root: string): string {
   return join(root, DEVICE_KEY_FILENAME);
 }
 

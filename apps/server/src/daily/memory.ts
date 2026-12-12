@@ -21,7 +21,7 @@ export interface CleanupPolicy {
   episodicRetentionDays: number | null;
 }
 
-export interface CleanupReport {
+interface CleanupReport {
   removed: number;
   bytes: number;
   skipped: string[];

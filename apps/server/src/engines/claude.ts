@@ -25,7 +25,7 @@ export const CLAUDE_ENGINE = {
   idleMs: CLAUDE_IDLE_MS,
 } as const;
 
-export type ClaudeSignIn = {
+type ClaudeSignIn = {
   readonly signedIn: boolean;
   readonly kind: string;
 };
@@ -43,7 +43,7 @@ export function readClaudeSignIn(result: unknown): ClaudeSignIn {
   return { signedIn: state === "authenticated", kind: parts.join(" ") };
 }
 
-export type ClaudeCli = {
+type ClaudeCli = {
   readonly installed: boolean;
   readonly version: string | null;
   readonly checked?: readonly string[];

@@ -4,7 +4,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { MoveFolder } from "@chaeyn/maru-protocol";
 import { readVaultSetting } from "../vault/host.js";
 
-export interface DataWalk {
+interface DataWalk {
   readonly bytes: number;
   readonly links: readonly string[];
 }
@@ -24,7 +24,7 @@ export async function walkData(dataDir: string): Promise<DataWalk> {
   return { bytes, links };
 }
 
-export interface OutsideInput {
+interface OutsideInput {
   readonly db: DatabaseSync;
   readonly dataDir: string;
   readonly links: readonly string[];

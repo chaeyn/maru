@@ -9,8 +9,8 @@ import { loadCatalog, shippedCatalogRoot, type CatalogEntry } from "../plugins/c
 import { readPluginRecord } from "../plugins/install.js";
 import { listConnectors, readConnector } from "./connectors.js";
 
-export type ConnectReason = "install" | "sign-in" | "permission";
-export type ConnectSource = "call" | "routine" | "propose";
+type ConnectReason = "install" | "sign-in" | "permission";
+type ConnectSource = "call" | "routine" | "propose";
 
 export interface ConnectIntent {
   readonly plugin: string | null;
@@ -21,7 +21,7 @@ export interface ConnectIntent {
   readonly title: string;
 }
 
-export interface ConnectDraft {
+interface ConnectDraft {
   readonly conversationId: string;
   readonly turnId: string | null;
   readonly botId: string | null;
@@ -34,14 +34,14 @@ export interface ConnectDraft {
   readonly source: ConnectSource;
 }
 
-export interface AddedConnection {
+interface AddedConnection {
   readonly id: string;
   readonly connector: string;
   readonly label: string;
   readonly plugin: string | null;
 }
 
-export interface ConnectContinuation {
+interface ConnectContinuation {
   readonly conversationId: string;
   readonly prompt: string;
 }

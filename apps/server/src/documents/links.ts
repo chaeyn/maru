@@ -14,13 +14,13 @@ export interface LinkTarget {
   readonly aliases: readonly string[];
 }
 
-export interface ParsedLink {
+interface ParsedLink {
   readonly kind: "link" | "embed";
   readonly toDocument: string | null;
   readonly targetText: string;
 }
 
-export interface ParsedBody {
+interface ParsedBody {
   readonly links: readonly ParsedLink[];
   readonly media: readonly string[];
 }

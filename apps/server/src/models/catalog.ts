@@ -1,6 +1,6 @@
 import type { ModelInfo } from "@chaeyn/maru-protocol";
 
-export type ModelFacts = {
+type ModelFacts = {
   readonly efforts: readonly string[];
   readonly contextWindow: number | null;
   readonly images: boolean;
@@ -15,7 +15,7 @@ export function shippedModels(provider: string): readonly ModelInfo[] | null {
   return SHIPPED[provider] ?? null;
 }
 
-export function modelFacts(id: string): ModelFacts | null {
+function modelFacts(id: string): ModelFacts | null {
   return claudeFacts(id) ?? openaiFacts(id);
 }
 

@@ -4,10 +4,10 @@ export const BROWSER_HISTORY_MAX = 500
 
 export const BROWSER_INPUT_MAX = 2048
 
-export const BROWSER_ZOOM_MIN = 0.5
-export const BROWSER_ZOOM_MAX = 3
+const BROWSER_ZOOM_MIN = 0.5
+const BROWSER_ZOOM_MAX = 3
 export const BROWSER_ZOOM_STEP = 0.1
-export const BROWSER_ZOOM_DEFAULT = 1
+const BROWSER_ZOOM_DEFAULT = 1
 
 export type BrowserHistoryEntry = {
   readonly url: string

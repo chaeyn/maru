@@ -144,7 +144,7 @@ function viewMap(doc: Y.Doc, viewId: string): Y.Map<unknown> | null {
   return null
 }
 
-export function viewRecord(view: ViewDef): Record<string, unknown> {
+function viewRecord(view: ViewDef): Record<string, unknown> {
   const record: Record<string, unknown> = { id: view.id, name: view.name, type: view.type }
   if (view.filters.length > 0) record.filters = view.filters.map((filter) => filterRecord(filter))
   if (view.sorts.length > 0) {

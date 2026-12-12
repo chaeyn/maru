@@ -9,7 +9,7 @@ const RESULT_MAX = 20_000;
 const TASK_TOOLS = ["exec", "task", "run_task"] as const;
 const PROMPT_FIELDS = ["prompt", "task", "input", "message", "query"] as const;
 
-export type TaskPlan = { readonly kind: "run"; readonly prompt: string } | { readonly kind: "refuse"; readonly text: string };
+type TaskPlan = { readonly kind: "run"; readonly prompt: string } | { readonly kind: "refuse"; readonly text: string };
 
 export function planTask(args: Record<string, unknown>): TaskPlan {
   const task = typeof args["task"] === "string" ? args["task"].trim() : "";

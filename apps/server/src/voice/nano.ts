@@ -5,7 +5,7 @@ import { NANO_DIR, RUNTIME_DIR } from "./pinned.js";
 import type { SttEngine } from "./registry.js";
 import { resident, workerScript } from "./resident.js";
 
-export const NANO_MEMORY_CAP_BYTES = 2 * 1024 ** 3;
+const NANO_MEMORY_CAP_BYTES = 2 * 1024 ** 3;
 const BASE_TIMEOUT_MS = 120_000;
 const BYTES_PER_SECOND = VOICE_SAMPLE_RATE * 2;
 

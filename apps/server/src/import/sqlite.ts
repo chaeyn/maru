@@ -15,7 +15,7 @@ const MAX_EVENT_BYTES = 4_194_304;
 
 type Row = Record<string, SQLOutputValue>;
 
-export interface DatabaseSession {
+interface DatabaseSession {
   readonly key: string;
   readonly lines: readonly string[];
   readonly updatedAt: string | null;
@@ -24,7 +24,7 @@ export interface DatabaseSession {
   readonly members: readonly string[];
 }
 
-export interface StateDatabase {
+interface StateDatabase {
   readonly jobs: readonly Record<string, unknown>[];
   readonly heads: ReadonlyMap<string, readonly string[]>;
 }

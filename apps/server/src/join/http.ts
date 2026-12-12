@@ -9,7 +9,7 @@ import { NO_SECRETS } from "./secrets.js";
 
 const SECRET_METHODS: ReadonlySet<MethodName> = new Set(["account.add", "connection.add", "connection.update"]);
 
-export interface JoinGate {
+interface JoinGate {
   readonly link: PrimaryLink;
   readonly cache: () => SettingsCache | null;
   readonly workers: () => number;

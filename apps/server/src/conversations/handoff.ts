@@ -74,7 +74,7 @@ export function registerHandoffs(): void {
   });
 }
 
-export function noteMentions(host: LoopHost, post: DirectPost): void {
+function noteMentions(host: LoopHost, post: DirectPost): void {
   const conversation = conversationOf(host.db, post.conversationId);
   if (conversation === null || conversation.kind !== "main") return;
   const roster = liveBotsExcept(host.db, conversation.botId);

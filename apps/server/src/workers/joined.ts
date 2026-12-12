@@ -9,12 +9,12 @@ import { requireRunnable, type Runnable } from "../runs/runs.js";
 export type JoinedDevice = Extract<Device, { kind: "joined" }>;
 export type WorkerDevice = Runnable | JoinedDevice;
 
-export type JoinedStart =
+type JoinedStart =
   | { readonly state: "running"; readonly tmux: string }
   | { readonly state: "failed"; readonly problem: string }
   | { readonly state: "offline"; readonly problem: string };
 
-export interface JoinedLaunch {
+interface JoinedLaunch {
   readonly worker: string;
   readonly engine: LaunchEngine;
   readonly folder: string;
@@ -58,7 +58,7 @@ export async function stopOnJoined(db: DatabaseSync, device: JoinedDevice, tmux:
   await deviceAsks(db).ask(device.id, "worker.stop", { tmux });
 }
 
-export interface JoinedAcpStart {
+interface JoinedAcpStart {
   readonly worker: string;
   readonly engine: string;
   readonly folder: string;

@@ -1,6 +1,6 @@
 import { SIDEBAR_WIDTH } from './panelWidths'
 
-export const ROSTER_WIDE_MIN = 260
+const ROSTER_WIDE_MIN = 260
 
 export const ROSTER_MEDIUM_MIN = SIDEBAR_WIDTH.min
 

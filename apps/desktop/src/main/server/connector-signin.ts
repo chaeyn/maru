@@ -8,7 +8,7 @@ import {
 import type { ServerConnectorResult } from '../../shared/server-connectors'
 import type { ConnectorSignIn } from './connectors'
 
-export type DesktopSignInDeps = {
+type DesktopSignInDeps = {
   open: (url: string) => Promise<boolean>
   fetch?: typeof fetch
   env?: NodeJS.ProcessEnv

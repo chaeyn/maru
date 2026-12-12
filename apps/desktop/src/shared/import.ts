@@ -49,7 +49,7 @@ export function importNeedsBot(source: ImportSourceId): boolean {
   return source !== 'grok-bot'
 }
 
-export type ImportPlaceOption = { id: string; label: string }
+type ImportPlaceOption = { id: string; label: string }
 
 export function importPlaces(
   choices: readonly DeviceChoice[],

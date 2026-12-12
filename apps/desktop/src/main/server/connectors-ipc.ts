@@ -17,7 +17,7 @@ import type { ServerConnectorsService } from './connectors'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ServerConnectorsIpcDeps = {
+type ServerConnectorsIpcDeps = {
   ipc: IpcMainLike
   service: ServerConnectorsService
   getWindow: () => BrowserWindow | null

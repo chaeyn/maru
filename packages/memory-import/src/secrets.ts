@@ -38,7 +38,7 @@ export function findSecrets(text: string): SecretKind[] {
   return [...kinds];
 }
 
-export type StringLeaf = { field: string; value: string };
+type StringLeaf = { field: string; value: string };
 
 export function* stringLeaves(value: unknown, field = ""): Generator<StringLeaf> {
   if (typeof value === "string") {

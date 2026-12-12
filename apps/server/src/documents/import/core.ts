@@ -31,11 +31,11 @@ import { emptyTallies, parseTallies, type PossibleDocument, type Tallies } from 
 import type { ConvertedDocument, ImportCounts, ImportKind, ImportRole, DocumentImportReader } from "./types.js";
 import { listOf, documentShape, propsJson, recordOf, writeImportedDocument, type DocumentDraft } from "./write.js";
 
-export const DOCUMENT_IMPORT_BATCH = 50;
+const DOCUMENT_IMPORT_BATCH = 50;
 
-export type ImportCall = (params: Params<"document.import">) => Promise<Result<"document.import">>;
+type ImportCall = (params: Params<"document.import">) => Promise<Result<"document.import">>;
 
-export interface RunDocumentImportOptions {
+interface RunDocumentImportOptions {
   readonly batchSize?: number;
   readonly afterBatch?: (index: number) => void;
 }

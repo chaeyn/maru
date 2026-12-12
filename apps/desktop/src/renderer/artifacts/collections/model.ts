@@ -67,7 +67,7 @@ export type CollectionRow = {
   readonly updated: string
 }
 
-export type BoardColumn = {
+type BoardColumn = {
   readonly id: string
   readonly name: string
   readonly value: string | null
@@ -89,7 +89,7 @@ const ORDER_TYPES = new Set<PropertyType>([
   'updated',
 ])
 
-export function isPropertyType(value: unknown): value is PropertyType {
+function isPropertyType(value: unknown): value is PropertyType {
   return typeof value === 'string' && (PROPERTY_TYPES as readonly string[]).includes(value)
 }
 
@@ -97,7 +97,7 @@ export function isReadOnly(type: PropertyType): boolean {
   return type === 'created' || type === 'updated' || type === 'snapshot'
 }
 
-export function propertyId(name: string): string {
+function propertyId(name: string): string {
   const slug = name
     .trim()
     .toLowerCase()

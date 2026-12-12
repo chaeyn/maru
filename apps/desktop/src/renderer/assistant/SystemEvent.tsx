@@ -13,7 +13,7 @@ import type { Work } from './timeline'
 import { WorkTrace } from './WorkTrace'
 import { useT } from '../i18n'
 
-export type SystemEventActionHandler = (action: SystemEventAction, event: SystemEventModel) => void
+type SystemEventActionHandler = (action: SystemEventAction, event: SystemEventModel) => void
 
 const selectIndexAgents = (state: AssistantState) => state.index.agents
 

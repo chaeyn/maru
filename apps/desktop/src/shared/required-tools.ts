@@ -1,14 +1,14 @@
 export type ToolId = 'tmux'
 
-export type ToolLevel = 'required' | 'optional'
+type ToolLevel = 'required' | 'optional'
 
 export type HostOs = 'darwin' | 'linux' | 'windows' | 'unknown'
 
 export type PackageManager = 'brew' | 'apt' | 'dnf' | 'pacman' | 'zypper' | 'none'
 
-export type ToolDetect = { readonly kind: 'bin'; readonly name: string }
+type ToolDetect = { readonly kind: 'bin'; readonly name: string }
 
-export interface ToolInstallRecipes {
+interface ToolInstallRecipes {
   readonly brew?: string
   readonly apt?: string
   readonly dnf?: string
@@ -48,10 +48,6 @@ export const REQUIRED_TOOLS: readonly RequiredTool[] = [
   },
 ]
 
-export function toolById(id: ToolId): RequiredTool | undefined {
-  return REQUIRED_TOOLS.find((tool) => tool.id === id)
-}
-
 export function toolsForOs(os: HostOs): readonly RequiredTool[] {
   return REQUIRED_TOOLS.filter((tool) => tool.platforms.includes(os))
 }
@@ -90,11 +86,6 @@ export function installCommandFor(
   return tool.install.other ?? null
 }
 
-export interface ToolPresence {
-  readonly id: ToolId
-  readonly present: boolean
-}
-
 export function setupProbeScript(): string {
   const bins = REQUIRED_TOOLS.map((tool) => {
     const name = tool.detect.name
@@ -130,7 +121,7 @@ function shellToken(value: string): string {
   return /^[A-Za-z0-9._/=:@%+-]+$/.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`
 }
 
-export type BackgroundState = 'present' | 'installing' | 'installed' | 'failed' | 'manual'
+type BackgroundState = 'present' | 'installing' | 'installed' | 'failed' | 'manual'
 
 export interface BackgroundTool {
   readonly id: 'tmux' | 'cua-driver'
@@ -155,7 +146,7 @@ function boundedText(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 && value.length <= TEXT_MAX ? value : null
 }
 
-export function parseBackgroundStatus(json: string): readonly BackgroundTool[] {
+function parseBackgroundStatus(json: string): readonly BackgroundTool[] {
   let parsed: unknown
   try {
     parsed = JSON.parse(json)

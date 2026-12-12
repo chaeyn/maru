@@ -23,7 +23,7 @@ export interface DocumentRow {
   readonly name: string | null;
 }
 
-export interface StoredUpdate {
+interface StoredUpdate {
   readonly seq: number;
   readonly bytes: Uint8Array;
 }

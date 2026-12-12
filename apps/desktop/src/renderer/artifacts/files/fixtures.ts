@@ -18,9 +18,9 @@ function pdfText(lines: readonly string[]): string {
   ].join('\n')
 }
 
-export type PdfLink = { readonly rect: readonly number[]; readonly uri: string }
+type PdfLink = { readonly rect: readonly number[]; readonly uri: string }
 
-export function samplePdf(
+function samplePdf(
   pages: readonly (readonly string[])[],
   links: readonly (readonly PdfLink[])[] = [],
 ): Uint8Array {

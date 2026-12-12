@@ -33,7 +33,7 @@ import {
 import { MaruServerCallError, type ServerRoster } from './client'
 import { toServerMachine } from './devices'
 
-export type ServerWorkersDeps = {
+type ServerWorkersDeps = {
   call<M extends MethodName>(method: M, params: Params<M>): Promise<Result<M>>
   connected(): boolean
   roster?: () => ServerRoster

@@ -3,7 +3,7 @@ import { isAbsolute, join, relative, sep } from "node:path";
 import { ARTIFACT_FILE_LIMIT, artifactPath, nfc, parse } from "@chaeyn/maru-protocol";
 import { MethodError } from "../protocol/errors.js";
 
-export interface CollectedArtifactFile {
+interface CollectedArtifactFile {
   readonly path: string;
   readonly absolute: string;
   readonly size: number;

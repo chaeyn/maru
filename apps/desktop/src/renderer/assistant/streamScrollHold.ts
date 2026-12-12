@@ -19,15 +19,15 @@ export function cancelProgrammaticScroll(programmatic: ProgrammaticScroll): void
 const AWAY_KEYS = new Set(['ArrowUp', 'PageUp', 'Home'])
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
 
-export function keyScrollsAway(key: string): boolean {
+function keyScrollsAway(key: string): boolean {
   return AWAY_KEYS.has(key)
 }
 
-export function keyClaimsScroll(key: string): boolean {
+function keyClaimsScroll(key: string): boolean {
   return SCROLL_KEYS.has(key)
 }
 
-export type ScrollIntent = { cancel: true; away: boolean }
+type ScrollIntent = { cancel: true; away: boolean }
 
 export function keyboardScrollIntent(key: string, modified: boolean): ScrollIntent | null {
   if (modified || !keyClaimsScroll(key)) return null

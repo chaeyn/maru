@@ -10,7 +10,7 @@ export interface Pinned {
 export const NANO_DIR = "cohere-nano";
 export const RUNTIME_DIR = "runtime";
 export const CANORA_DIR = "canora-korean";
-export const NANO_FILES = ["preprocessor.onnx", "encoder.int8.onnx", "decoder.int8.onnx", "vocab.txt"] as const;
+const NANO_FILES = ["preprocessor.onnx", "encoder.int8.onnx", "decoder.int8.onnx", "vocab.txt"] as const;
 
 const NANO = "https://huggingface.co/AugmentedHearing/cohere-transcribe-2.0-nano-onnx/resolve/c0ae7fc1dd08f12e7bc4a381a08b271e0e9a7632";
 const CANORA = "https://huggingface.co/empiriolabsai/canora-korean/resolve/ad11531a683672b83385582ac4321a30ebb4d182";

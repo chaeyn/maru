@@ -11,7 +11,7 @@ import {
 import { SERVER_DIR } from '../setup/server-install'
 import type { ServerSettingsSource } from './settings'
 
-export const TEST_MESSAGE = 'Maru moved to a new main device. Reply with one short sentence.'
+const TEST_MESSAGE = 'Maru moved to a new main device. Reply with one short sentence.'
 
 const TERMINAL = new Set<Turn['state']>(['done', 'error', 'stopped', 'interrupted'])
 
@@ -42,7 +42,7 @@ export async function readTally(
   }
 }
 
-export type TestMessageDeps = {
+type TestMessageDeps = {
   source: Pick<ServerSettingsSource, 'call'>
   newId: () => string
   pollMs: number
@@ -94,7 +94,7 @@ export async function sendTestMessage(
   }
 }
 
-export function oldMainCommand(action: OldMainAction): string {
+function oldMainCommand(action: OldMainAction): string {
   return OLD_MAIN_COMMANDS[action]
 }
 

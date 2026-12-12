@@ -88,7 +88,7 @@ export async function runSoul(args: SoulArgs, socketPath: string, options: RunOp
   }
 }
 
-export function formatChanges(changes: readonly SoulChange[]): string {
+function formatChanges(changes: readonly SoulChange[]): string {
   if (changes.length === 0) return "no SOUL changes\n";
   return changes
     .map((change) => `${change.id}  ${change.createdAt}  ${SOUL_HEADINGS[change.section]}  ${change.source}  ${change.status}  ${oneLine(change.after)}\n`)

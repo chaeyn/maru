@@ -6,14 +6,14 @@ import { MethodError } from "../protocol/errors.js";
 import { SERVICE_TITLE, settingsPath, type ICloudAccess, type ICloudWaiting, type MacICloud } from "./device.js";
 import { ICLOUD_SERVICES, macTool, macToolList, type ICloudService } from "./tools.js";
 
-export const MAC_CONNECTOR = "icloud-mac";
-export const MAC_PLUGIN = "icloud";
-export const MAC_FIELD = "mac";
+const MAC_CONNECTOR = "icloud-mac";
+const MAC_PLUGIN = "icloud";
+const MAC_FIELD = "mac";
 
 const ACCESS_ANSWER_MS = 300_000;
 const CALL_ANSWER_MS = 120_000;
 
-export interface MacICloudRoute {
+interface MacICloudRoute {
   readonly db: () => DatabaseSync | null;
   readonly asks: () => DeviceAsks | null;
   readonly local: MacICloud | null;

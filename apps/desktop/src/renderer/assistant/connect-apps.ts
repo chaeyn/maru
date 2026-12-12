@@ -132,7 +132,7 @@ function store(heading: string, sections: readonly AppSection[]): AppStore {
   }
 }
 
-export type IncludedItem = {
+type IncludedItem = {
   readonly key: string
   readonly title: string
   readonly icon: string
@@ -176,7 +176,7 @@ function skillLabel(name: string): string {
   return trimmed
 }
 
-export type Attention = {
+type Attention = {
   readonly connector: ServerConnector
   readonly connection: ServerConnection
 }
@@ -299,7 +299,7 @@ function byTitle(left: ServerCatalogPlugin, right: ServerCatalogPlugin): number 
   return left.title < right.title ? -1 : left.title > right.title ? 1 : 0
 }
 
-export const MAC_CONNECTOR = 'icloud-mac'
+const MAC_CONNECTOR = 'icloud-mac'
 export const IPHONE_CONNECTOR = 'iphone'
 
 export const DEVICE_FIELDS: Readonly<Record<string, string>> = {

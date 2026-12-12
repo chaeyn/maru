@@ -4,7 +4,7 @@ import type { PrimaryAddress } from "./primary.js";
 
 const PAIR_TIMEOUT_MS = 15_000;
 
-export interface PairInput {
+interface PairInput {
   readonly primary: PrimaryAddress;
   readonly code: string;
   readonly publicKey: string;

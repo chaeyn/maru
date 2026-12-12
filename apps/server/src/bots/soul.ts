@@ -27,19 +27,19 @@ import { readBot } from "./bots.js";
 
 export type SoulHost = Pick<Services, "db" | "hub" | "now" | "dataDir" | "vault">;
 
-export interface ParsedSoul {
+interface ParsedSoul {
   readonly sections: SoulSections;
   readonly extra: string;
 }
 
 type ChangeSource = SoulChange["source"];
 
-export const SOUL_PROMPT_LINE =
+const SOUL_PROMPT_LINE =
   "This is what you learned about your own job. Keep it current with maru soul set. When it conflicts with Instructions, follow Instructions.";
-export const SOUL_NOTE_LINE = "Your ongoing work and where your outputs live are sent with each turn, not here.";
-export const SOUL_EMPTY_LINE =
+const SOUL_NOTE_LINE = "Your ongoing work and where your outputs live are sent with each turn, not here.";
+const SOUL_EMPTY_LINE =
   "Your SOUL is empty. In a turn the person started, fill in Role, In scope, and Out of scope from your instructions with maru soul set.";
-export const COPY_RUN = 60;
+const COPY_RUN = 60;
 
 const STANDING: ReadonlySet<SoulSection> = new Set(["role", "in-scope", "out-of-scope", "how-i-work"]);
 const STANDING_SECTIONS: readonly SoulSection[] = SOUL_SECTIONS.filter((section) => STANDING.has(section));
@@ -99,7 +99,7 @@ export function renderSoul(soul: ParsedSoul, sections: readonly SoulSection[] = 
   return `${lead.length === 0 ? "" : `${lead}\n\n`}${body}${tail.length === 0 ? "" : `\n${tail}\n`}`;
 }
 
-export function soulBytes(value: string): number {
+function soulBytes(value: string): number {
   return Buffer.byteLength(value, "utf8");
 }
 
@@ -204,7 +204,7 @@ export async function updateSoul(host: SoulHost, caller: Caller, params: Params<
   });
 }
 
-export interface SoulProposal {
+interface SoulProposal {
   readonly botId: string;
   readonly section: SoulSection;
   readonly text: string;

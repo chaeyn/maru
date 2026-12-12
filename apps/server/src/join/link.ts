@@ -13,9 +13,9 @@ import {
 import { WebSocket, type RawData } from "ws";
 import type { JoinState } from "../daemon/status.js";
 
-export const RETRY_MS = 1_000;
-export const MAX_RETRY_MS = 30_000;
-export const IDLE_MS = 60_000;
+const RETRY_MS = 1_000;
+const MAX_RETRY_MS = 30_000;
+const IDLE_MS = 60_000;
 const CLOSE_GOING_AWAY = 1001;
 const CLOSE_UNSUPPORTED = 1003;
 const CLOSE_ABNORMAL = 1006;
@@ -27,7 +27,7 @@ const HELLO_ID = 1;
 
 export type LinkLog = (level: "info" | "error", event: string, fields?: Readonly<Record<string, string | number>>) => void;
 
-export interface LinkOptions {
+interface LinkOptions {
   readonly socketUrl: string;
   readonly device: string;
   readonly privateKey: KeyObject;

@@ -311,12 +311,12 @@ function insertAccount(db: DatabaseSync, params: Extract<Params<"account.add">, 
   return account;
 }
 
-export type AccountSkip =
+type AccountSkip =
   | { readonly kind: "status"; readonly status: "needs-sign-in" | "unusable" | "plan-sharing-not-granted" | "signed-out" | "signed-in"; readonly error: string }
   | { readonly kind: "usage-limit"; readonly skipUntil: string; readonly error: string }
   | { readonly kind: "quota"; readonly skipUntil: string; readonly error: string };
 
-export type FailureDecision =
+type FailureDecision =
   | { readonly kind: "none" }
   | { readonly kind: "entry" }
   | { readonly kind: "clock" }

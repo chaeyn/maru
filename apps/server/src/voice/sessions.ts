@@ -26,7 +26,7 @@ export const VOICE_IDLE_MS = 30_000;
 
 export type After = (ms: number, run: () => void) => () => void;
 
-export interface VoiceOptions {
+interface VoiceOptions {
   readonly stt: readonly SttEngine[];
   readonly tts?: readonly TtsEngine[];
   readonly chosen?: () => ReadonlySet<string>;

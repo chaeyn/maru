@@ -1,6 +1,6 @@
 import { MEMORY_FACTS_SOFT_CAP_CHARS, MEMORY_RECALL_ROOM_CHARS } from './memory-layout'
 
-export interface MemoryItem {
+interface MemoryItem {
   readonly index: number
   readonly text: string
   readonly date: string | null
@@ -26,7 +26,7 @@ export interface SupersededFactItem {
   readonly source: 'superseded' | 'facts'
 }
 
-export const MEMORY_ITEM_TEXT_CAP = 240
+const MEMORY_ITEM_TEXT_CAP = 240
 
 const HEADING = /^\s{0,3}#{1,6}(\s|$)/
 const MARKER = /^\s*(?:[-*+]|\d+[.)])\s+/
@@ -123,22 +123,22 @@ export function activeText(source: string): string {
   return withoutLines(source, retired)
 }
 
-export function itemKey(text: string): string {
+function itemKey(text: string): string {
   return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
 }
 
-export function formatFactLine(text: string, date: string | null, prefix = '- '): string {
+function formatFactLine(text: string, date: string | null, prefix = '- '): string {
   const clean = text.replace(/\s+/g, ' ').trim()
   const suffix = date ? ` (as of ${date})` : ''
   return `${prefix}${clean}${suffix}`
 }
 
-export function appendLine(source: string, line: string): string {
+function appendLine(source: string, line: string): string {
   if (source.length === 0) return `${line}\n`
   return `${source.endsWith('\n') ? source : `${source}\n`}${line}\n`
 }
 
-export function newestFirst(items: readonly MemoryItem[]): MemoryItem[] {
+function newestFirst(items: readonly MemoryItem[]): MemoryItem[] {
   let carried = ''
   const dated = items.map((item) => {
     if (item.date !== null && item.date > carried) carried = item.date

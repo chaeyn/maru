@@ -140,7 +140,7 @@ export interface LocalCapacity {
   readonly cores: number;
 }
 
-export interface PlaceHost {
+interface PlaceHost {
   readonly db: DatabaseSync;
   readonly folderExists?: (folder: string) => boolean;
   readonly localCapacity?: () => LocalCapacity;
@@ -160,28 +160,28 @@ export interface WorkerPlace {
   readonly reason?: string;
 }
 
-export interface RunProbe {
+interface RunProbe {
   readonly exitCode: number | null;
   readonly reopened: boolean;
 }
 
-export interface RunView {
+interface RunView {
   readonly run: RunFact;
   readonly turnEnded: boolean;
 }
 
-export interface WorkerWatcher {
+interface WorkerWatcher {
   start(): void;
   stop(): Promise<void>;
 }
 
-export interface ScreenReading {
+interface ScreenReading {
   readonly reason: string | null;
   readonly answered: EnginePrompt | null;
   readonly screen: string;
 }
 
-export interface OpenRun {
+interface OpenRun {
   readonly source: RunsSource;
   readonly target: TmuxTarget;
   readonly id: RunId;
@@ -305,7 +305,7 @@ function assertTakesModel(engine: string | undefined): void {
   }
 }
 
-export function waitingProgressOf(placement: Extract<Placement, { placed: false }>): string {
+function waitingProgressOf(placement: Extract<Placement, { placed: false }>): string {
   return `${placement.reason}. ${placement.choices.join("; ")}`.slice(0, PROGRESS_MAX);
 }
 
@@ -502,7 +502,7 @@ async function codexSignInNeeded(host: WorkerHost, device: Device, engine: strin
   return `Codex is not signed in on ${device.name}. Run codex login on ${device.name}, then rerun the Worker.`.slice(0, PROGRESS_MAX);
 }
 
-export function awaitsCodexSignIn(worker: Worker): boolean {
+function awaitsCodexSignIn(worker: Worker): boolean {
   return worker.status === "needs-input" && worker.tmux === null && worker.capabilities.includes("rerun") && workerEngineName(worker.engine) === "codex";
 }
 
@@ -572,7 +572,7 @@ export function parseRunProbe(stdout: string): RunProbe {
   return { exitCode: exit === undefined ? null : exitCodeOf(exit.slice(5)), reopened: lines.includes("reopened") };
 }
 
-export async function readRunFact(host: WorkerHost, worker: Worker): Promise<RunView | null> {
+async function readRunFact(host: WorkerHost, worker: Worker): Promise<RunView | null> {
   const reading = await readRunReading(host, worker);
   return reading === null ? null : reading.view;
 }

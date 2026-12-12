@@ -3,7 +3,7 @@ import type { AssistantStore } from './store'
 
 const LEGACY_KEY = 'maru.messageQueue'
 
-export type LegacyQueue = { sessionKey: string; texts: string[] }
+type LegacyQueue = { sessionKey: string; texts: string[] }
 
 function parseLegacy(raw: string | null): LegacyQueue[] {
   if (!raw) return []

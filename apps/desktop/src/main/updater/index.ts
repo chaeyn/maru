@@ -1,9 +1,4 @@
-export { createUpdaterSettingsStore, type UpdaterSettingsStore } from './settings'
-export { readUpdateEligibility, isMacAppCodeSigned } from './eligibility'
-export {
-  createUpdaterService,
-  loadElectronAutoUpdater,
-  type AutoUpdaterLike,
-  type UpdaterService,
-} from './service'
+export { createUpdaterSettingsStore } from './settings'
+export { readUpdateEligibility } from './eligibility'
+export { createUpdaterService, loadElectronAutoUpdater } from './service'
 export { registerUpdaterIpc } from './ipc'

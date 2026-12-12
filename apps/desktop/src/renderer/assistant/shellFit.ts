@@ -1,4 +1,4 @@
-export const RAIL_CHAT_MIN = 240
+const RAIL_CHAT_MIN = 240
 
 export function shellRailOpen(_savedOpen: boolean): boolean {
   return false
@@ -18,7 +18,7 @@ export function sidebarFoldsForOpenRail(input: ShellFitInput): boolean {
   return input.windowWidth < input.sidebarWidth + input.railWidth + RAIL_CHAT_MIN
 }
 
-export type SidebarToggle = 'toggle' | 'expand-and-close-rail'
+type SidebarToggle = 'toggle' | 'expand-and-close-rail'
 
 export function sidebarToggleAction(input: ShellFitInput): SidebarToggle {
   const visuallyCollapsed = input.userCollapsed || sidebarFoldsForOpenRail(input)

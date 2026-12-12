@@ -46,7 +46,7 @@ export function jevClient(key: string, fetch: FetchLike): JevClient {
   return jevFactory(key, fetch);
 }
 
-export interface TypesafeServices {
+interface TypesafeServices {
   readonly db: DatabaseSync;
   readonly secrets: SecretStore;
   readonly fetch: FetchLike;

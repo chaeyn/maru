@@ -370,7 +370,7 @@ export type SubscriptionProvider = 'chatgpt' | SubscriptionEngine | HttpProvider
 
 export type SubscriptionRingTone = 'ok' | 'warn' | 'muted'
 
-export type SubscriptionStatusPresentation = {
+type SubscriptionStatusPresentation = {
   readonly tone: SubscriptionRingTone
   readonly label: string
 }
@@ -674,13 +674,9 @@ export const SUBSCRIPTIONS_CHANNELS = {
   rename: 'subscriptions:rename',
 } as const
 
-export const CLAUDE_SIGN_IN_CODE = /^[A-Za-z0-9_#.~-]{8,512}$/
-export const PASTE_SIGN_IN_CODE = /^[!-~]{8,2048}$/
+const CLAUDE_SIGN_IN_CODE = /^[A-Za-z0-9_#.~-]{8,512}$/
+const PASTE_SIGN_IN_CODE = /^[!-~]{8,2048}$/
 export const SIGN_IN_CODE_MAX = 4096
-
-export function isClaudeSignInCode(code: string): boolean {
-  return CLAUDE_SIGN_IN_CODE.test(code)
-}
 
 function signInJsonOf(code: string): Record<string, unknown> | null {
   if (code.length > SIGN_IN_CODE_MAX) return null
@@ -706,7 +702,7 @@ export function isSignInCodeFor(engine: SubscriptionEngine, code: string): boole
   return paste?.acceptsUrl ? PASTE_SIGN_IN_CODE.test(code) : CLAUDE_SIGN_IN_CODE.test(code)
 }
 
-export const CHATGPT_USAGE_URL = 'https://chatgpt.com/#settings/Usage'
+const CHATGPT_USAGE_URL = 'https://chatgpt.com/#settings/Usage'
 
 export const EMPTY_SUBSCRIPTIONS_SNAPSHOT: SubscriptionsSnapshot = {
   servers: [],
@@ -900,7 +896,7 @@ export function deviceActionOf(
   return 'remove'
 }
 
-export function accountIdentityOf(entry: ServerAccountEntry): string | null {
+function accountIdentityOf(entry: ServerAccountEntry): string | null {
   const explicit = entry.identity?.trim()
   if (explicit) return explicit.toLowerCase()
   return extractAccountEmail(entry.account.label)

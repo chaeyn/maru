@@ -10,7 +10,7 @@ function utf8Bytes(text: string): number {
   return textEncoder.encode(text).length
 }
 
-export type WriteGateSink = {
+type WriteGateSink = {
   write(data: string): void
   resync(): void
 }

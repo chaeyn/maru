@@ -4,7 +4,7 @@ export const ACP_END_SIGNALS = ["turn-end", "agent-exit", "transport-close", "re
 
 export type AcpEndSignal = (typeof ACP_END_SIGNALS)[number];
 
-export type AcpEndRun = "succeeded" | "failed" | "stopped";
+type AcpEndRun = "succeeded" | "failed" | "stopped";
 
 export interface AcpEndInput {
   readonly code: number | null;
@@ -17,7 +17,7 @@ export interface AcpEndInput {
   readonly exitText: string;
 }
 
-export interface AcpEndDecision {
+interface AcpEndDecision {
   readonly run: AcpEndRun;
   readonly progress: string | null;
   readonly signal: AcpEndSignal;

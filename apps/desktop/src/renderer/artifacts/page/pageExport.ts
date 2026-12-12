@@ -23,7 +23,7 @@ export function isSaveChord(event: Chord): boolean {
   return event.key === 's' || event.key === 'S'
 }
 
-export function pageFromDoc(doc: Y.Doc): PageFile {
+function pageFromDoc(doc: Y.Doc): PageFile {
   const props: Record<string, unknown> = {}
   doc.getMap('props').forEach((value: unknown, key: string) => {
     props[key] = yToJson(value)

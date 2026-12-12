@@ -16,7 +16,7 @@ import {
 import { TEST_PLATFORM_ENV, keychainGuardActive, securityKeychain, type Keychain } from "./keychain.js";
 import { CREDENTIAL_NAME, isNotionSecretId, SECRETS_FILENAME } from "./names.js";
 
-export { CREDENTIAL_NAME, SECRETS_FILENAME };
+export {  SECRETS_FILENAME };
 
 const NO_KEY_LINUX =
   "no sealing key. On Linux the daemon reads a 32-byte systemd credential named maru-sealing-key from $CREDENTIALS_DIRECTORY, which `maru service install` sets up. That directory is not set, and `maru unlock` has not given a passphrase. Maru does not write a plain-text key file.";
@@ -48,7 +48,7 @@ export type SecretLog = (
   fields?: Readonly<Record<string, string | number>>,
 ) => void;
 
-export interface OpenSecretStoreOptions {
+interface OpenSecretStoreOptions {
   readonly filePath: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly platform?: NodeJS.Platform;

@@ -45,7 +45,7 @@ export function hookState(db: DatabaseSync): HookState {
   return created;
 }
 
-export function hookPath(id: string): string {
+function hookPath(id: string): string {
   return `/hooks/${id}`;
 }
 

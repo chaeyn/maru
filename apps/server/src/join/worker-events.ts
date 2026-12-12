@@ -9,7 +9,7 @@ import { openLocalSource } from "../runs/runs.js";
 import { liveWorkerDeltas } from "../workers/stream-relay.js";
 import type { DeviceRequestHandlers } from "./requests.js";
 
-export const WORKER_WATCH_MS = 5_000;
+const WORKER_WATCH_MS = 5_000;
 
 const EVENT_FRAME_BUDGET = 700_000;
 
@@ -33,7 +33,7 @@ export interface WorkerEventRow {
   readonly screen?: string | null;
 }
 
-export interface RecordedWorkerEvent {
+interface RecordedWorkerEvent {
   readonly worker: string;
   readonly tmux: string;
   readonly time: string;
@@ -56,7 +56,7 @@ interface DeviceWorkerRow {
 
 const SCREEN_CLEARED = "";
 
-export interface WorkerWatchOptions extends WorkerEventDeps {
+interface WorkerWatchOptions extends WorkerEventDeps {
   readonly fail?: (message: string) => void;
   readonly timer?: WorkerWatchTimer;
 }

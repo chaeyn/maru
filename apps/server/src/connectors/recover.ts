@@ -2,8 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import type { SecretStore } from "../secrets/store.js";
 import { listConnectors, testConnection, type McpClient } from "./connectors.js";
 
-export const RECOVERY_DELAYS_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000];
-export const RECOVERY_REPEAT_MS = 60 * 60_000;
+const RECOVERY_DELAYS_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000];
+const RECOVERY_REPEAT_MS = 60 * 60_000;
 const TICK_MS = 30_000;
 
 interface Host {

@@ -8,7 +8,6 @@ import {
   closeWorkspacePane,
   cycleTab,
   detachTab,
-  focusNeighborPane,
   focusPane,
   getWorkspaceState,
   mergePaneIntoTabs,
@@ -135,7 +134,7 @@ function setMaterial(material: WindowMaterial): void {
   appearanceStore.set({ ...appearanceStore.get(), material })
 }
 
-export function registerBuiltinPaletteActions(): void {
+function registerBuiltinPaletteActions(): void {
   if (builtinsRegistered) return
   builtinsRegistered = true
 
@@ -615,10 +614,6 @@ export function focusPaneById(paneId: string): void {
 
 export function movePaneByDirection(direction: 'left' | 'right' | 'up' | 'down'): void {
   focusAfter(moveFocusedPane(direction))
-}
-
-export function focusNeighborByDirection(direction: 'left' | 'right' | 'up' | 'down'): void {
-  focusAfter(focusNeighborPane(direction))
 }
 
 export function openUrlFromPalette(raw: string): void {

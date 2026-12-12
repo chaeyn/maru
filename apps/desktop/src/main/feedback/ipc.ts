@@ -15,17 +15,17 @@ type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
 type CapturedImage = { isEmpty(): boolean; toPNG(): Buffer }
 
-export type FeedbackWindow = {
+type FeedbackWindow = {
   isDestroyed(): boolean
   webContents: { capturePage(): Promise<CapturedImage> }
 }
 
-export type FeedbackCollected = {
+type FeedbackCollected = {
   readonly versions: FeedbackVersions
   readonly logs: readonly FeedbackLog[]
 }
 
-export type FeedbackIpcDeps = {
+type FeedbackIpcDeps = {
   readonly ipc: IpcMainLike
   readonly getWindow: () => FeedbackWindow | null
   readonly collect: () => Promise<FeedbackCollected>

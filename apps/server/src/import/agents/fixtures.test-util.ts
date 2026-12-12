@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { crc32 } from "node:zlib";
 
-export const SECRET = {
+const SECRET = {
   claudeUser: "token=fixture9claudeuser",
   claudeAssist: "token=fixture9claudeassist",
   claudeTool: "token=fixture9claudetool",

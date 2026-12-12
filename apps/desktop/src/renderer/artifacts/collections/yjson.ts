@@ -67,18 +67,6 @@ export function readArray(doc: Y.Doc, name: string): unknown {
   return yToJson(doc.getArray(name))
 }
 
-export function derivedFields(doc: Y.Doc): {
-  props: unknown
-  schema: unknown
-  views: unknown
-} {
-  return {
-    props: readMap(doc, 'props'),
-    schema: readMap(doc, 'schema'),
-    views: readArray(doc, 'views'),
-  }
-}
-
 export function replaceMap(map: Y.Map<unknown>, props: Record<string, unknown>): void {
   for (const key of [...map.keys()]) map.delete(key)
   for (const [key, item] of Object.entries(props)) map.set(key, toShared(item))

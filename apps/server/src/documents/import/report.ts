@@ -18,7 +18,7 @@ import type {
   SkippedItem,
 } from "./types.js";
 
-export interface ReportInput {
+interface ReportInput {
   readonly kind: ImportKind;
   readonly label: string;
   readonly runId: string;
@@ -43,13 +43,13 @@ export interface ReportInput {
   readonly titleOf: (documentId: string) => string;
 }
 
-export interface BuiltReport {
+interface BuiltReport {
   readonly markdown: string;
   readonly pass: string;
   readonly document: Record<string, unknown>;
 }
 
-export function safeLabel(label: string): string {
+function safeLabel(label: string): string {
   const cleaned = label.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^-+|-+$/g, "");
   const trimmed = cleaned.length === 0 ? "label" : cleaned;
   return trimmed.slice(0, 80);

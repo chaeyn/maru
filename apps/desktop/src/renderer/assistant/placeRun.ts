@@ -7,7 +7,7 @@ import {
   type ServerPlace,
 } from '../../shared/setup'
 
-export type StageState = 'waiting' | 'running' | 'done' | 'failed'
+type StageState = 'waiting' | 'running' | 'done' | 'failed'
 
 export interface StageRow {
   readonly stage: PlaceStage

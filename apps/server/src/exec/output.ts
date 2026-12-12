@@ -7,7 +7,7 @@ export const TYPED = "[typed]";
 const ESCAPE = String.fromCharCode(27);
 const ESCAPE_SEQUENCE = new RegExp(`${ESCAPE}(?:\\[[0-9;?]*[A-Za-z~]|.)`, "g");
 
-export const TYPED_MIN = 3;
+const TYPED_MIN = 3;
 
 export function tailOf(text: string, max = EXEC_OUTPUT_MAX): string {
   if (text.length <= max) return text;

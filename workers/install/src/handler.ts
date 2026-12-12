@@ -16,19 +16,19 @@ export type Bindings = {
   readonly BUCKET: R2Bucket;
 };
 
-export const FILES: Readonly<Record<string, string>> = {
+const FILES: Readonly<Record<string, string>> = {
   "/install.sh": "install.sh",
   "/llms.txt": "llms.txt",
 };
 
 export const CONTENT_TYPE = "text/plain; charset=utf-8";
 export const CACHE_CONTROL = "public, max-age=300";
-export const SITE_PREFIX = "site/";
-export const ASSET_CACHE_CONTROL = "public, max-age=3600";
+const SITE_PREFIX = "site/";
+const ASSET_CACHE_CONTROL = "public, max-age=3600";
 
 const HTML_TYPE = "text/html; charset=utf-8";
 
-export const SITE_TYPES: ReadonlyMap<string, string> = new Map([
+const SITE_TYPES: ReadonlyMap<string, string> = new Map([
   ["html", HTML_TYPE],
   ["css", "text/css; charset=utf-8"],
   ["js", "text/javascript; charset=utf-8"],
@@ -53,7 +53,7 @@ type Target = {
 const SITE_PATH =
   /^\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.([a-z0-9]+)$/;
 
-export function target(path: string): Target | undefined {
+function target(path: string): Target | undefined {
   const file = Object.hasOwn(FILES, path) ? FILES[path] : undefined;
   if (file !== undefined) {
     return { key: file, type: CONTENT_TYPE, cache: CACHE_CONTROL };

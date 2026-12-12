@@ -4,10 +4,10 @@ import { containsSecret } from "../tools/redact.js";
 import { activeItems, addItem, appendLine, itemKey, ITEM_TEXT_CAP, retireItem, type MemoryItem } from "./items.js";
 import { rank } from "./rank.js";
 
-export const CAPTURE_LIMIT = 5;
-export const CAPTURE_SHOWN = 12;
+const CAPTURE_LIMIT = 5;
+const CAPTURE_SHOWN = 12;
 
-export interface CapturedMemory {
+interface CapturedMemory {
   readonly text: string;
   readonly replaces: number | null;
 }

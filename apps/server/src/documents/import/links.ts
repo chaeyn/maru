@@ -8,7 +8,7 @@ export function sourceLink(label: string, sourceId: string, heading?: string): s
   return `[${label}](maru://source/${encodeURIComponent(sourceId)}${suffix})`;
 }
 
-export function documentLink(label: string, documentId: string, heading?: string): string {
+function documentLink(label: string, documentId: string, heading?: string): string {
   const suffix = heading === undefined || heading.length === 0 ? "" : `#${heading}`;
   return `[${label}](maru://document/${documentId}${suffix})`;
 }
@@ -43,7 +43,7 @@ export function canonicalBody(body: string, sourceToDocument: ReadonlyMap<string
   return whitespaceNormalize(resolved);
 }
 
-export interface UnresolvedLink {
+interface UnresolvedLink {
   readonly label: string;
   readonly target: string;
 }

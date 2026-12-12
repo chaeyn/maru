@@ -7,9 +7,9 @@ import { startTurn, type LoopHost } from "../loop/engine.js";
 const OPEN_RUN_LIMIT = 2;
 const KEPT_RUNS = 50;
 
-export type Accepted = "queued" | "dropped" | "gone";
+type Accepted = "queued" | "dropped" | "gone";
 
-export interface HookEvent {
+interface HookEvent {
   readonly name: string;
   readonly delivery: string | null;
   readonly text: string;

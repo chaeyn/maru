@@ -7,7 +7,7 @@ const SEARCH_LIMIT = 20;
 const MARK_BEFORE = "«";
 const MARK_AFTER = "»";
 
-export interface SearchDocument {
+interface SearchDocument {
   readonly id: string;
   readonly title: string;
   readonly path: string;
@@ -15,7 +15,7 @@ export interface SearchDocument {
   readonly updated: string;
 }
 
-export interface Backlink {
+interface Backlink {
   readonly id: string;
   readonly title: string;
   readonly kind: "link" | "embed" | "relation";

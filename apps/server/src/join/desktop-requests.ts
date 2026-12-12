@@ -7,9 +7,9 @@ import { readSessions, type DesktopContext } from "../desktop/session.js";
 import { MethodError } from "../protocol/errors.js";
 import type { DeviceRequestHandlers } from "./requests.js";
 
-export const IMAGE_PART_CHARS = 699_052;
+const IMAGE_PART_CHARS = 699_052;
 
-export interface DesktopRequestOptions {
+interface DesktopRequestOptions {
   readonly dataDir: string;
   readonly run?: CommandRunner;
   readonly mcp?: McpClient;

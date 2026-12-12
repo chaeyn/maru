@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 export const WHATS_NEW_SEEN_KEY = 'maru.whatsNew.seenVersion'
 
-export type WhatsNewDecision = 'record' | 'show' | 'none'
+type WhatsNewDecision = 'record' | 'show' | 'none'
 
 export function decideWhatsNew(input: {
   readonly current: string
@@ -30,7 +30,7 @@ export function writeSeenVersion(version: string): void {
   }
 }
 
-export type ReleaseNotes = { readonly version: string; readonly text: string }
+type ReleaseNotes = { readonly version: string; readonly text: string }
 
 export function useReleaseNotes(): ReleaseNotes | null {
   const [notes, setNotes] = useState<ReleaseNotes | null>(null)

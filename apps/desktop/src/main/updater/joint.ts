@@ -28,7 +28,7 @@ export function deviceResultOf(outcome: DeviceOutcome): UpdateDeviceResult | nul
   }
 }
 
-export const SERVER_RETURN_MS = 3 * 60 * 1000
+const SERVER_RETURN_MS = 3 * 60 * 1000
 export const SERVER_POLL_MS = 2000
 export const DEVICES_RETURN_MS = 3 * 60 * 1000
 

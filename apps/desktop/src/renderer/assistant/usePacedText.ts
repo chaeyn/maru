@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { streamGapMs } from '../../shared/stream-pace'
 
-export const REVEAL_CHARS_PER_SECOND = 90
+const REVEAL_CHARS_PER_SECOND = 90
 export const REVEAL_CATCH_UP_MS = 300
 
 export function nextShown(shown: number, text: string, elapsedMs: number): number {

@@ -1,6 +1,6 @@
 import { bindKv, type Kv, type KvBinding } from "./kv.js";
 
-export const ISSUER = "https://google.maru.chaeyn.com";
+const ISSUER = "https://google.maru.chaeyn.com";
 export const ACCESS_TTL_SECONDS = 3600;
 export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
 export const CODE_TTL_SECONDS = 60;

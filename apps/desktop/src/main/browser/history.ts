@@ -81,7 +81,7 @@ export function createBrowserHistoryStore(file: string): BrowserHistoryStore {
   }
 }
 
-export function parseHistoryFile(raw: unknown): BrowserHistoryEntry[] | string {
+function parseHistoryFile(raw: unknown): BrowserHistoryEntry[] | string {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return 'not an object'
   const { version, entries } = raw as { version?: unknown; entries?: unknown }
   if (version !== 1) return 'unsupported version'

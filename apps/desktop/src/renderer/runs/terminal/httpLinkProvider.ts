@@ -45,7 +45,7 @@ function continuesPrevious(term: Terminal, y: number): boolean {
   return previous !== undefined && previous !== '' && !previous.endsWith(' ')
 }
 
-export type TerminalUrl = {
+type TerminalUrl = {
   readonly url: string
   readonly range: IBufferRange
 }
@@ -68,10 +68,7 @@ export function terminalUrlsAt(term: Terminal, y: number): TerminalUrl[] {
     .filter(({ range }) => range.start.y <= y && range.end.y >= y)
 }
 
-export function linkModifierHeld(
-  event: Pick<MouseEvent, 'metaKey' | 'ctrlKey'>,
-  mac: boolean,
-): boolean {
+function linkModifierHeld(event: Pick<MouseEvent, 'metaKey' | 'ctrlKey'>, mac: boolean): boolean {
   return mac ? event.metaKey : event.ctrlKey
 }
 

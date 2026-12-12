@@ -1,15 +1,15 @@
 import { isAbsolute, relative, resolve } from "node:path";
 import { containerName, volumeName } from "./names.js";
 
-export const DESKTOP_IMAGE = "maru-desktop:local";
-export const MEMORY_BYTES = 2_147_483_648;
-export const DESKTOP_CPUS = "2";
-export const DESKTOP_PIDS = "512";
+const DESKTOP_IMAGE = "maru-desktop:local";
+const MEMORY_BYTES = 2_147_483_648;
+const DESKTOP_CPUS = "2";
+const DESKTOP_PIDS = "512";
 export const IDLE_DEFAULT_MINUTES = 30;
 export const VIEW_CONTAINER_PORT = "6080";
-export const TOOL_HELPER = "/opt/maru/desktop-call";
+const TOOL_HELPER = "/opt/maru/desktop-call";
 
-export type DesktopNetwork = "open" | "restricted";
+type DesktopNetwork = "open" | "restricted";
 
 export function runArgs(input: {
   readonly botId: string;

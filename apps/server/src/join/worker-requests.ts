@@ -9,7 +9,7 @@ import { locateLocalEngine, parseWorkerTarget, runEngineOf, steerRun, stopRun } 
 import type { DeviceRequestHandlers } from "./requests.js";
 import { watchWorker } from "./worker-events.js";
 
-export interface WorkerRequestDeps {
+interface WorkerRequestDeps {
   readonly db: DatabaseSync;
   readonly dataDir: string;
   readonly runEnv: NodeJS.ProcessEnv;

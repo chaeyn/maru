@@ -20,14 +20,14 @@ export type BotComputer =
       readonly output: string | null
     }
 
-export type BotComputerLevel = 'preview' | 'takeover'
+type BotComputerLevel = 'preview' | 'takeover'
 
-export type BotComputerFocus =
+type BotComputerFocus =
   | { readonly kind: 'computer' }
   | { readonly kind: 'workers' }
   | { readonly kind: 'worker'; readonly workerId: string }
 
-export type BotComputerView = {
+type BotComputerView = {
   readonly agentId: string
   readonly teamId?: string
   readonly level: BotComputerLevel
@@ -40,7 +40,7 @@ export function focusedWorkerId(view: BotComputerView | null): string | null {
   return view?.focus.kind === 'worker' ? view.focus.workerId : null
 }
 
-export type BotComputerSlot =
+type BotComputerSlot =
   { readonly kind: 'workers'; readonly workerId: string | null } | { readonly kind: 'computer' }
 
 export function botComputerSlot(

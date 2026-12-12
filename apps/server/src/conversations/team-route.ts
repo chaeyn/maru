@@ -15,13 +15,13 @@ import { meteredStream } from "../usage/model-usage.js";
 import { rulesRoles, seatOf, teamPostFacts, type TeamAssignment, type TeamPostFacts } from "./teams.js";
 import { JEV_TIMEOUT_MS, jevClient, recordKeyCheck, refusedKey, setJevFactory, TYPESAFE_SECRET, type JevAnswer, type JevFactory, type JevState } from "./typesafe.js";
 
-export const LEADER_TIMEOUT_MS = 8000;
-export const ANSWER_THRESHOLD = 0.6;
-export const WORK_THRESHOLD = 0.7;
-export const READ_THRESHOLD = 0.45;
-export const READ_TURN_THRESHOLD = 0.7;
-export const WORK_CAP = 3;
-export const READ_CAP = 2;
+const LEADER_TIMEOUT_MS = 8000;
+const ANSWER_THRESHOLD = 0.6;
+const WORK_THRESHOLD = 0.7;
+const READ_THRESHOLD = 0.45;
+const READ_TURN_THRESHOLD = 0.7;
+const WORK_CAP = 3;
+const READ_CAP = 2;
 const RECENT_LIMIT = 12;
 const LINE_LIMIT = 300;
 const POST_LIMIT = 2000;
@@ -48,14 +48,14 @@ export interface TeamRouteInput {
   readonly recent: readonly RouteLine[];
 }
 
-export interface PickedRoles {
+interface PickedRoles {
   readonly answer: string | null;
   readonly work: readonly string[];
   readonly read: readonly string[];
   readonly alert?: readonly string[];
 }
 
-export type LeaderRouter = (host: LoopHost, teamId: string, input: TeamRouteInput, signal: AbortSignal) => Promise<PickedRoles | null>;
+type LeaderRouter = (host: LoopHost, teamId: string, input: TeamRouteInput, signal: AbortSignal) => Promise<PickedRoles | null>;
 
 let leaderRouter: LeaderRouter = askLeader;
 const queues = new WeakMap<DatabaseSync, Map<string, Promise<unknown>>>();
@@ -138,7 +138,7 @@ async function askJev(host: LoopHost, input: TeamRouteInput): Promise<PickedRole
   });
 }
 
-export function jevState(input: TeamRouteInput): JevState {
+function jevState(input: TeamRouteInput): JevState {
   return {
     post: input.post,
     thread: input.recent.map((line) => ({ author: line.author, text: line.text })),
@@ -148,7 +148,7 @@ export function jevState(input: TeamRouteInput): JevState {
   };
 }
 
-export function jevQuestions(input: TeamRouteInput): Questions {
+function jevQuestions(input: TeamRouteInput): Questions {
   const leader = nameOf(input, input.leader);
   const options: Record<string, string> = {};
   input.members.forEach((member, index) => {
@@ -191,7 +191,7 @@ function readJev(answers: Readonly<Record<string, JevAnswer>>, input: TeamRouteI
   return { answer, work, read, alert };
 }
 
-export const TEAM_ROUTE_TOOL: ModelTool = {
+const TEAM_ROUTE_TOOL: ModelTool = {
   name: "team_route",
   description: "Say which team members answer, work on, or only read the person's latest post.",
   parameters: {
@@ -225,7 +225,7 @@ const LEADER_SYSTEM = [
   "Call the team_route tool once with member ids. Do not write anything else.",
 ].join("\n");
 
-export function leaderPrompt(input: TeamRouteInput): string {
+function leaderPrompt(input: TeamRouteInput): string {
   const members = input.members.map((member) => `- ${member.name} (id ${member.id})${member.id === input.leader ? " — leader" : ""}\n${indent(member.scope)}`);
   const thread = input.recent.map((line) => `${line.author}: ${line.text}`);
   return [
@@ -282,7 +282,7 @@ function hasUnknownMember(picked: PickedRoles, input: TeamRouteInput): boolean {
   return [...picked.work, ...picked.read, ...(picked.alert ?? [])].some((bot) => !live.has(bot));
 }
 
-export function parsePicked(raw: string): PickedRoles | null {
+function parsePicked(raw: string): PickedRoles | null {
   let value: unknown;
   try {
     value = JSON.parse(raw);

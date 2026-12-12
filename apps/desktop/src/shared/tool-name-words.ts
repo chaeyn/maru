@@ -5,13 +5,13 @@ function capitalize(value: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : words
 }
 
-export interface ToolParts {
+interface ToolParts {
   readonly service: string
   readonly account: string | null
   readonly action: string
 }
 
-export function parseToolId(raw: string): ToolParts | null {
+function parseToolId(raw: string): ToolParts | null {
   const text = raw.trim()
   const mcp = /^mcp__([^_][^\s]*?)__(\S+)$/i.exec(text)
   if (mcp) return { service: mcp[1] ?? '', account: null, action: mcp[2] ?? '' }

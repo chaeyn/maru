@@ -1,4 +1,4 @@
-export type KeyAction = 'back-tab' | 'copy' | 'paste' | 'find'
+type KeyAction = 'back-tab' | 'copy' | 'paste' | 'find'
 
 type KeyFields = Pick<
   KeyboardEvent,

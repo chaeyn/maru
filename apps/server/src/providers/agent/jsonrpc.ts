@@ -13,7 +13,7 @@ export class RpcError extends Error {
   }
 }
 
-export type RpcHandlers = {
+type RpcHandlers = {
   readonly request?: (method: string, params: unknown) => Promise<unknown>;
   readonly notify?: (method: string, params: unknown) => void;
 };

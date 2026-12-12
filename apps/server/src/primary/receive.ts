@@ -23,7 +23,7 @@ export interface TargetService {
   readonly start: () => Promise<void>;
 }
 
-export interface ReceiveInput {
+interface ReceiveInput {
   readonly dataDir: string;
   readonly move: string;
   readonly from: string;

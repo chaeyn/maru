@@ -1,4 +1,4 @@
-export type ComposerFillTarget = { setText(text: string): void }
+type ComposerFillTarget = { setText(text: string): void }
 
 const targets = new Map<string, ComposerFillTarget>()
 const listeners = new Set<() => void>()

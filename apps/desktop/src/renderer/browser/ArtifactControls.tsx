@@ -14,7 +14,7 @@ import { Hint } from '../assistant/ui'
 import { t as translate, useT } from '../i18n'
 import './ArtifactControls.css'
 
-export type ArtifactControlsProps = {
+type ArtifactControlsProps = {
   url: string
   title: string
   onNavigate: (url: string) => void

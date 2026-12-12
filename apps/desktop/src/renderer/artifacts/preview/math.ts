@@ -11,7 +11,7 @@ const DOLLAR = 36
 
 let katexPromise: Promise<typeof import('katex')> | null = null
 
-export function loadKatex(): Promise<typeof import('katex')> {
+function loadKatex(): Promise<typeof import('katex')> {
   katexPromise ??= import('katex').then(async (katex) => {
     await import('katex/dist/katex.min.css').catch(() => undefined)
     return katex

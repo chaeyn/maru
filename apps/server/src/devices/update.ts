@@ -6,7 +6,7 @@ import { busyWorkers } from "../release/update.js";
 import { listDevices, readDevice, readDeviceRequests } from "./devices.js";
 
 /** An install builds the release, so the ask gets longer than the 30 seconds a request without a part normally has. */
-export const DEVICE_UPDATE_ASK_MS = 10 * 60_000;
+const DEVICE_UPDATE_ASK_MS = 10 * 60_000;
 const NEEDS_NEWER = "This needs a newer Maru on";
 const LAST_VERSION_WITHOUT_DEVICE_UPDATE = "0.2.5";
 

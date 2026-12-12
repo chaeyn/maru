@@ -4,7 +4,7 @@ import { DaemonError } from "./errors.js";
 export const HOST_ID_FILENAME = "host-id";
 export const SIGNIN_HOST_ID_FILENAME = "signin-host-id";
 
-export { formatHostId } from "@chaeyn/maru-sign-in";
+;
 
 export async function readOrCreateHostId(path: string): Promise<string> {
   try {

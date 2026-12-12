@@ -23,7 +23,7 @@ export type PreviewImage = {
   openUrl?: string | null
 }
 
-export type FileKind =
+type FileKind =
   | 'image'
   | 'pdf'
   | 'text'
@@ -64,7 +64,7 @@ const IMAGE_MIME_BY_EXT: Record<string, string> = {
   avif: 'image/avif',
 }
 
-export function isImageFileName(name: string): boolean {
+function isImageFileName(name: string): boolean {
   return IMAGE_EXT.test(name)
 }
 
@@ -258,7 +258,7 @@ export function revokePending(pending: PendingFile): void {
   if (pending.previewUrl) URL.revokeObjectURL(pending.previewUrl)
 }
 
-export type ImageFit = 'contain' | 'cover'
+type ImageFit = 'contain' | 'cover'
 
 export const THUMB_DISPLAY_EDGE = { sm: 56, md: 72 } as const
 

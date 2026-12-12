@@ -28,21 +28,21 @@ const MINUTE = { min: 0, max: 59 };
 const HOUR = { min: 0, max: 23 };
 const WEEKDAY = { min: 0, max: 7 };
 
-export interface BundleMemoryBot {
+interface BundleMemoryBot {
   readonly key: string;
   readonly id: string;
   readonly name: string;
   readonly raw: Record<string, unknown>;
 }
 
-export interface BundleMemoryGroup {
+interface BundleMemoryGroup {
   readonly id: string;
   readonly name: string;
   readonly coordinatorId: string;
   readonly raw: Record<string, unknown>;
 }
 
-export interface BundleMemoryRequest {
+interface BundleMemoryRequest {
   readonly dataDir: string;
   readonly deviceId: string;
   readonly folder: string;
@@ -53,7 +53,7 @@ export interface BundleMemoryRequest {
   readonly groups: readonly BundleMemoryGroup[];
 }
 
-export interface BundleMemoryLanding {
+interface BundleMemoryLanding {
   readonly facts: { readonly source: number; readonly imported: number };
   readonly episodicDays: { readonly source: number; readonly imported: number };
   readonly routines: { readonly source: number; readonly imported: number };

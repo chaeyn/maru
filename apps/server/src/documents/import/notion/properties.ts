@@ -70,7 +70,7 @@ interface Assigned {
   readonly notionType: string;
 }
 
-export function propertyKey(notionPropertyId: string, name: string, used: Set<string>): string {
+function propertyKey(notionPropertyId: string, name: string, used: Set<string>): string {
   const fromId = PATH_KEY.test(notionPropertyId) ? notionPropertyId : "";
   const fromName = slug(name);
   const base = fromId.length > 0 ? fromId : fromName.length > 0 ? fromName : "property";

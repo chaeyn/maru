@@ -22,9 +22,9 @@ export type DeviceRequestHandler<N extends DeviceRequestName> = (
 
 export type DeviceRequestHandlers = { readonly [N in DeviceRequestName]?: DeviceRequestHandler<N> };
 
-export type SendToPrimary = (frame: PartFrame | AnswerFrame) => void;
+type SendToPrimary = (frame: PartFrame | AnswerFrame) => void;
 
-export interface DeviceRequestTable {
+interface DeviceRequestTable {
   readonly register: <N extends DeviceRequestName>(name: N, handler: DeviceRequestHandler<N>) => void;
   readonly receive: (value: unknown, send: SendToPrimary) => void;
   readonly dropped: () => void;

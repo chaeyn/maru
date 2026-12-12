@@ -14,7 +14,7 @@ import { askOnce, type PrimaryHostArgs } from "./primary.js";
 
 const WAIT_MS = 30_000;
 
-export interface PrimaryHostOptions {
+interface PrimaryHostOptions {
   readonly dataDir: string;
   readonly home: string;
   readonly env: NodeJS.ProcessEnv;

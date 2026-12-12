@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { int } from "../db/rows.js";
 
-export type AccountSpend = {
+type AccountSpend = {
   readonly input: number;
   readonly output: number;
   readonly cacheRead: number;

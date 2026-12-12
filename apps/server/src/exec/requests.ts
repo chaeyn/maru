@@ -3,7 +3,7 @@ import { localHost, type ExecHost } from "./host.js";
 import { pipedHere } from "./piped-local.js";
 import { execInteractive, execOnce } from "./run.js";
 
-export interface ExecRequestDeps {
+interface ExecRequestDeps {
   readonly runEnv: NodeJS.ProcessEnv;
   readonly host?: () => Promise<ExecHost>;
 }

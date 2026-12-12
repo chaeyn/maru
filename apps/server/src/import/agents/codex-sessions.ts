@@ -24,7 +24,7 @@ interface SessionMeta {
   readonly folder: string | null;
 }
 
-export interface CodexSessionLanding {
+interface CodexSessionLanding {
   readonly counts: readonly NamedCount[];
   readonly skipped: readonly CountSkip[];
   readonly sessions: readonly ImportSessionPlan[];

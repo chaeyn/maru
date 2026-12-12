@@ -45,7 +45,7 @@ function defaultDraft(device: ServerDevice): ReachDraft {
   return draftOf({ kind: 'ssh', host: device.sshAlias ?? '', port: MARU_SERVER_PORT })
 }
 
-export function ReachFields({
+function ReachFields({
   draft,
   disabled,
   onChange,

@@ -19,7 +19,7 @@ import type { TargetFacts } from "./target.js";
 
 const GIB = 1024 ** 3;
 
-export interface FullCheckSource extends CheckSource {
+interface FullCheckSource extends CheckSource {
   readonly dataDir: string;
   readonly secrets: SecretStore;
   readonly targets: CarryTargets | null;
@@ -101,7 +101,7 @@ export function lingerNotes(name: string, facts: TargetFacts): string[] {
     : [];
 }
 
-export const LINGER_FIX = "sudo loginctl enable-linger $USER";
+const LINGER_FIX = "sudo loginctl enable-linger $USER";
 
 async function sshFromTarget(
   db: DatabaseSync,
@@ -181,7 +181,7 @@ export function factBlockers(
   return blockers;
 }
 
-export function lostSecretNames(
+function lostSecretNames(
   db: DatabaseSync,
   ids: readonly string[],
 ): string[] {

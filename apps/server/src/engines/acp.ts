@@ -12,7 +12,7 @@ import type { WorkerEngine } from "./worker.js";
 const SUMMARY_MAX = 200;
 const CANCEL_GRACE_MS = 200;
 const QUIET_MS = 50;
-export const HOLD_IDLE_MS = 2 * 60_000;
+const HOLD_IDLE_MS = 2 * 60_000;
 const FILE_TITLE = /^File\b/;
 const READ_ONLY_KINDS: ReadonlySet<string> = new Set(["read", "search"]);
 export const ACP_SIGN_IN_HOST = "accounts.google.com";
@@ -55,7 +55,7 @@ function signInNeeded(message: string): Error {
   return error;
 }
 
-export type AcpWorkerOptions = {
+type AcpWorkerOptions = {
   readonly folder: string;
   readonly prompt: string;
   readonly mode?: PermissionMode;
@@ -66,7 +66,7 @@ export type AcpWorkerOptions = {
   readonly transport?: AcpTransport;
 };
 
-export type AcpUsage = {
+type AcpUsage = {
   readonly input: number;
   readonly output: number;
   readonly cached: number;

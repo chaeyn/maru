@@ -9,7 +9,7 @@ import type { MaruServerService } from '../server/service'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ConnectionIpcDeps = {
+type ConnectionIpcDeps = {
   ipc: IpcMainLike
   maruServer: MaruServerService
   getWindow: () => BrowserWindow | null

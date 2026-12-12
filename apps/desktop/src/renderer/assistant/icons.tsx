@@ -156,7 +156,7 @@ function isDrawn(name: IconName): name is keyof typeof DRAWN {
   return name in DRAWN
 }
 
-export const FALLBACK_ICON: IconName = 'fileCode'
+const FALLBACK_ICON: IconName = 'fileCode'
 
 export function isIconName(name: unknown): name is IconName {
   return typeof name === 'string' && (Object.hasOwn(DRAWN, name) || Object.hasOwn(ICONS, name))

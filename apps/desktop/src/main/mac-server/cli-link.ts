@@ -70,7 +70,7 @@ export async function linkCli(deps: CliDeps): Promise<MacServerResult> {
   return { ok: true }
 }
 
-export function profileFile(home: string, shell: string): string {
+function profileFile(home: string, shell: string): string {
   return join(home, basename(shell) === 'bash' ? '.bash_profile' : '.zprofile')
 }
 

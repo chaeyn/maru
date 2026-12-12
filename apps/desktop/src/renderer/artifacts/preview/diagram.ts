@@ -15,7 +15,7 @@ function diagramTheme(): 'dark' | 'default' {
     : 'default'
 }
 
-export function loadMermaid(): Promise<Mermaid> {
+function loadMermaid(): Promise<Mermaid> {
   mermaidPromise ??= import('mermaid').then((mod) => mod.default)
   return mermaidPromise.then((mermaid) => {
     mermaid.initialize({

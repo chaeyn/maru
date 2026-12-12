@@ -16,7 +16,7 @@ import { registerArtifactFolderSave, type ArtifactFolderSaveDeps } from './artif
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ArtifactIpcDeps = {
+type ArtifactIpcDeps = {
   ipc: IpcMainLike
   getWindow: () => BrowserWindow | null
   resolve: (mediaId: string) => Promise<string | null | { error: string }>

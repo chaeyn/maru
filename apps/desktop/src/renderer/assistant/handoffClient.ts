@@ -51,7 +51,7 @@ export const FAKE_HANDOFF_ROUTES: Record<FakeHandoffKind, HandoffRoute> = {
   },
 }
 
-export function createFakeHandoffApi(
+function createFakeHandoffApi(
   seed: readonly HandoffRoute[] = Object.values(FAKE_HANDOFF_ROUTES),
 ): HandoffApi {
   const routes = new Map(seed.map((route) => [route.message, route]))

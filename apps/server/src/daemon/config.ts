@@ -3,7 +3,7 @@ import { integer, object, parse } from "@chaeyn/maru-protocol";
 import { DaemonError, errorCode } from "./errors.js";
 import { DEFAULT_PORT, FILE_MODE } from "./paths.js";
 
-export interface DaemonConfig {
+interface DaemonConfig {
   readonly port: number;
 }
 
@@ -41,7 +41,7 @@ export async function readConfig(filePath: string): Promise<DaemonConfig> {
   return parseConfig(text);
 }
 
-export async function writeConfig(filePath: string, config: DaemonConfig): Promise<void> {
+async function writeConfig(filePath: string, config: DaemonConfig): Promise<void> {
   const text = `${JSON.stringify({ port: config.port }, null, 2)}\n`;
   const temporary = `${filePath}.tmp`;
   await writeFile(temporary, text, { mode: FILE_MODE });

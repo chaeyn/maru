@@ -9,7 +9,7 @@ import type { WorkspaceLayoutStore } from './store'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type WorkspaceLayoutIpcDeps = {
+type WorkspaceLayoutIpcDeps = {
   ipc: IpcMainLike
   store: WorkspaceLayoutStore
   getWindow: () => BrowserWindow | null

@@ -10,14 +10,14 @@ import { collectMedia, pruneWorkers, retainDocuments } from "./retention.js";
 import { forgetOldMailAttachments } from "../connectors/mail-attachments.js";
 import { forgetOldWorkspaceData } from "../connectors/workspace-data.js";
 
-export const DAILY_HOUR = 4;
+const DAILY_HOUR = 4;
 
 interface Timer {
   unref(): void;
   cancel(): void;
 }
 
-export type Later = (ms: number, run: () => void) => Timer;
+type Later = (ms: number, run: () => void) => Timer;
 
 export interface DailyLogger {
   warn(message: string): void;
@@ -28,7 +28,7 @@ export type DailyHost = ModelDeps & {
   readonly logger?: DailyLogger;
 };
 
-export interface DailyReport {
+interface DailyReport {
   readonly memory: "ok" | "failed";
   readonly workers: "ok" | "failed";
   readonly media: "ok" | "failed";

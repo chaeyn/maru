@@ -10,13 +10,13 @@ const NEWLINE = 0x0a;
 const FILE_LINE = "F ";
 const END_LINE = ".";
 
-export interface RemoteTailTarget {
+interface RemoteTailTarget {
   readonly host: string;
   readonly socketDir: string;
   readonly env: NodeJS.ProcessEnv;
 }
 
-export type RemoteLines = (text: string, end: number) => void;
+type RemoteLines = (text: string, end: number) => void;
 
 interface Tail {
   readonly path: string;
@@ -29,7 +29,7 @@ interface Tail {
   retryAt: number;
 }
 
-export interface RemoteRun {
+interface RemoteRun {
   readonly marker: string;
   readonly dir?: string;
 }
@@ -41,14 +41,14 @@ interface RemotePlace {
 
 const tails = new WeakMap<DatabaseSync, Map<string, Tail>>();
 
-export function remoteTranscriptPlace(engine: string | null): RemotePlace | null {
+function remoteTranscriptPlace(engine: string | null): RemotePlace | null {
   const name = workerEngineName(engine);
   if (name === "claude") return { root: '"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"', depth: 1 };
   if (name === "codex") return { root: '"${CODEX_HOME:-$HOME/.codex}/sessions"', depth: 3 };
   return null;
 }
 
-export function remoteFindScript(place: RemotePlace, run: RemoteRun): string {
+function remoteFindScript(place: RemotePlace, run: RemoteRun): string {
   const depth = String(place.depth + 1);
   const since = run.dir === undefined ? null : remotePath(posix.join(run.dir, "started_at"));
   return `root=${place.root}

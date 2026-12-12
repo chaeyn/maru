@@ -169,7 +169,7 @@ export interface PlannedReaction {
   readonly createdAt: string;
 }
 
-export interface ImportCount {
+interface ImportCount {
   readonly source: number;
   readonly imported: number;
 }

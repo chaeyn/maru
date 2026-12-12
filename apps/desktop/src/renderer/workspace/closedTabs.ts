@@ -13,13 +13,13 @@ export type ClosedTab = {
   readonly location: string | null
 }
 
-export type ClosedPaneSource = {
+type ClosedPaneSource = {
   readonly id: string
   readonly kind: string
   readonly ref: string | null
 }
 
-export type ClosedTabGroup = {
+type ClosedTabGroup = {
   readonly id: string
   readonly tabs: readonly { readonly id: string }[]
 }
@@ -32,10 +32,6 @@ const terminalPlaces = new Map<string, TerminalPlace>()
 export function noteTerminalPlace(sessionKey: string, place: TerminalPlace): void {
   if (!sessionKey || !place.folder) return
   terminalPlaces.set(sessionKey, { location: place.location, folder: place.folder })
-}
-
-export function terminalPlaceOf(sessionKey: string): TerminalPlace | null {
-  return terminalPlaces.get(sessionKey) ?? null
 }
 
 export function rememberClosedTab(tab: ClosedTab): void {

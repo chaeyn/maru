@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 
-export const OBSIDIAN_CLI_SKILL = "obsidian-cli";
+const OBSIDIAN_CLI_SKILL = "obsidian-cli";
 
 export const OBSIDIAN_NOT_RUNNING_NOTE =
   "Note: the Obsidian app is not running, so the obsidian CLI will fail. Ask the user to open Obsidian first.";

@@ -15,7 +15,7 @@ export const TEST_GOOGLE = {
   code: "google-code/one!",
 } as const;
 
-export type EnvOverrides = {
+type EnvOverrides = {
   readonly fetchImpl?: typeof fetch;
   readonly issuer?: string;
   readonly now?: () => number;

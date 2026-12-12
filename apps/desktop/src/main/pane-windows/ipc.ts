@@ -8,7 +8,7 @@ import type { PaneWindowManager } from './manager'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type PaneWindowsIpcDeps = {
+type PaneWindowsIpcDeps = {
   ipc: IpcMainLike
   manager: PaneWindowManager
   getMainWindow: () => BrowserWindow | null

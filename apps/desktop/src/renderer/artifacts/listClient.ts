@@ -196,7 +196,7 @@ export function ensureArtifactListSupport(): void {
     })
 }
 
-export type LoadedArtifactPage = {
+type LoadedArtifactPage = {
   artifacts: ListedArtifact[]
   conversationId?: string
 }

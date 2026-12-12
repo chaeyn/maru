@@ -25,7 +25,7 @@ export type UsageSeat = {
   readonly identity: string | null;
 };
 
-export type UsageTarget =
+type UsageTarget =
   | { readonly kind: "local" }
   | { readonly kind: "missing" }
   | { readonly kind: "hidden" }

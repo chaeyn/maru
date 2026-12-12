@@ -7,7 +7,7 @@ const CENTRAL = 0x02014b50;
 const ZIP64 = 0xffffffff;
 const ZIP64_COUNT = 0xffff;
 
-export interface InventoryEntry {
+interface InventoryEntry {
   readonly sourceId: string;
   readonly title: string;
   readonly role: Extract<ImportRole, "page" | "collection">;

@@ -204,7 +204,7 @@ export function parseVersion(stdout: string): string | null {
   return null;
 }
 
-export interface EngineDetection {
+interface EngineDetection {
   readonly installed: boolean;
   readonly version: string | null;
   readonly checked?: readonly string[];
@@ -221,7 +221,7 @@ export async function detectEngine(engine: WorkerEngine, run: Runner = defaultRu
   return { installed: true, version };
 }
 
-export interface SignInReading {
+interface SignInReading {
   readonly state: "signed-in" | "signed-out" | "unknown";
   readonly identity: string | null;
 }

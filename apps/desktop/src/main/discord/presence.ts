@@ -5,7 +5,7 @@ export type TurnSignal = {
   state: string
 }
 
-export type DiscordPresence = {
+type DiscordPresence = {
   noteRun(run: TurnSignal): void
   stop(): void
 }

@@ -14,7 +14,7 @@ export type LastChatStore = {
   write(chat: LastChat): void
 }
 
-export type LastChatSelect =
+type LastChatSelect =
   | { type: 'select-agent'; agentId: string }
   | { type: 'select-session'; sessionKey: string }
   | { type: 'select-group'; groupId: string; coordinatorId: string; sessionKey: string }

@@ -23,7 +23,7 @@ export type SyntheticBreak =
   | "rerun"
   | "confirm";
 
-export interface SyntheticOptions {
+interface SyntheticOptions {
   readonly label: string;
   readonly kind?: ImportKind;
   readonly break?: SyntheticBreak;

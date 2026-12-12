@@ -95,7 +95,7 @@ function agyReset(reset: string | undefined): string | null {
   return Number.isFinite(at) && at > 0 ? new Date(at).toISOString() : null;
 }
 
-export type CodexUsage = { readonly plan: string | null; readonly limits: UsageLimit[] };
+type CodexUsage = { readonly plan: string | null; readonly limits: UsageLimit[] };
 
 export function parseCodexRateLimits(result: unknown, now: Date): CodexUsage {
   const root = record(result);
@@ -114,7 +114,7 @@ export function parseCodexRateLimits(result: unknown, now: Date): CodexUsage {
   return { plan: planLabel(plan), limits: windows };
 }
 
-export type GrokUsage = { readonly plan: string | null; readonly limits: UsageLimit[]; readonly unknown: string | null };
+type GrokUsage = { readonly plan: string | null; readonly limits: UsageLimit[]; readonly unknown: string | null };
 
 const GROK_TEAM = "Usage limits are managed by your team";
 
@@ -147,7 +147,7 @@ function codexWindow(value: unknown, name: string, now: Date, fallback: number):
   ];
 }
 
-export type ClaudeControl = { readonly plan: string | null; readonly limits: UsageLimit[]; readonly answered: boolean };
+type ClaudeControl = { readonly plan: string | null; readonly limits: UsageLimit[]; readonly answered: boolean };
 
 export function parseClaudeControl(result: unknown): ClaudeControl {
   const body = record(result);

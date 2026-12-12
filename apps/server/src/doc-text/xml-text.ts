@@ -10,7 +10,7 @@ type Flow = {
 
 const TAG = /<(\/?)(?:[A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g;
 
-export function decodeXml(text: string): string {
+function decodeXml(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|apos);/gi, (found, name: string) => {
     const lower = name.toLowerCase();
     if (lower === "lt") return "<";
@@ -31,7 +31,7 @@ function clean(xml: string): string {
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_found, inner: string) => inner.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
 }
 
-export function flowText(xml: string, flow: Flow): string {
+function flowText(xml: string, flow: Flow): string {
   let out = "";
   let depth = 0;
   let skip = 0;
@@ -62,7 +62,7 @@ export function flowText(xml: string, flow: Flow): string {
   return tidy(out);
 }
 
-export function tidy(text: string): string {
+function tidy(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+$/gm, "")

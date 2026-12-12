@@ -9,19 +9,19 @@ import { nfc } from '../../shared/nfc'
 import type { ListedArtifact } from '../../shared/artifactList'
 import { openArtifactVersion } from '../workspace/workspaceStore'
 
-export function artifactPath(entry: { name: string; type: string }): string {
+function artifactPath(entry: { name: string; type: string }): string {
   const kind = artifactKindOf({ name: entry.name, mimeType: entry.type })
   if (kind === 'markdown') return ARTIFACT_MARKDOWN_PATH
   if (kind === 'svg') return ARTIFACT_SVG_PATH
   return ARTIFACT_PAGE_PATH
 }
 
-export function artifactDisplayName(name: string): string {
+function artifactDisplayName(name: string): string {
   const normalized = nfc(name)
   return normalized.replace(/\.(?:html?|md|markdown|svg)$/i, '') || normalized
 }
 
-export type ArtifactPaletteRow = {
+type ArtifactPaletteRow = {
   id: string
   title: string
   detail: string

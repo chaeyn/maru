@@ -27,7 +27,7 @@ import {
   type ListHeader,
 } from "./store.js";
 
-export const DEFAULT_MODEL_REFRESH_TIMEOUT_MS = 20_000;
+const DEFAULT_MODEL_REFRESH_TIMEOUT_MS = 20_000;
 
 const KEY_LIMIT = 256;
 

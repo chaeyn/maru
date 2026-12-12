@@ -1,12 +1,7 @@
 const SHIPPED_MESSAGE_KINDS = ["user", "assistant", "step", "event", "card", "progress", "file"] as const;
-export const MESSAGE_KINDS = [...SHIPPED_MESSAGE_KINDS, "connect"] as const;
-export type MessageKind = (typeof MESSAGE_KINDS)[number];
+const MESSAGE_KINDS = [...SHIPPED_MESSAGE_KINDS, "connect"] as const;
 
-export const CONVERSATION_KINDS = ["main", "briefing", "team", "worker", "quick", "seat"] as const;
-export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
-
-export const PERMISSION_MODES = ["read-only", "guarded", "workspace", "full"] as const;
-export type PermissionMode = (typeof PERMISSION_MODES)[number];
+const PERMISSION_MODES = ["read-only", "guarded", "workspace", "full"] as const;
 
 const SHIPPED_TURN_TRIGGERS = ["user", "worker", "bot", "routine", "retry"] as const;
 const CONNECT_TURN_TRIGGERS = [...SHIPPED_TURN_TRIGGERS, "connect"] as const;
@@ -14,23 +9,19 @@ const WAKE_TURN_TRIGGERS = [...CONNECT_TURN_TRIGGERS, "wake"] as const;
 export const TURN_TRIGGERS = [...WAKE_TURN_TRIGGERS, "resume"] as const;
 export type TurnTrigger = (typeof TURN_TRIGGERS)[number];
 
-export const TURN_STATUSES = ["running", "done", "error", "stopped", "interrupted"] as const;
-export type TurnStatus = (typeof TURN_STATUSES)[number];
+const TURN_STATUSES = ["running", "done", "error", "stopped", "interrupted"] as const;
 
 export const INTERRUPT_REASONS = ["restart", "message"] as const;
 export type InterruptReason = (typeof INTERRUPT_REASONS)[number];
 
-export const DEVICE_KINDS = ["primary", "joined", "ssh", "client"] as const;
-export type DeviceKind = (typeof DEVICE_KINDS)[number];
+const DEVICE_KINDS = ["primary", "joined", "ssh", "client"] as const;
 
-export const ACCOUNT_KINDS = ["agent", "api-key"] as const;
-export type AccountKind = (typeof ACCOUNT_KINDS)[number] | "chatgpt";
+const ACCOUNT_KINDS = ["agent", "api-key"] as const;
 
 export const MODEL_LIST_STATES = ["fresh", "refreshing", "stale", "failed"] as const;
 export type ModelListState = (typeof MODEL_LIST_STATES)[number];
 
-export const APPROVAL_STATUSES = ["pending", "allow-once", "deny"] as const;
-export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
+const APPROVAL_STATUSES = ["pending", "allow-once", "deny"] as const;
 
 export const PHASE_0_1_TABLES = [
   "accounts",

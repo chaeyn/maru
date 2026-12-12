@@ -29,14 +29,14 @@ export interface SearchAnswer {
   readonly suggestions: string | null;
 }
 
-export interface SearchRequest {
+interface SearchRequest {
   readonly url: string;
   readonly init: RequestInit;
 }
 
 export type FailureKind = "quota" | "key" | "format" | "failed";
 
-export interface ProviderSpec {
+interface ProviderSpec {
   readonly name: WebSearchProviderName;
   readonly label: string;
   readonly credential: SearchCredential["kind"];
@@ -47,7 +47,7 @@ export interface ProviderSpec {
   readonly failure: (status: number, body: string) => FailureKind;
 }
 
-export const GOOGLE_SEARCH_MODEL = "gemini-flash-lite-latest";
+const GOOGLE_SEARCH_MODEL = "gemini-flash-lite-latest";
 
 const SNIPPET_MAX = 500;
 const PAGE_TEXT_MAX = 3_000;
@@ -256,7 +256,7 @@ const google: ProviderSpec = {
   failure: (status) => quotaFirst(status),
 };
 
-export function searxngUrl(baseUrl: string, params: URLSearchParams): string {
+function searxngUrl(baseUrl: string, params: URLSearchParams): string {
   return `${baseUrl.replace(/\/+$/, "")}/search?${params.toString()}`;
 }
 

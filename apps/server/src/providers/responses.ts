@@ -39,7 +39,7 @@ export function buildPlanRequest(request: ModelRequest): BuiltRequest {
   return { path: built.path, body };
 }
 
-export async function listPlanModels(account: HttpAccount, fetchImpl: FetchLike = fetch): Promise<ModelCatalog> {
+async function listPlanModels(account: HttpAccount, fetchImpl: FetchLike = fetch): Promise<ModelCatalog> {
   try {
     const response = await fetchImpl(joinUrl(account.baseUrl, "/models"), {
       method: "GET",

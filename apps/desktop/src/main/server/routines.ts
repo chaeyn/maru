@@ -20,7 +20,7 @@ import {
 import { describeEvery, describeOnce, humanSchedule } from '../../shared/routine-schedule'
 import { MaruServerCallError } from './client'
 
-export type ServerRoutinesDeps = {
+type ServerRoutinesDeps = {
   call<M extends MethodName>(method: M, params: Params<M>): Promise<Result<M>>
   changed(): void
   newId?: () => string
@@ -83,7 +83,7 @@ function scheduleFields(schedule: Schedule): Partial<Routine> {
   }
 }
 
-export function toDesktopRoutine(
+function toDesktopRoutine(
   routine: ServerRoutine,
   lastStatus: Routine['lastStatus'] = null,
 ): Routine {
@@ -103,7 +103,7 @@ export function toDesktopRoutine(
   }
 }
 
-export function toServerSchedule(
+function toServerSchedule(
   input: RoutineScheduleInput,
   tz: string,
 ): { ok: true; schedule: Schedule } | { ok: false; error: string } {

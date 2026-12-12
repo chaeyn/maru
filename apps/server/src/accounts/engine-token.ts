@@ -7,7 +7,7 @@ export function engineTokenId(engine: string): string {
   return `engine:${engine}`;
 }
 
-export async function readEngineToken(secrets: SecretStore | undefined, engine: string): Promise<string | null> {
+async function readEngineToken(secrets: SecretStore | undefined, engine: string): Promise<string | null> {
   if (secrets === undefined || secrets.locked()) return null;
   try {
     return await secrets.get(engineTokenId(engine));

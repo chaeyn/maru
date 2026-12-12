@@ -4,7 +4,7 @@ export type RowAnchor = {
   offsetTop: number
 }
 
-export type HoldInput = {
+type HoldInput = {
   grew: number
   measuredTop: number
   scrollTop: number
@@ -45,7 +45,7 @@ function threadRows(scroller: HTMLElement): HTMLElement[] {
   )
 }
 
-export function rowAnchorKey(element: HTMLElement): string | null {
+function rowAnchorKey(element: HTMLElement): string | null {
   if (element.dataset.messageId) return element.dataset.messageId
   if (element.dataset.workKey) return `work:${element.dataset.workKey}`
   if (element.dataset.divider) return `divider:${element.dataset.divider}`
@@ -122,7 +122,7 @@ function rowForKey(scroller: HTMLElement, key: string): HTMLElement | null {
   return null
 }
 
-export function anchorOffsetTop(scroller: HTMLElement, key: string): number | null {
+function anchorOffsetTop(scroller: HTMLElement, key: string): number | null {
   return rowForKey(scroller, key)?.offsetTop ?? null
 }
 

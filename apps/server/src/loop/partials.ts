@@ -1,6 +1,6 @@
 export const PARTIAL_SAVE_MS = 500;
 
-export interface LivePartial {
+interface LivePartial {
   readonly message: string;
   readonly text: string;
 }

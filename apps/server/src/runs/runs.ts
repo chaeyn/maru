@@ -55,7 +55,7 @@ interface RunServices {
 
 export type Runnable = Extract<Device, { kind: "primary" | "ssh" }>;
 
-export interface Opened {
+interface Opened {
   readonly source: RunsSource;
   readonly place: { readonly session: string; readonly root: string };
 }

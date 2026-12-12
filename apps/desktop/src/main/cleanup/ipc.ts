@@ -11,7 +11,7 @@ import { applyCleanup } from './apply'
 import { scanCleanup } from './scan'
 import type { CleanupSettingsStore } from './settings'
 
-export interface CleanupIpcDeps {
+interface CleanupIpcDeps {
   readonly ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   readonly cleanupSettings: CleanupSettingsStore
   readonly workspaces: WorkspacesStore

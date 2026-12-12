@@ -7,7 +7,7 @@ export type OpenPane = {
   readonly ref: string | null
 }
 
-export type FileArtifactOpen =
+type FileArtifactOpen =
   | { readonly type: 'focus'; readonly paneId: string }
   | { readonly type: 'replace'; readonly paneId: string; readonly ref: string }
   | { readonly type: 'fill'; readonly paneId: string; readonly ref: string }

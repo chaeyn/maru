@@ -54,7 +54,7 @@ interface PreparedServer {
   readonly skipped: Skipped[];
 }
 
-export interface McpPlan {
+interface McpPlan {
   readonly connectors: readonly PlannedConnector[];
   readonly skipped: readonly Skipped[];
   readonly source: number;

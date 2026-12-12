@@ -20,7 +20,7 @@ export const documentMediaSignature = Facet.define<MediaSignature, MediaSignatur
   combine: (values) => values[0] ?? null,
 })
 
-export function mediaIdFromMarkdown(url: string): string | null {
+function mediaIdFromMarkdown(url: string): string | null {
   return MEDIA_REF.exec(url)?.[1] ?? null
 }
 

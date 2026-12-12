@@ -1,9 +1,9 @@
-export type ChromeBrand = {
+type ChromeBrand = {
   brand: string
   version: string
 }
 
-export type ChromeClientHintHeaders = {
+type ChromeClientHintHeaders = {
   'User-Agent': string
   'sec-ch-ua': string
   'sec-ch-ua-full-version-list': string
@@ -17,7 +17,7 @@ export type ChromeClientHintHeaders = {
   'sec-ch-ua-wow64': string
 }
 
-export type ChromeCompatProfile = {
+type ChromeCompatProfile = {
   chromeVersion: string
   major: string
   userAgent: string
@@ -34,7 +34,7 @@ const GREASE_BRAND = 'Not?A_Brand'
 const GREASE_MAJOR = '99'
 const GREASE_FULL = '99.0.0.0'
 
-export function normalizeChromeVersion(chromeVersion: string): string {
+function normalizeChromeVersion(chromeVersion: string): string {
   const trimmed = chromeVersion.trim()
   if (!trimmed) return '0.0.0.0'
   return trimmed
@@ -45,7 +45,7 @@ export function chromeMajorVersion(chromeVersion: string): string {
   return full.split('.')[0] || '0'
 }
 
-export function chromePlatformLabel(
+function chromePlatformLabel(
   platform: NodeJS.Platform = process.platform,
 ): ChromeCompatProfile['platformLabel'] {
   if (platform === 'darwin') return 'macOS'
@@ -53,13 +53,13 @@ export function chromePlatformLabel(
   return 'Linux'
 }
 
-export function chromePlatformVersion(platform: NodeJS.Platform = process.platform): string {
+function chromePlatformVersion(platform: NodeJS.Platform = process.platform): string {
   if (platform === 'darwin') return '14.0.0'
   if (platform === 'win32') return '15.0.0'
   return '6.5.0'
 }
 
-export function chromeArchitecture(arch: NodeJS.Architecture = process.arch): 'x86' | 'arm' {
+function chromeArchitecture(arch: NodeJS.Architecture = process.arch): 'x86' | 'arm' {
   return arch === 'arm64' || arch === 'arm' ? 'arm' : 'x86'
 }
 
@@ -261,7 +261,7 @@ try {
 `
 }
 
-export function isClientHintHeaderName(name: string): boolean {
+function isClientHintHeaderName(name: string): boolean {
   return /^(user-agent|sec-ch-ua\b)/i.test(name)
 }
 

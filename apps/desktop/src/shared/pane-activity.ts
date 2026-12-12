@@ -10,7 +10,7 @@ export const BACKGROUND_WRITE_INTERVAL_MS = 100
 
 export const SUSPENDED_OUTPUT_CAP_BYTES = 64 * 1024
 
-export type PaneActivityInput = {
+type PaneActivityInput = {
   readonly documentHidden: boolean
   readonly paneVisible: boolean
   readonly focused: boolean
@@ -24,7 +24,7 @@ export function resolvePaneActivity(input: PaneActivityInput): PaneActivity {
 
 export const DISABLE_PANE_LEAN_FLAG = '__MARU_DISABLE_PANE_LEAN__'
 
-export function paneLeanDisabled(
+function paneLeanDisabled(
   global: { readonly [DISABLE_PANE_LEAN_FLAG]?: boolean } = globalThis as {
     readonly [DISABLE_PANE_LEAN_FLAG]?: boolean
   },

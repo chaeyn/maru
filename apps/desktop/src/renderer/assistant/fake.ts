@@ -54,8 +54,8 @@ import { usageLimitFixture } from './usageLimitFixture'
 import { demoAgents, demoFixture, demoTeams } from './fakeDemo'
 import { FAKE_HANDOFF_ROUTES, type FakeHandoffKind } from './handoffClient'
 
-export const FAKE_UPLOAD_HOLD_PREFIX = 'uploading-'
-export const FAKE_UPLOAD_FAIL_PREFIX = 'failing-'
+const FAKE_UPLOAD_HOLD_PREFIX = 'uploading-'
+const FAKE_UPLOAD_FAIL_PREFIX = 'failing-'
 const FAKE_UPLOAD_FAIL_REASON = 'the server needs 2.9 GB of free space and has 1.2 GB'
 
 const SECOND = 1000
@@ -1072,7 +1072,7 @@ function writingTranscript(): Message[] {
   ]
 }
 
-export type FakeExchangeKind = 'live' | 'ending'
+type FakeExchangeKind = 'live' | 'ending'
 
 const liveExchangeId = { id: 'ex-writing-live', bots: ['research', 'writing'] }
 
@@ -1754,7 +1754,7 @@ const SERVER_MODELS: ModelOption[] = (
   ...(isNew ? { isNew: true } : {}),
 }))
 
-export function longThreadHistory(count: number): Message[] {
+function longThreadHistory(count: number): Message[] {
   const start = at(1, 21, 0) - count * MINUTE
   return Array.from({ length: count }, (_, index) => {
     const pair = Math.floor(index / 2)
@@ -1768,7 +1768,7 @@ export function longThreadHistory(count: number): Message[] {
   })
 }
 
-export function importedChatHistory(): Message[] {
+function importedChatHistory(): Message[] {
   return [
     msg('user', 'Which venues are still open for the March offsite?', at(6, 10, 2)),
     msg(
@@ -1812,7 +1812,7 @@ const uuidMentionBots: Agent[] = [
   },
 ]
 
-export type FakeAssistantOptions = {
+type FakeAssistantOptions = {
   demo?: boolean
   empty?: boolean
   longThread?: number

@@ -45,7 +45,7 @@ const TASK_NEEDS_MAC = "desktop_task hands a browser task to Aside on a Mac. Sta
 const FALLBACK = new Set(["screenshot", "click", "drag", "type", "key", "scroll"]);
 const OPEN_WHILE_PAUSED = new Set(["handback", "status", "view", "fallback", "takeover"]);
 
-export type DesktopCallResult = {
+type DesktopCallResult = {
   readonly ok: boolean;
   readonly text: string;
   readonly approval: "clear" | "required";

@@ -23,7 +23,7 @@ const MAX_SEAL_CHARS = 60_000;
 
 const refreshTail = new Map<string, Promise<void>>();
 
-export interface OAuthSeal {
+interface OAuthSeal {
   readonly v: 1;
   readonly kind: "oauth";
   readonly issuer: string;

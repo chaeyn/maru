@@ -5,7 +5,7 @@ import { DIRECTORY_MODE, FILE_MODE } from "../daemon/paths.js";
 import { isWorkspaceUrl, WORKSPACE_DATA_DAYS } from "./workspace-data.js";
 
 export const MAIL_ATTACHMENT_LIMIT = 20 * 1024 * 1024;
-export const MAIL_ATTACHMENT_FOLDER = "attachments";
+const MAIL_ATTACHMENT_FOLDER = "attachments";
 
 const NAME_BYTES = 150;
 const DAY_MS = 24 * 60 * 60 * 1000;

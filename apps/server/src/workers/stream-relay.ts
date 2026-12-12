@@ -3,7 +3,7 @@ import { WORKER_DELTA_MS } from "./stream.js";
 
 const TEXT_MAX = 100_000;
 
-export interface WorkerDelta {
+interface WorkerDelta {
   readonly worker: string;
   readonly tmux: string;
   readonly text: string;

@@ -1,6 +1,6 @@
-export const TABLE_ROW_LIMIT = 1000
+const TABLE_ROW_LIMIT = 1000
 
-export type ParsedTable = {
+type ParsedTable = {
   readonly rows: readonly (readonly string[])[]
   readonly total: number
 }

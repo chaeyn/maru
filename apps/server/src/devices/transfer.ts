@@ -4,7 +4,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { DEVICE_CHUNK_BYTES, DEVICE_COPY_MAX_BYTES, type DeviceParams, type DeviceResult } from "@chaeyn/maru-protocol";
 import { MethodError } from "../protocol/errors.js";
 
-export const PUSH_IDLE_MS = 60_000;
+const PUSH_IDLE_MS = 60_000;
 
 export interface TransferWorld {
   readonly env: NodeJS.ProcessEnv;

@@ -17,11 +17,11 @@ export function isOpenableHttpUrl(value: string): boolean {
   return isHttpUrl(value.trim())
 }
 
-export const HTTP_URL_IN_TEXT = /https?:\/\/[\w\-.~:/?#@!$&*+,;=%]+/gi
+const HTTP_URL_IN_TEXT = /https?:\/\/[\w\-.~:/?#@!$&*+,;=%]+/gi
 
 const TRAILING_PUNCTUATION = /[.,;:!?)\]]+$/
 
-export type DetectedHttpUrl = {
+type DetectedHttpUrl = {
   readonly url: string
   readonly start: number
   readonly end: number

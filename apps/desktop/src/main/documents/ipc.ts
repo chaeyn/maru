@@ -13,7 +13,7 @@ import type { DocumentsSync } from './sync'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type DocumentsIpcDeps = {
+type DocumentsIpcDeps = {
   ipc: IpcMainLike
   documents: DocumentsSync
   getWindow: () => BrowserWindow | null

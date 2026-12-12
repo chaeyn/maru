@@ -5,7 +5,7 @@ import { field, Peer, RpcError, text } from "../providers/agent/jsonrpc.js";
 import { localAcpTransport } from "./acp-transport.js";
 import { resolveEngine, withBinDir, type EngineBinary } from "./resolve.js";
 
-export type AcpSessionState = "signed-in" | "signed-out" | "unknown";
+type AcpSessionState = "signed-in" | "signed-out" | "unknown";
 
 const PROBE_MARK = "maru-acp-session";
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { botFolder } from "../permissions/paths.js";
 import { MEMORY_FOLDER, type Vault } from "./vault.js";
 
-export interface MemoryBot {
+interface MemoryBot {
   readonly id: string;
   readonly name: string;
 }
@@ -15,7 +15,7 @@ export function memoryFolderName(name: string): string {
 
 export const OWNER_FILE = ".maru-bot";
 
-export function memoryFolders(bots: readonly MemoryBot[], existing: ReadonlyMap<string, string | null> = new Map()): Map<string, string> {
+function memoryFolders(bots: readonly MemoryBot[], existing: ReadonlyMap<string, string | null> = new Map()): Map<string, string> {
   const taken = new Map<string, string | null>();
   for (const [name, owner] of existing) taken.set(name.toLowerCase(), owner);
   const out = new Map<string, string>();

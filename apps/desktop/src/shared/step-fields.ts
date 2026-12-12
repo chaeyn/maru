@@ -1,4 +1,4 @@
-export type StepWire = {
+type StepWire = {
   summary: string
   arguments?: string
   result?: string

@@ -2,11 +2,11 @@ import type { ToolEffect } from "@chaeyn/maru-protocol";
 import type { McpToolList } from "../connectors/connectors.js";
 import { CUA_SESSION } from "../desktop/mac-plan.js";
 
-export interface MacTool extends McpToolList {
+interface MacTool extends McpToolList {
   readonly effect: ToolEffect;
 }
 
-export type MacPlan =
+type MacPlan =
   | { readonly kind: "cua"; readonly tool: string; readonly input: Record<string, unknown>; readonly reply: "json" | "tree" | "image" | "done" }
   | { readonly kind: "open"; readonly app: string }
   | { readonly kind: "refuse"; readonly text: string };

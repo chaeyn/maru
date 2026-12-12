@@ -4,7 +4,7 @@ import type { RunsListing, SessionKey } from '../../shared/runs'
 const POLL_MS_LOCAL = 30_000
 const POLL_MS_SSH = 5_000
 
-export interface RunsSnapshot {
+interface RunsSnapshot {
   readonly listing: RunsListing | null
   readonly error: boolean
   readonly opening: ReadonlySet<SessionKey>

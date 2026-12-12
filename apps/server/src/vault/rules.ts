@@ -27,7 +27,7 @@ export interface VaultRules {
 
 type NamedFolder = Omit<FolderRule, "botId">;
 
-export interface ParsedRules {
+interface ParsedRules {
   readonly folders: JobFolders;
   readonly owners: readonly NamedFolder[];
   readonly private: readonly NamedFolder[];

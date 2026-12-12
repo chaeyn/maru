@@ -1,9 +1,9 @@
 import { showToast } from './toasts'
 import { t } from '../i18n'
 
-export type MutationResult = { ok: true } | { ok: false; error: string }
+type MutationResult = { ok: true } | { ok: false; error: string }
 
-export type OptimisticMutation<TSnapshot> = {
+type OptimisticMutation<TSnapshot> = {
   apply(): TSnapshot
   rollback(snapshot: TSnapshot): void
   commit(): Promise<MutationResult>

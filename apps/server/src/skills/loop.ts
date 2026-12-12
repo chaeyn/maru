@@ -35,8 +35,8 @@ import {
   type SkillFileState,
 } from "./skills.js";
 
-export const AUTO_SKILL_CAP = 10;
-export const SKILL_RUN_HOUR = 5;
+const AUTO_SKILL_CAP = 10;
+const SKILL_RUN_HOUR = 5;
 const SETTING_KEY = "skill_loop";
 const EVIDENCE_DAYS = 7;
 const EVIDENCE_LIMIT = 200;
@@ -119,7 +119,7 @@ function writeLoopState(db: DatabaseSync, state: LoopState): void {
   ).run(SETTING_KEY, JSON.stringify(state));
 }
 
-export function noteLoopRun(db: DatabaseSync, at: string): void {
+function noteLoopRun(db: DatabaseSync, at: string): void {
   withTransaction(db, () => {
     writeLoopState(db, { ...readLoopState(db), lastRunAt: at });
   });
@@ -148,7 +148,7 @@ export function hasNewEvidence(db: DatabaseSync, now: Date, bot?: string): boole
   });
 }
 
-export function nextSkillRun(state: LoopState): Date | null {
+function nextSkillRun(state: LoopState): Date | null {
   if (!state.enabled) return null;
   const marks = [state.lastRunAt, state.enabledAt].filter((value): value is string => value !== null).map(Date.parse);
   const base = new Date(marks.length === 0 ? 0 : Math.max(...marks));
@@ -477,7 +477,7 @@ function exclusive<T>(db: DatabaseSync, work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-export interface ReflectionInput {
+interface ReflectionInput {
   readonly trigger: SkillRun["trigger"];
   readonly bot?: string;
   readonly scope?: string;
@@ -615,7 +615,7 @@ interface Verified {
   readonly retireBaseHash: string | null;
 }
 
-export function verifyProposal(
+function verifyProposal(
   host: Pick<SkillLoopHost, "db" | "dataDir">,
   raw: RawProposal,
   catalog: readonly CatalogEntry[],
@@ -795,7 +795,7 @@ function toProposal(row: Row): SkillProposal {
   };
 }
 
-export function readProposal(db: DatabaseSync, id: string): SkillProposal | null {
+function readProposal(db: DatabaseSync, id: string): SkillProposal | null {
   const row = readProposalRow(db, id);
   return row === null ? null : toProposal(row);
 }
@@ -818,7 +818,7 @@ function endRun(host: SkillLoopHost, runId: string, status: SkillRun["status"], 
   return readRun(host.db, runId);
 }
 
-export function readRun(db: DatabaseSync, runId: string): SkillRun {
+function readRun(db: DatabaseSync, runId: string): SkillRun {
   const row = db.prepare("SELECT * FROM skill_runs WHERE id = ?").get(runId);
   if (row === undefined) throw new MethodError("not_found", `no skill run ${runId}`);
   const proposals = db
@@ -837,9 +837,9 @@ export function readRun(db: DatabaseSync, runId: string): SkillRun {
   };
 }
 
-export type Activation = "applied" | "stale" | "off";
+type Activation = "applied" | "stale" | "off";
 
-export function activate(host: Pick<SkillLoopHost, "db" | "dataDir" | "now">, proposalId: string, decidedBy: string): Activation {
+function activate(host: Pick<SkillLoopHost, "db" | "dataDir" | "now">, proposalId: string, decidedBy: string): Activation {
   const { db, dataDir } = host;
   if (!readLoopState(db).enabled) return "off";
   return withTransaction(db, () => {

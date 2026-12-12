@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { ENGINES, type WorkerEngineName } from "./worker.js";
 import { resolveEngine } from "./resolve.js";
 
-export interface EngineInstall {
+interface EngineInstall {
   readonly command: string | null;
   readonly url: string;
 }
@@ -46,7 +46,7 @@ export const ENGINE_INSTALL: Readonly<Record<WorkerEngineName, EngineInstall>> =
     },
   };
 
-export type InstallOutcome =
+type InstallOutcome =
   | { readonly outcome: "ok" }
   | {
       readonly outcome: "failed";
@@ -59,14 +59,14 @@ export type InstallRun = (
   env: NodeJS.ProcessEnv,
 ) => Promise<{ readonly code: number | null; readonly output: string }>;
 
-export const INSTALL_TIMEOUT_MS = 4 * 60 * 1000;
+const INSTALL_TIMEOUT_MS = 4 * 60 * 1000;
 const OUTPUT_LIMIT = 8_192;
 
-export function shortenHome(text: string, home: string = homedir()): string {
+function shortenHome(text: string, home: string = homedir()): string {
   return home.length > 1 ? text.split(home).join("~") : text;
 }
 
-export const runInstallCommand: InstallRun = (command, env) =>
+const runInstallCommand: InstallRun = (command, env) =>
   new Promise((resolve) => {
     let output = "";
     const child = spawn("sh", ["-c", command], {

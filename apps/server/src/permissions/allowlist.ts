@@ -2,13 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { appendEvent } from "../db/database.js";
 import { json, text } from "../db/rows.js";
 
-export function connectorAllowKey(connectorId: string, tool: string): string {
+function connectorAllowKey(connectorId: string, tool: string): string {
   return `connector:${connectorId.trim()}/${tool.trim()}`;
-}
-
-export function connectorAllowed(allowlist: readonly string[], connectorId: string, tool: string): boolean {
-  const key = connectorAllowKey(connectorId, tool);
-  return allowlist.some((entry) => entry.trim() === key);
 }
 
 export function dropConnectorAllowlist(

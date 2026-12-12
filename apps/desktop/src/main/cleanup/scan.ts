@@ -9,7 +9,7 @@ import { refuseAge, refuseRun, refuseWorktree, type GitRunner } from './safety'
 
 const CACHE_NAMES = new Set(['node_modules', '.vite', 'out', 'dist', 'build', '.turbo', 'coverage'])
 
-export interface ScanDeps {
+interface ScanDeps {
   readonly runsRoot: string
   readonly worktreeRoots: readonly string[]
   readonly settings: CleanupSettings

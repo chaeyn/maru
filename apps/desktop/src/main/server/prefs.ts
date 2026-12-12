@@ -42,7 +42,7 @@ export type ServerPrefsService = {
   stop(): void
 }
 
-export type ServerPrefsServiceDeps = {
+type ServerPrefsServiceDeps = {
   source: ServerPrefsSource
   markers: SettingsFile
   local: BotAppearanceStore
@@ -104,7 +104,7 @@ function copyTeams(teams: readonly ServerBotTeam[]): BotTeam[] {
   return teams.map((team) => ({ ...team, memberIds: [...team.memberIds] }))
 }
 
-export function mergePins(server: readonly string[], local: readonly string[]): string[] {
+function mergePins(server: readonly string[], local: readonly string[]): string[] {
   const merged = [...server]
   for (const pin of local) {
     if (validId(pin) && !merged.includes(pin)) merged.push(pin)
@@ -112,7 +112,7 @@ export function mergePins(server: readonly string[], local: readonly string[]): 
   return merged.slice(0, MAX_PINNED_BOTS)
 }
 
-export function mergeTeams(server: readonly ServerBotTeam[], local: readonly BotTeam[]): BotTeam[] {
+function mergeTeams(server: readonly ServerBotTeam[], local: readonly BotTeam[]): BotTeam[] {
   const merged = copyTeams(server)
   for (const group of local) {
     if (validGroup(group) && !merged.some((row) => row.id === group.id)) merged.push(group)

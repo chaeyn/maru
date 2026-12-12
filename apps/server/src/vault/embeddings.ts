@@ -3,7 +3,7 @@ import { isPlainObject } from "@chaeyn/maru-protocol";
 import type { FetchLike } from "../providers/types.js";
 import type { Note } from "./note.js";
 
-export const EMBEDDINGS_SETTING = "vault.embeddings";
+const EMBEDDINGS_SETTING = "vault.embeddings";
 export const CHUNK_CHARS = 1500;
 export const QUERY_TIMEOUT_MS = 1500;
 const ANSWER_FRESH_MS = 60_000;

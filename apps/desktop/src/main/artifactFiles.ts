@@ -10,7 +10,7 @@ import {
 import { artifactLoadErrorPage } from './artifact-pages'
 import { nfc } from '../shared/nfc'
 
-export type ArtifactBundleFile = {
+type ArtifactBundleFile = {
   readonly path: string
   readonly mediaId: string
   readonly mimeType: string

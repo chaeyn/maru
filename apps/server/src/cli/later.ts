@@ -87,7 +87,7 @@ export async function runLater(args: LaterArgs, socketPath: string, options: Run
   }
 }
 
-export function formatWakes(wakes: readonly Wake[]): string {
+function formatWakes(wakes: readonly Wake[]): string {
   if (wakes.length === 0) return "no follow-ups\n";
   return wakes.map((wake) => `${wake.id}  ${wake.bot}  ${wake.dueAt}  ${oneLine(wake.note ?? "")}\n`).join("");
 }

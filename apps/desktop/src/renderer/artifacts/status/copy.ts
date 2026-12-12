@@ -2,14 +2,14 @@ import { formatStamp } from '../../assistant/timeline'
 import type { DocumentSaveLevel, DocumentsBackup } from '../../../shared/documents'
 import { t } from '../../i18n'
 
-export const BACKUP_STALE_MS = 48 * 60 * 60 * 1000
-export const REVISION_MS = 30 * 24 * 60 * 60 * 1000
+const BACKUP_STALE_MS = 48 * 60 * 60 * 1000
+const REVISION_MS = 30 * 24 * 60 * 60 * 1000
 
 export function savePlaceName(platform: string): string {
   return platform === 'darwin' ? t('artifacts.save.thisMac') : t('artifacts.save.thisComputer')
 }
 
-export type HeaderInput = {
+type HeaderInput = {
   readonly place: string
   readonly pending: number
   readonly offline: boolean
@@ -18,7 +18,7 @@ export type HeaderInput = {
   readonly now: number
 }
 
-export type HeaderCopy = {
+type HeaderCopy = {
   readonly state: string
   readonly lines: readonly string[]
 }
@@ -33,7 +33,7 @@ export function documentHeader(input: HeaderInput): HeaderCopy {
   return { state: stateLabel(input), lines }
 }
 
-export function stateLabel(input: HeaderInput): string {
+function stateLabel(input: HeaderInput): string {
   if (input.level === 'device') return t('artifacts.save.savedOn', { place: input.place })
   if (input.level === 'backed-up' && input.backup.at !== null) {
     return t('artifacts.save.backedUp', { when: formatWhen(input.backup.at, input.now) })

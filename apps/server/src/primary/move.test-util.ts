@@ -76,13 +76,13 @@ export async function stopDaemon(daemon: RunningDaemon): Promise<void> {
   await daemon.close();
 }
 
-export type SourceOptions = Partial<
+type SourceOptions = Partial<
   Pick<ServeOptions, "retire" | "dialReach" | "port">
 > & {
   readonly beforeListen?: () => Promise<void>;
 };
 
-export const NEVER_HANDED_OVER: SourceOptions = {
+const NEVER_HANDED_OVER: SourceOptions = {
   dialReach: () => new Promise(() => undefined),
 };
 
@@ -173,7 +173,7 @@ export async function sourceWithData(
   return { ...source, dataDirPath: dataDir, home, primary };
 }
 
-export function localTarget(target: TargetSide, bend: Bend): CarryTarget {
+function localTarget(target: TargetSide, bend: Bend): CarryTarget {
   const probe = {
     dataDir: target.dataDir,
     platform: "linux" as const,

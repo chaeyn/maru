@@ -11,18 +11,18 @@ export interface RunCounts {
   readonly outputTokens: number;
 }
 
-export interface VaultRun extends RunCounts {
+interface VaultRun extends RunCounts {
   readonly kind: RunKind;
   readonly started: string;
   readonly ended: string;
   readonly error: string | null;
 }
 
-export const LOCK_STALE_MS = 30 * 60 * 1000;
-export const LINT_EVERY_MS = 24 * 60 * 60 * 1000;
-export const KEEP_RUNS_MS = 90 * 24 * 60 * 60 * 1000;
-export const FAILURES_BEFORE_WAIT = 3;
-export const WAITS_MS = [1, 4, 24].map((hours) => hours * 60 * 60 * 1000);
+const LOCK_STALE_MS = 30 * 60 * 1000;
+const LINT_EVERY_MS = 24 * 60 * 60 * 1000;
+const KEEP_RUNS_MS = 90 * 24 * 60 * 60 * 1000;
+const FAILURES_BEFORE_WAIT = 3;
+const WAITS_MS = [1, 4, 24].map((hours) => hours * 60 * 60 * 1000);
 export const ZERO: RunCounts = { seen: 0, written: 0, proposals: 0, inputTokens: 0, outputTokens: 0 };
 
 export function startRun(db: DatabaseSync, root: string, kind: RunKind, now: Date, pid: number, log: (message: string) => void): number | null {

@@ -3,11 +3,11 @@ const SESSION_KEY = /^agent:[^:\s]+:\S+$/
 
 export const ANOTHER_BOT = 'another bot'
 
-export function isUuid(value: string): boolean {
+function isUuid(value: string): boolean {
   return UUID.test(value.trim())
 }
 
-export function isSessionKey(value: string): boolean {
+function isSessionKey(value: string): boolean {
   return SESSION_KEY.test(value.trim())
 }
 

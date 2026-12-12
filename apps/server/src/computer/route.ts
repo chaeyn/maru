@@ -19,7 +19,7 @@ export interface MacRoute {
   readonly local: MacComputer | null;
 }
 
-export type MacWay =
+type MacWay =
   | {
       readonly ok: true;
       readonly name: string;
@@ -94,7 +94,7 @@ function deviceOfConnection(route: MacRoute, session: string): string | null {
   return device?.id ?? "";
 }
 
-export function macWay(route: MacRoute, deviceId: string): MacWay {
+function macWay(route: MacRoute, deviceId: string): MacWay {
   const db = route.db();
   const device = db === null || deviceId === "" ? null : readDevice(db, deviceId);
   if (db === null || device === null || device.revoked) {

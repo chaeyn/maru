@@ -1,7 +1,7 @@
 import { APP_MARK_PATHS } from '../app-mark-paths'
 import { inlineLogo } from './inline-logo'
 
-export type MarkSource =
+type MarkSource =
   | { readonly kind: 'logo'; readonly id: string; readonly svg: string }
   | { readonly kind: 'brand'; readonly id: string; readonly svg: string }
   | { readonly kind: 'image'; readonly src: string }

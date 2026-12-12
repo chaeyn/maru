@@ -13,7 +13,7 @@ import type { ServerSettingsService } from './settings'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ServerSettingsIpcDeps = {
+type ServerSettingsIpcDeps = {
   ipc: IpcMainLike
   service: ServerSettingsService
   getWindow: () => BrowserWindow | null

@@ -24,7 +24,7 @@ export interface ExternalEndpoint {
   readonly apiKey: string | null;
 }
 
-export interface ExternalOptions {
+interface ExternalOptions {
   readonly endpoint: () => Promise<ExternalEndpoint | null>;
   readonly fetch?: FetchLike;
   readonly checkTimeoutMs?: number;

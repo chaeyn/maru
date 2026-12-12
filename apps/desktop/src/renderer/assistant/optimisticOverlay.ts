@@ -26,10 +26,6 @@ export function pendingRoutineKey(id: string): string {
   return `routine:${id}`
 }
 
-export function pendingSessionKey(sessionKey: string): string {
-  return `session:${sessionKey}`
-}
-
 export function isPending(overlay: OptimisticOverlay, key: string): boolean {
   return overlay.pendingKeys.includes(key)
 }
@@ -37,19 +33,6 @@ export function isPending(overlay: OptimisticOverlay, key: string): boolean {
 function withPending(keys: readonly string[], key: string, on: boolean): string[] {
   if (on) return keys.includes(key) ? [...keys] : [...keys, key]
   return keys.filter((candidate) => candidate !== key)
-}
-
-export function setPending(
-  overlay: OptimisticOverlay,
-  key: string,
-  on: boolean,
-): OptimisticOverlay {
-  const pendingKeys = withPending(overlay.pendingKeys, key, on)
-  return pendingKeys === overlay.pendingKeys ||
-    (pendingKeys.length === overlay.pendingKeys.length &&
-      pendingKeys.every((value, index) => value === overlay.pendingKeys[index]))
-    ? overlay
-    : { ...overlay, pendingKeys }
 }
 
 export function addRemovedAgent(overlay: OptimisticOverlay, agentId: string): OptimisticOverlay {
@@ -60,14 +43,6 @@ export function addRemovedAgent(overlay: OptimisticOverlay, agentId: string): Op
     ...overlay,
     removedAgentIds,
     pendingKeys: withPending(overlay.pendingKeys, pendingAgentKey(agentId), true),
-  }
-}
-
-export function clearRemovedAgent(overlay: OptimisticOverlay, agentId: string): OptimisticOverlay {
-  return {
-    ...overlay,
-    removedAgentIds: overlay.removedAgentIds.filter((id) => id !== agentId),
-    pendingKeys: withPending(overlay.pendingKeys, pendingAgentKey(agentId), false),
   }
 }
 

@@ -11,8 +11,8 @@ const AGENT_OF: Readonly<Record<string, UsageAgentName>> = {
 const FIVE_HOURS = 300
 const WEEK = 10_080
 
-export const RING_WARNING_AT = 80
-export const RING_DANGER_AT = 95
+const RING_WARNING_AT = 80
+const RING_DANGER_AT = 95
 
 export type RingWindow = {
   readonly name: string | null
@@ -21,7 +21,7 @@ export type RingWindow = {
   readonly resetsAt: string | null
 }
 
-export type ComposerUsage = {
+type ComposerUsage = {
   readonly used: number
   readonly tone: 'normal' | 'warning' | 'danger'
   readonly windows: readonly RingWindow[]

@@ -21,7 +21,7 @@ export function importApi(): ImportApi {
   return bridge?.import ?? disconnectedImportApi()
 }
 
-export function fakeImportApi(): ImportApi {
+function fakeImportApi(): ImportApi {
   if (fake !== null) return fake
   fake = {
     async run(request, onProgress) {

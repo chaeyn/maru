@@ -58,7 +58,7 @@ export function parseWebSearchOrder(raw: unknown): readonly WebSearchProviderNam
   return parsed.ok ? parsed.value.providers : null
 }
 
-export type WebSearchWarning = { readonly limit: 'today' | 'month'; readonly percent: number }
+type WebSearchWarning = { readonly limit: 'today' | 'month'; readonly percent: number }
 
 function share(used: number, limit: number | null): number {
   return limit === null || limit <= 0 ? 0 : used / limit

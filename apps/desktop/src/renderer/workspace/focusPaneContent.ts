@@ -79,7 +79,7 @@ export function focusPaneContent(paneId: string, kind: PaneKind): void {
   region?.focus()
 }
 
-export type WorkspaceRegion = 'sidebar' | 'workspace'
+type WorkspaceRegion = 'sidebar' | 'workspace'
 
 const REGION_SELECTOR: Record<WorkspaceRegion, string> = {
   sidebar: '.sidebar',

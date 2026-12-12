@@ -10,14 +10,14 @@ import type { WindowBounds } from '../shared/workspace-layout'
 const TRAFFIC_LIGHT_POSITION = { x: 16, y: 19 }
 const PANE_TRAFFIC_LIGHT_POSITION = { x: 12, y: 9 }
 
-export const DEFAULT_WINDOW_WIDTH = 1200
-export const DEFAULT_WINDOW_HEIGHT = 800
-export const MIN_WINDOW_WIDTH = 640
-export const MIN_WINDOW_HEIGHT = 400
-export const MIN_PANE_WINDOW_WIDTH = 240
-export const MIN_PANE_WINDOW_HEIGHT = 160
+const DEFAULT_WINDOW_WIDTH = 1200
+const DEFAULT_WINDOW_HEIGHT = 800
+const MIN_WINDOW_WIDTH = 640
+const MIN_WINDOW_HEIGHT = 400
+const MIN_PANE_WINDOW_WIDTH = 240
+const MIN_PANE_WINDOW_HEIGHT = 160
 
-export type DisplayBounds = {
+type DisplayBounds = {
   readonly id: number
   readonly bounds: Rectangle
   readonly workArea: Rectangle

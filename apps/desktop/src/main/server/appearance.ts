@@ -17,14 +17,14 @@ export function overlayBotAppearance(
   return next
 }
 
-export type BotAppearanceDeps = {
+type BotAppearanceDeps = {
   store: BotAppearanceStore
   roster: () => ServerRoster
   onRoster: (listener: (roster: ServerRoster) => void) => () => void
   onAppearance: (listener: (map: BotAppearanceMap) => void) => () => void
 }
 
-export type BotAppearanceView = {
+type BotAppearanceView = {
   store: BotAppearanceStore
   changes(listener: (map: BotAppearanceMap) => void): () => void
 }

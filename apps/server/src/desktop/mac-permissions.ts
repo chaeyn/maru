@@ -1,6 +1,6 @@
-export type PermissionState = "granted" | "denied" | "not_required" | "unknown";
+type PermissionState = "granted" | "denied" | "not_required" | "unknown";
 
-export type MacPermissions = {
+type MacPermissions = {
   readonly accessibility: PermissionState;
   readonly screenRecording: PermissionState;
 };
@@ -9,7 +9,7 @@ const STATES = new Set<PermissionState>(["granted", "denied", "not_required", "u
 
 const GUIDE = new Set(["started", "already_running", "not_needed"]);
 
-export const PERMISSION_FIX =
+const PERMISSION_FIX =
   "Run cua-driver permissions grant, then allow Maru Server (or CuaDriver, for a cua-driver installed on its own) in System Settings > Privacy & Security.";
 
 const DISPLAY_NAME = /^[\x20-\x7e]{1,80}$/;

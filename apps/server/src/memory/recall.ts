@@ -18,16 +18,16 @@ export interface MemoryHit {
   readonly speaker: "person" | "bot" | null;
 }
 
-export interface MemoryScope {
+interface MemoryScope {
   readonly db: DatabaseSync;
   readonly dataDir: string | undefined;
   readonly botId: string;
   readonly conversationId: string;
 }
 
-export const RECALL_LINES = 3;
+const RECALL_LINES = 3;
 export const RECALL_CHARS = RECALL_ROOM;
-export const RECALL_LINE_CHARS = 180;
+const RECALL_LINE_CHARS = 180;
 export const RECALL_HEADER = "[memory] From your memory and other chats with this person. It may be out of date.";
 const QUERY_CAP = 400;
 const CANDIDATES = 80;

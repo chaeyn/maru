@@ -150,7 +150,7 @@ export async function assessInstalled(call: StoredToolCall): Promise<ToolAssessm
   };
 }
 
-export type ShellConnectorAssessment =
+type ShellConnectorAssessment =
   | { readonly kind: "refused"; readonly outcome: ToolOutcome }
   | (Extract<ToolAssessment, { kind: "ruled" }> & { readonly binding: string });
 

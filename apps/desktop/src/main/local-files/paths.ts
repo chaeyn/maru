@@ -2,7 +2,7 @@ import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute, normalize, resolve } from 'node:path'
 import { parseLocalFilePath } from '../../shared/local-files'
 
-export type ResolvedLocalFile = {
+type ResolvedLocalFile = {
   path: string
   size: number
 }

@@ -14,7 +14,7 @@ import { toMessage } from './assistant'
 
 export type QuickSource = Pick<ServerAccountSource, 'isConnected' | 'call' | 'onEvent'>
 
-export type QuickService = QuickApi & {
+type QuickService = QuickApi & {
   stopService(): void
 }
 

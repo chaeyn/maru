@@ -20,7 +20,7 @@ export type WorkerTerminalSink = {
   status(status: WorkerTerminalStatus): void
 }
 
-export type ServerWorkerTerminalsDeps = {
+type ServerWorkerTerminalsDeps = {
   call(method: 'terminal.open', params: Params<'terminal.open'>): Promise<Result<'terminal.open'>>
   serverUrl(): string | null
   headers?: (url: string) => Record<string, string> | undefined

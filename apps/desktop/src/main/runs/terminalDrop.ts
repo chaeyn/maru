@@ -19,11 +19,11 @@ const DROP_TTL_MINUTES = 24 * 60
 export type DropExecResult =
   { readonly ok: true; readonly stdout: string } | { readonly ok: false; readonly problem: string }
 
-export type DropWhere =
+type DropWhere =
   | { readonly kind: 'local'; readonly home: string }
   | { readonly kind: 'ssh'; readonly exec: (script: string) => Promise<DropExecResult> }
 
-export type DropClock = {
+type DropClock = {
   readonly now: number
   newId(): string
   toPng(bytes: Uint8Array): Uint8Array | null
@@ -42,7 +42,7 @@ type Collected =
   | { readonly kind: 'payload'; readonly payload: Payload }
   | { readonly kind: 'fail'; readonly reason: string }
 
-export function safeDropName(name: string, fallback: string): string {
+function safeDropName(name: string, fallback: string): string {
   const base = name.split(/[/\\]/).pop() ?? ''
   let cleaned = ''
   for (const char of base) {

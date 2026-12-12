@@ -12,7 +12,7 @@ import { LAUNCHD_LABEL, SYSTEMD_UNIT } from "../service/install.js";
 import { insideLaunchdJob } from "../service/marker.js";
 
 /** How long the restart helper waits for the new server to answer before it puts the old one back. */
-export const UPDATE_HEALTH_WAIT_SECONDS = 90;
+const UPDATE_HEALTH_WAIT_SECONDS = 90;
 
 const BUSY_PREFIX = "busy: ";
 

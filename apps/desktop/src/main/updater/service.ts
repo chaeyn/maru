@@ -58,13 +58,13 @@ export type UpdaterService = {
   onChange(listener: (snapshot: UpdaterSnapshot) => void): () => void
 }
 
-export type OwnServer = {
+type OwnServer = {
   owns(): boolean
   daemon(): Promise<string | null>
   update(): Promise<UpdateRestart>
 }
 
-export type UpdaterServiceDeps = {
+type UpdaterServiceDeps = {
   eligibility: UpdateEligibility | Promise<UpdateEligibility>
   currentVersion: string
   settings: UpdaterSettingsStore

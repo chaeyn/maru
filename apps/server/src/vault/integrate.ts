@@ -8,9 +8,9 @@ import type { StepResult, TidyRun, TidyStep, WorkNote } from "./tidy.js";
 import { jobOwns, type Proposal, type TidyWriter } from "./tidy-writer.js";
 import { HOME_NOTE, INDEX_NOTE, type Vault } from "./vault.js";
 
-export const INTEGRATE_NOTES = 40;
-export const NOTE_CHARS = 4_000;
-export const INDEX_CHARS = 8_000;
+const INTEGRATE_NOTES = 40;
+const NOTE_CHARS = 4_000;
+const INDEX_CHARS = 8_000;
 const RELATED_PER_NOTE = 5;
 const RELATED_MAX = 40;
 const UNUSED_MS = 180 * 24 * 60 * 60 * 1000;
@@ -32,7 +32,7 @@ interface Plan {
   readonly duplicates: readonly { readonly notes: readonly [string, string]; readonly reason: string }[];
 }
 
-export const INTEGRATE_SYSTEM = [
+const INTEGRATE_SYSTEM = [
   "You keep a person's notes vault tidy. You get the notes that changed since the last run, each as a diff or as its text, the current Home.md and Index.md, and the titles of related notes.",
   "Assign each changed note to one category. Reuse a category from Index.md when one fits. Give each category a one-line description and each note a one-line summary.",
   `Write Home.md only when it should change: what the vault is about, the active projects, and where to look first, at most ${String(HOME_CHARS)} characters. Otherwise give null.`,

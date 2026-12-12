@@ -25,7 +25,7 @@ import { loadCatalog, shippedCatalogRoot, type CatalogEntry } from "./catalog.js
 import { insertPluginConnector, replaceTree, storedCwd } from "./install.js";
 import { readPlugin, type ParsedConnector, type PluginManifest } from "./read.js";
 
-export type PluginUpdateOptions = {
+type PluginUpdateOptions = {
   readonly catalogRoot?: string | null;
   readonly log?: (message: string) => void;
   readonly mcp?: McpClient;

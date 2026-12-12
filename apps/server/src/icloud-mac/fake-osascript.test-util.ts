@@ -32,16 +32,16 @@ function defaultAnswer(op: string, request: Record<string, unknown>, answers: Re
   return { ok: true, result: { op } };
 }
 
-export type MacPrompt = "calendar" | "reminders" | "contacts";
+type MacPrompt = "calendar" | "reminders" | "contacts";
 
-export interface FakeMac {
+interface FakeMac {
   readonly asked: MacPrompt[];
   readonly completions: MacPrompt[];
   status(prompt: MacPrompt): number;
   ask(prompt: MacPrompt, done: () => void): void;
 }
 
-export interface FakeMacOptions {
+interface FakeMacOptions {
   readonly answerAfterMs: number;
   readonly answer: number;
   readonly completes?: boolean;

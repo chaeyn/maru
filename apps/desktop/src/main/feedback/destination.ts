@@ -19,7 +19,7 @@ export interface FeedbackDestination {
   deliver(bundle: FeedbackBundle): Promise<FeedbackResult>
 }
 
-export type GithubIssueDeps = {
+type GithubIssueDeps = {
   readonly downloads: string
   readonly now: () => Date
   readonly showFolder: (path: string) => void

@@ -8,7 +8,7 @@ export type ArtifactPageError = {
 export const MAX_PAGE_ERRORS = 20
 export const MAX_PAGE_ERROR_CHARS = 500
 
-export type ArtifactPageErrors = {
+type ArtifactPageErrors = {
   add(kind: ArtifactPageErrorKind, text: string): void
   clear(): void
   list(): readonly ArtifactPageError[]

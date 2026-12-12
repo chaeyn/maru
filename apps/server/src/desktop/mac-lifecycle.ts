@@ -12,7 +12,7 @@ import {
 } from "./session.js";
 import type { StartInput } from "./lifecycle.js";
 
-export function macContainerLabel(botId: string): string {
+function macContainerLabel(botId: string): string {
   return `mac-desktop-${safeBotToken(botId)}`;
 }
 

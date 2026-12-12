@@ -9,7 +9,7 @@ export interface IphRan {
   readonly arguments: Readonly<Record<string, unknown>> | null;
 }
 
-export interface FakeIphOptions {
+interface FakeIphOptions {
   readonly doctor?: readonly Readonly<Record<string, unknown>>[];
   readonly answers?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly screenshot?: Buffer;

@@ -11,16 +11,16 @@ import { withTransaction } from "../db/database.js";
 import { text, textOrNull } from "../db/rows.js";
 import { Cancelled, type FailureClass, type ModelEvent } from "../providers/index.js";
 
-export const ATTEMPTS_PER_ENTRY = 3;
-export const BACKOFF_BASE_MS = 2_000;
-export const BACKOFF_CAP_MS = 30_000;
-export const RETRY_AFTER_CAP_S = 60;
-export const DEFAULT_SKIP_MS = 10 * 60 * 1000;
+const ATTEMPTS_PER_ENTRY = 3;
+const BACKOFF_BASE_MS = 2_000;
+const BACKOFF_CAP_MS = 30_000;
+const RETRY_AFTER_CAP_S = 60;
+const DEFAULT_SKIP_MS = 10 * 60 * 1000;
 export const STREAM_IDLE_MS = 120_000;
 
 const LABEL_MAX = 200;
 
-export type EntryDecision =
+type EntryDecision =
   | { readonly kind: "retry"; readonly waitMs: number; readonly status: string }
   | { readonly kind: "switch" }
   | { readonly kind: "stop" }
@@ -33,13 +33,13 @@ export type CallResult =
   | { readonly kind: "cancelled" }
   | { readonly kind: "ended" };
 
-export type WalkResult =
+type WalkResult =
   | { readonly kind: "answered"; readonly entry: ChainEntry }
   | { readonly kind: "error" }
   | { readonly kind: "empty" }
   | { readonly kind: "ended" };
 
-export interface WalkHooks {
+interface WalkHooks {
   readonly signal: AbortSignal;
   readonly wait: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly call: (entry: ChainEntry) => Promise<CallResult>;
@@ -52,7 +52,7 @@ export interface WalkHooks {
   readonly label: (entry: ChainEntry) => string;
 }
 
-export type StreamRead =
+type StreamRead =
   | { readonly kind: "event"; readonly result: IteratorResult<ModelEvent> }
   | { readonly kind: "idle"; readonly failure: FailureClass };
 
@@ -66,7 +66,7 @@ export function idleOrLimit(db: DatabaseSync, accountId: string, failure: Failur
   return limit === null ? failure : claudeLimitFailure(limit, now);
 }
 
-export function retryDelayMs(failedTries: number, retryAfterSeconds: number | null): number {
+function retryDelayMs(failedTries: number, retryAfterSeconds: number | null): number {
   if (retryAfterSeconds !== null && Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0) {
     return Math.min(retryAfterSeconds, RETRY_AFTER_CAP_S) * 1000;
   }
@@ -74,7 +74,7 @@ export function retryDelayMs(failedTries: number, retryAfterSeconds: number | nu
   return Math.min(BACKOFF_BASE_MS * 2 ** exponent, BACKOFF_CAP_MS);
 }
 
-export function decideEntry(input: {
+function decideEntry(input: {
   readonly failure: FailureClass;
   readonly tries: number;
   readonly compacted: boolean;
@@ -94,11 +94,11 @@ export function decideEntry(input: {
   return { kind: "switch" };
 }
 
-export function retryStatus(nextTry: number): string {
+function retryStatus(nextTry: number): string {
   return clipStatus(`Retrying ${String(nextTry)}/${String(ATTEMPTS_PER_ENTRY)}`);
 }
 
-export function switchStatus(model: string): string {
+function switchStatus(model: string): string {
   return clipStatus(`Switching to ${model}`);
 }
 
@@ -119,7 +119,7 @@ export function switchRowText(model: string, prior: readonly Attempt[]): string 
   return clipText(`Switched to ${model} because ${why}`);
 }
 
-export function skipUntilIso(now: Date, retryAfterSeconds: number | null): string {
+function skipUntilIso(now: Date, retryAfterSeconds: number | null): string {
   const waitMs =
     retryAfterSeconds !== null && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
       ? retryAfterSeconds * 1000

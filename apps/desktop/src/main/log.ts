@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-export type Level = 'INFO' | 'WARN' | 'ERROR'
+type Level = 'INFO' | 'WARN' | 'ERROR'
 
 export type MainLog = {
   readonly dir: string
@@ -12,7 +12,7 @@ export type MainLog = {
   tail(count: number): string[]
 }
 
-export type MainLogOptions = {
+type MainLogOptions = {
   dir: string
   secrets: () => readonly (string | undefined)[]
   maxBytes?: number

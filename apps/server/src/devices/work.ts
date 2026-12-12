@@ -11,10 +11,10 @@ import {
 import { MethodError } from "../protocol/errors.js";
 import { redactDeviceText } from "./redact.js";
 
-export const EXEC_DEFAULT_SECONDS = 60;
-export const STDIN_MAX_BYTES = 8 * 1024 * 1024;
-export const FIND_DEFAULT_LIMIT = 100;
-export const FIND_BUDGET_MS = 10_000;
+const EXEC_DEFAULT_SECONDS = 60;
+const STDIN_MAX_BYTES = 8 * 1024 * 1024;
+const FIND_DEFAULT_LIMIT = 100;
+const FIND_BUDGET_MS = 10_000;
 
 const KEEP_BYTES = DEVICE_TEXT_MAX * 4;
 const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["node_modules", ".git"]);
@@ -43,14 +43,14 @@ interface RunInput {
   readonly signal?: AbortSignal | undefined;
 }
 
-export interface LocalExec {
+interface LocalExec {
   readonly command: readonly string[];
   readonly cwd?: string | null;
   readonly timeoutSeconds?: number;
   readonly stdinFrom?: string;
 }
 
-export interface LocalExecResult {
+interface LocalExecResult {
   readonly exitCode: number | null;
   readonly stdout: string;
   readonly stderr: string;

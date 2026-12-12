@@ -4,7 +4,7 @@ import { insertMessage } from "../conversations/messages.js";
 import { runBindingOf, runText } from "../conversations/run-command.js";
 import { appendEvent, withTransaction } from "../db/database.js";
 
-export interface ExecCard {
+interface ExecCard {
   readonly conversation: string;
   readonly bot: string;
   readonly turn: string;

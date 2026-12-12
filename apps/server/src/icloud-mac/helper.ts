@@ -4,8 +4,6 @@ import type { ICloudService } from "./tools.js";
 
 export const OSASCRIPT = "/usr/bin/osascript";
 
-export type HelperAccess = Readonly<Record<ICloudService, string>>;
-
 export type HelperAnswer =
   | { readonly ok: true; readonly result: unknown }
   | { readonly ok: false; readonly denied: ICloudService; readonly state: string }

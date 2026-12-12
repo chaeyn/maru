@@ -3,11 +3,11 @@ import type { Message, Run } from '../../shared/assistant'
 import type { QuickApi, QuickEvent, QuickSession } from '../../shared/quick'
 import { isFake } from './demoMode'
 
-export type FakeQuickVariant = 'empty' | 'exchange' | 'refused' | 'outdated' | 'korean' | 'running'
+type FakeQuickVariant = 'empty' | 'exchange' | 'refused' | 'outdated' | 'korean' | 'running'
 
 const BASE_AT = Date.parse('2026-01-02T09:00:00.000Z')
 
-export function fakeQuickVariantOf(value: string | null): FakeQuickVariant {
+function fakeQuickVariantOf(value: string | null): FakeQuickVariant {
   if (
     value === 'empty' ||
     value === 'exchange' ||

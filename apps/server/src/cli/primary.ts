@@ -39,7 +39,7 @@ export type PrimaryHostArgs =
       readonly from: string;
     };
 
-export interface PrimaryOutput {
+interface PrimaryOutput {
   readonly exitCode: number;
   readonly stdout: string;
 }
@@ -335,7 +335,7 @@ function side(agent: MoveSignIn["source"]): string {
   return `${agent.version}, ${agent.signedIn ? "signed in" : "not signed in"}`;
 }
 
-export function formatMove(move: Move | null): string {
+function formatMove(move: Move | null): string {
   if (move === null) return "No move.\n";
   const lines = [
     `move ${move.id} to ${move.target.name}: ${move.phase}`,

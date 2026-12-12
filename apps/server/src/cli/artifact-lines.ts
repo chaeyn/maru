@@ -8,7 +8,7 @@ export type ArtifactLineDocument = {
   readonly conversation?: string | null;
 };
 
-export type ArtifactLineScope = {
+type ArtifactLineScope = {
   readonly conversation?: string;
   readonly bot?: string;
   readonly conversations?: readonly string[];

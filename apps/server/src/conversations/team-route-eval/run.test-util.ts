@@ -60,7 +60,7 @@ export async function runCase(item: RouteCase, key: string, scope?: (text: strin
 const sameSet = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.every((bot) => right.includes(bot));
 
-export function grade(result: CaseResult): {
+function grade(result: CaseResult): {
   readonly answerOk: boolean;
   readonly readers: readonly string[];
   readonly readHits: number;
@@ -96,7 +96,7 @@ function percentile(values: readonly number[], share: number): number {
 
 const ratio = (hits: number, total: number): string => (total === 0 ? "n/a" : `${(hits / total).toFixed(2)} (${String(hits)}/${String(total)})`);
 
-export interface Totals {
+interface Totals {
   readonly posts: number;
   readonly answerOk: number;
   readonly byJev: number;

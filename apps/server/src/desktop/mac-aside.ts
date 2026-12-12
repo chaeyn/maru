@@ -38,7 +38,7 @@ export type AsideTool = {
   readonly inputSchema?: unknown;
 };
 
-export type AsideChoice =
+type AsideChoice =
   | { readonly kind: "direct"; readonly name: string; readonly arguments: Record<string, unknown> }
   | { readonly kind: "repl"; readonly field: string; readonly arguments: Record<string, unknown> }
   | { readonly kind: "refuse"; readonly text: string };

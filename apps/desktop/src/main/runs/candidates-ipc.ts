@@ -29,7 +29,7 @@ export function spawnSsh(env: NodeJS.ProcessEnv, timeoutMs = TEST_TIMEOUT_MS): S
     })
 }
 
-export interface CandidatesIpcDeps {
+interface CandidatesIpcDeps {
   readonly ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   readonly ssh: SshConnection
   readonly runSsh: SshRunner

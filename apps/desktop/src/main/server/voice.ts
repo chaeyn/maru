@@ -3,7 +3,7 @@ import type { VoiceApi, VoiceResult } from '../../shared/voice'
 import { MaruServerCallError } from './client'
 import type { ServerSettingsSource } from './settings'
 
-export type VoiceSource = Pick<ServerSettingsSource, 'isConnected' | 'call'> & {
+type VoiceSource = Pick<ServerSettingsSource, 'isConnected' | 'call'> & {
   readonly onEvent?: ServerSettingsSource['onEvent']
 }
 

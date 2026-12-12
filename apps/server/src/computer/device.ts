@@ -17,13 +17,13 @@ export interface MacComputer {
   call(tool: string, args: unknown, chunk?: (data: string) => void): Promise<ComputerCallResult>;
 }
 
-export interface MacComputerOptions {
+interface MacComputerOptions {
   readonly run?: CommandRunner;
   readonly platform?: NodeJS.Platform;
   readonly now?: () => number;
 }
 
-export const IN_USE_SECONDS = 30;
+const IN_USE_SECONDS = 30;
 export const NOT_A_MAC = "Computer use runs on a Mac with cua-driver.";
 export const GRANT_STEP = "Open Maru Settings > Devices and press Grant for this Mac, then allow Maru Server (or CuaDriver, for a cua-driver installed on its own) in System Settings > Privacy & Security.";
 const TEXT_MAX = 100_000;
@@ -42,7 +42,7 @@ export function inUseText(seconds: number): string {
   return `The person used this Mac ${String(seconds)} seconds ago. Ask them before you act, then call again with in_use_ok true.`;
 }
 
-export function grantStepText(target?: string | null): string {
+function grantStepText(target?: string | null): string {
   if (target === "Maru Server" || target === "CuaDriver") {
     return `Open Maru Settings > Devices and press Grant for this Mac, then allow ${target} in System Settings > Privacy & Security.`;
   }

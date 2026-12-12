@@ -57,7 +57,7 @@ export async function listenUnix(server: HttpServer, socketPath: string): Promis
   await chmod(socketPath, SOCKET_MODE);
 }
 
-export function listen(server: HttpServer, start: () => void): Promise<void> {
+function listen(server: HttpServer, start: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const onError = (error: Error) => {
       server.off("listening", onListening);
@@ -79,7 +79,7 @@ export function listen(server: HttpServer, start: () => void): Promise<void> {
   });
 }
 
-export function explainListen(error: unknown, kind: "tcp" | "unix", port: number): Error {
+function explainListen(error: unknown, kind: "tcp" | "unix", port: number): Error {
   const code = errorCode(error);
   if (kind === "tcp" && code === "EADDRINUSE") {
     return new DaemonError("busy", `port ${String(port)} is already in use`, { cause: error });
@@ -112,7 +112,7 @@ export async function prepareSocket(socketPath: string): Promise<void> {
   await unlink(socketPath);
 }
 
-export function socketIsLive(socketPath: string): Promise<boolean> {
+function socketIsLive(socketPath: string): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = connect(socketPath);
     const finish = (live: boolean) => {

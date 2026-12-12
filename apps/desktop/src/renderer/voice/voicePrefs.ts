@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const READ_REPLIES_STORAGE_KEY = 'maru.voice.read-replies-aloud'
+const READ_REPLIES_STORAGE_KEY = 'maru.voice.read-replies-aloud'
 
 function load(): boolean {
   try {

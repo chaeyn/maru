@@ -1,7 +1,7 @@
 import type { MaruServerReach } from '../../shared/connection'
 import { redact } from '../log'
 
-export type FeedbackRedaction = {
+type FeedbackRedaction = {
   readonly secrets: readonly (string | undefined)[]
   readonly literals: readonly string[]
   readonly home: string

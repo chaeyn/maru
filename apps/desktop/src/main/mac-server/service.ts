@@ -50,7 +50,7 @@ export type MacServerLink = RoleServer & {
   stopDaemon(): Promise<void>
 }
 
-export type MacServerManagerDeps = {
+type MacServerManagerDeps = {
   readonly supported: boolean
   readonly host: MacServerHost
   readonly prefs: SettingsFile
@@ -75,7 +75,7 @@ export type MacServerManager = {
   stop(): void
 }
 
-export function pairingOf(reach: MaruServerReach | null): AppPairing {
+function pairingOf(reach: MaruServerReach | null): AppPairing {
   if (reach === null) return 'none'
   return reach.kind === 'address' && isLoopbackUrl(reach.url) ? 'this-mac' : 'other'
 }

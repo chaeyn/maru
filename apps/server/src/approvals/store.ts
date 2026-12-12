@@ -13,11 +13,11 @@ import { markRunDismissed } from "../conversations/run-card.js";
 import { writeAudit } from "./audit.js";
 import { listenTurnEnd } from "./token.js";
 
-export const WAITING_STATUS = "Waiting for approval";
+const WAITING_STATUS = "Waiting for approval";
 
-export type ApprovalAnswer = "allow" | "deny" | "expire";
+type ApprovalAnswer = "allow" | "deny" | "expire";
 
-export type ApprovalDecision = "allow-once" | "deny" | "send" | "discard";
+type ApprovalDecision = "allow-once" | "deny" | "send" | "discard";
 
 interface ApprovalRequestBase {
   readonly db: DatabaseSync;
@@ -35,7 +35,7 @@ interface ApprovalRequestBase {
   readonly recheck?: () => Promise<boolean>;
 }
 
-export type ApprovalRequest = ApprovalRequestBase &
+type ApprovalRequest = ApprovalRequestBase &
   ({ readonly kind?: "ask" } | { readonly kind: "draft"; readonly preview: DraftPreview });
 
 interface Settler {

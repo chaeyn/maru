@@ -56,7 +56,7 @@ export type ServerDevicesService = {
   stop(): void
 }
 
-export type ServerDevicesServiceDeps = {
+type ServerDevicesServiceDeps = {
   source: ServerSettingsSource
   server: Pick<MaruServerService, 'stored' | 'move' | 'forgetHandover'>
   exec: (way: Exclude<OldMainWay, { kind: 'manual' }>) => ShellExec

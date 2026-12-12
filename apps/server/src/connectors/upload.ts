@@ -4,10 +4,10 @@ import { isPlainObject, type UploadRoute } from "@chaeyn/maru-protocol";
 import type { FetchLike } from "../providers/types.js";
 import { sizeText } from "../media/store.js";
 
-export const UPLOAD_LIMIT = 5 * 1024 * 1024 * 1024;
+const UPLOAD_LIMIT = 5 * 1024 * 1024 * 1024;
 const UPLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 
-export type UploadTarget = { readonly ok: true; readonly url: URL } | { readonly ok: false; readonly message: string };
+type UploadTarget = { readonly ok: true; readonly url: URL } | { readonly ok: false; readonly message: string };
 
 export function withoutArgument(args: Record<string, unknown>, name: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(args).filter(([key]) => key !== name));

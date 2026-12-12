@@ -12,7 +12,7 @@ export type { WindowMaterial }
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
-export type Appearance = { theme: ThemePreference; material: WindowMaterial; appIcon: AppIcon }
+type Appearance = { theme: ThemePreference; material: WindowMaterial; appIcon: AppIcon }
 
 const DEFAULT_APPEARANCE: Appearance = {
   theme: 'system',

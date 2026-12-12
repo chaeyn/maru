@@ -9,9 +9,9 @@ export { DocTextError } from "./errors.js";
 
 export const DOC_TEXT_LIMIT = 100 * 1024 * 1024;
 
-export type DocKind = "hwp" | "hwpx" | "docx" | "xlsx" | "pptx" | "pdf" | "text";
+type DocKind = "hwp" | "hwpx" | "docx" | "xlsx" | "pptx" | "pdf" | "text";
 
-export type DocText = { readonly kind: DocKind; readonly text: string };
+type DocText = { readonly kind: DocKind; readonly text: string };
 
 export function documentText(bytes: Uint8Array): DocText {
   if (bytes.length > DOC_TEXT_LIMIT) throw new DocTextError("the file is larger than 100 MB");

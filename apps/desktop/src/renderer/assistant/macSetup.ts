@@ -1,8 +1,8 @@
 import type { MacServerStatus, MacServerStep } from '../../shared/mac-server'
 
-export type MacSetupRowState = 'waiting' | 'running' | 'done' | 'failed'
+type MacSetupRowState = 'waiting' | 'running' | 'done' | 'failed'
 
-export type MacSetupRow = {
+type MacSetupRow = {
   readonly step: MacServerStep
   readonly state: MacSetupRowState
   readonly reason: string | null

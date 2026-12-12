@@ -23,7 +23,7 @@ import { estimateTokens } from "./tokens.js";
 const WINDOW_FRACTION = 0.85;
 const KEEP_FRACTION = 0.5;
 const HISTORY_KEY = "history.tokens";
-export const HISTORY_TOKENS_DEFAULT = 160_000;
+const HISTORY_TOKENS_DEFAULT = 160_000;
 const SUMMARY_RESERVE_TOKENS = 256;
 const CHUNK_TOKENS = 30_000;
 const SUMMARY_FRACTION = 0.2;

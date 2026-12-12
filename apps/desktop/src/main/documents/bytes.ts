@@ -6,10 +6,6 @@ export function decodeBase64Url(value: string): Uint8Array {
   return new Uint8Array(Buffer.from(value, 'base64url'))
 }
 
-export function cloneBytes(bytes: Uint8Array): Uint8Array {
-  return new Uint8Array(bytes)
-}
-
 const CACHE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
 
 export function isCacheId(value: string): boolean {

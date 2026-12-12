@@ -1,8 +1,8 @@
 import { isPlainObject } from "@chaeyn/maru-protocol";
 
-export type When = { readonly date: string } | { readonly ms: number };
+type When = { readonly date: string } | { readonly ms: number };
 
-export type HelperRequest = Readonly<Record<string, unknown>> & { readonly op: string };
+type HelperRequest = Readonly<Record<string, unknown>> & { readonly op: string };
 
 export class PlanError extends Error {}
 

@@ -3,7 +3,7 @@ import type { MaruServerService } from '../server/service'
 import type { ServerMediaUpload } from '../server/media'
 import { createDocumentsSync, type DocumentsSync } from './sync'
 
-export type AttachDocumentsDeps = {
+type AttachDocumentsDeps = {
   root: string
   server: MaruServerService
   upload: (source: UploadSource) => Promise<ServerMediaUpload>

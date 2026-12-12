@@ -10,7 +10,7 @@ import { run } from "./program.js";
 const UNPACK_TIMEOUT_MS = 600_000;
 const RETIRED = ["sherpa-onnx", "supertonic"] as const;
 
-export interface InstallerOptions {
+interface InstallerOptions {
   readonly dataDir: string;
   readonly files: readonly Pinned[] | null;
   readonly fetch?: FetchLike;

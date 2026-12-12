@@ -2,7 +2,7 @@ import { BROWSER_INPUT_MAX, type BrowserHistoryEntry } from './browser'
 
 export const BROWSER_SUGGESTION_MAX = 8
 
-export const BROWSER_TLD_GUESSES = ['.com', '.net', '.org', '.io'] as const
+const BROWSER_TLD_GUESSES = ['.com', '.net', '.org', '.io'] as const
 
 export type BrowserSuggestion =
   | {

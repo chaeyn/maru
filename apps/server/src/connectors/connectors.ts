@@ -90,7 +90,7 @@ export type CallToolOutcome =
 
 export type ConnectionSignal = "disable" | "enable" | "attempt" | "listed" | "auth" | "permission" | "failed";
 
-export type CallConnectionResult =
+type CallConnectionResult =
   | { readonly ok: true; readonly result: unknown }
   | { readonly ok: false; readonly state: ConnectionState; readonly message: string };
 

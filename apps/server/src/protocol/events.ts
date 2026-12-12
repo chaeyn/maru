@@ -45,7 +45,7 @@ function noticeLine(message: Message): string {
 
 export const REPLAY_LIMIT = 1000;
 
-export type Resume = { readonly kind: "replay"; readonly after: number } | { readonly kind: "reset" };
+type Resume = { readonly kind: "replay"; readonly after: number } | { readonly kind: "reset" };
 
 export function planResume(db: DatabaseSync, lastSeq: number | null): Resume {
   const newest = newestSeq(db);

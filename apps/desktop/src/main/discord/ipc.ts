@@ -9,7 +9,7 @@ import type { DiscordPresenceSettingsStore } from './settings'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type DiscordPresenceIpcDeps = {
+type DiscordPresenceIpcDeps = {
   ipc: IpcMainLike
   store: DiscordPresenceSettingsStore
   getWindow: () => BrowserWindow | null

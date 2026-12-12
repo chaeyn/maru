@@ -8,7 +8,7 @@ import type { VoiceEngines } from "./registry.js";
 
 export const EXTERNAL_SECRET = "voice:external";
 export const SONIOX_SECRET = "voice:soniox";
-export const EXTERNAL_SETTING = "voice.external";
+const EXTERNAL_SETTING = "voice.external";
 export const NOTICE_SETTING = "voice.notice";
 const TTS_VOICE_SETTING = "voice.tts.voice";
 

@@ -3,7 +3,7 @@ import type { Params } from './core'
 import { translatorFor } from './runtime'
 
 export type { MessageKey } from './catalog'
-export type { Language, LanguagePreference, Params } from './core'
+export type { Language, LanguagePreference } from './core'
 export {
   currentLanguage,
   currentLocale,

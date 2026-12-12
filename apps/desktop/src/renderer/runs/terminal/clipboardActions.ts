@@ -1,9 +1,9 @@
-export type TerminalSelection = {
+type TerminalSelection = {
   hasSelection(): boolean
   getSelection(): string
 }
 
-export type TerminalPasteTarget = {
+type TerminalPasteTarget = {
   paste(data: string): void
 }
 

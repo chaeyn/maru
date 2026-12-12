@@ -31,7 +31,7 @@ const FAKE_SPEECH_RATE = 24_000
 const FAKE_SPEECH_PIECES = 30
 const FAKE_INSTALL_BYTES = 997_000_000
 
-export const FAKE_TRANSCRIPT = 'Draft a short reply to the design review'
+const FAKE_TRANSCRIPT = 'Draft a short reply to the design review'
 
 function fakeBuiltin(variant: FakeVariant): VoiceBuiltinState {
   switch (variant) {
@@ -48,7 +48,7 @@ function fakeBuiltin(variant: FakeVariant): VoiceBuiltinState {
   }
 }
 
-export function createFakeVoice(variant: FakeVariant): VoiceApi {
+function createFakeVoice(variant: FakeVariant): VoiceApi {
   let builtin = fakeBuiltin(variant)
   let external =
     variant === 'external' ? { url: 'https://speech.example.com', keySaved: true } : null
@@ -121,7 +121,7 @@ export function createFakeVoice(variant: FakeVariant): VoiceApi {
   }
 }
 
-export const fakeCapture: VoiceCapture = {
+const fakeCapture: VoiceCapture = {
   start: async () => ({ stop: async () => undefined }),
 }
 

@@ -54,7 +54,7 @@ export function placeWorker(input: PlaceInput): Placement {
   return automatic(input);
 }
 
-export function problemOf(device: PlaceDevice, input: Pick<PlaceInput, "memoryFloor">): string | null {
+function problemOf(device: PlaceDevice, input: Pick<PlaceInput, "memoryFloor">): string | null {
   if (device.problem !== null) return device.problem;
   const label = device.name ?? device.id;
   if (device.online === false) return `the device ${label} is offline`;

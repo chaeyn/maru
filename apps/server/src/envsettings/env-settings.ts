@@ -8,7 +8,7 @@ import type { SecretStore } from "../secrets/store.js";
 const RESERVED = new Set(["PATH", "HOME", "SHELL", "USER", "LOGNAME", "PWD", "TERM", "TMPDIR", "NODE_OPTIONS", "IFS", "ENV", "BASH_ENV"]);
 const RESERVED_PREFIXES = ["MARU_", "LD_", "DYLD_", "TMUX"];
 
-export function secretIdOf(name: string): string {
+function secretIdOf(name: string): string {
   return `env:${name}`;
 }
 
@@ -41,7 +41,7 @@ export async function putEnvSetting(
   ).run(name, botId, now);
 }
 
-export function envSettingOwner(db: DatabaseSync, name: string): string | null {
+function envSettingOwner(db: DatabaseSync, name: string): string | null {
   const row = db.prepare("SELECT bot_id FROM env_settings WHERE name = ?").get(name);
   return row === undefined ? null : text(row, "bot_id");
 }

@@ -26,7 +26,7 @@ export interface DocumentDraft {
   readonly author: string;
 }
 
-export interface ShapedDocument {
+interface ShapedDocument {
   readonly title: string;
   readonly body: string;
   readonly props: string;
@@ -34,7 +34,7 @@ export interface ShapedDocument {
   readonly views: string | null;
 }
 
-export type WriteEffect = "created" | "updated" | "rewritten" | "unchanged";
+type WriteEffect = "created" | "updated" | "rewritten" | "unchanged";
 
 export function writeImportedDocument(
   db: DatabaseSync,

@@ -61,7 +61,7 @@ export function deliverBotMessage(host: DeliveryHost, input: BotMessageInput): B
   return outcome.result;
 }
 
-export function deliverBotAnswer(host: LoopHost, turnId: string, text: string): void {
+function deliverBotAnswer(host: LoopHost, turnId: string, text: string): void {
   if (handoffAnswer?.(host, turnId, text) === true) return;
   const from = botMessageFrom(host.db, turnId);
   if (from === null) return;

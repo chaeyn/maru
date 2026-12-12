@@ -5,7 +5,7 @@ import {
   type FirstRunDetection,
 } from '../../shared/first-run'
 
-export type FirstRunIpcDeps = {
+type FirstRunIpcDeps = {
   ipc: Pick<IpcMain, 'handle' | 'removeHandler'>
   getWindow(): BrowserWindow | null
   detect(): Promise<FirstRunDetection>

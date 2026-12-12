@@ -42,7 +42,7 @@ export async function initRepository(git: RunGit, root: string): Promise<boolean
   return committed.ok;
 }
 
-export function authorLine(name: string): string {
+function authorLine(name: string): string {
   const clean = name.replace(/[<>\r\n]/gu, " ").replace(/\s+/gu, " ").trim();
   return `${clean.length === 0 ? MARU_AUTHOR : clean} <bot@maru.invalid>`;
 }

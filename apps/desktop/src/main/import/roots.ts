@@ -15,7 +15,7 @@ function nonEmpty(value: string | undefined): string | undefined {
   return value
 }
 
-export function defaultClaudeRoot(
+function defaultClaudeRoot(
   env: NodeJS.ProcessEnv,
   home: string,
   platform: NodeJS.Platform,
@@ -39,11 +39,7 @@ export function defaultCodexRoot(
   return paths.join(home, '.codex')
 }
 
-export function grokAppDataDir(
-  env: NodeJS.ProcessEnv,
-  home: string,
-  platform: NodeJS.Platform,
-): string {
+function grokAppDataDir(env: NodeJS.ProcessEnv, home: string, platform: NodeJS.Platform): string {
   const paths = pathsFor(platform)
   if (platform === 'darwin') return paths.join(home, 'Library', 'Application Support')
   if (platform === 'win32') {

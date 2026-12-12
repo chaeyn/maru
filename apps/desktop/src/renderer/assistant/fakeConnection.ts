@@ -5,7 +5,7 @@ import type {
   MaruServerView,
 } from '../../shared/connection'
 
-export type FakeConnectionState = 'off' | 'connected' | 'refused' | 'moved' | 'moved-ssh'
+type FakeConnectionState = 'off' | 'connected' | 'refused' | 'moved' | 'moved-ssh'
 
 const MOVED_AT = '2026-01-02T03:04:05.000Z'
 
