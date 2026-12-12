@@ -50,7 +50,7 @@ function search(vault: Vault, args: Args): unknown {
   if (query.trim().length === 0) throw new MethodError("invalid_params", "the query is empty");
   const limit = boundedInt(args, "limit", 1, 20, 20);
   const folder = optionalString(args, "folder");
-  const hits = vault.index.search(query, limit, folder === undefined ? undefined : folderPath(folder));
+  const hits = vault.search(query, limit, folder === undefined ? undefined : folderPath(folder));
   return { documents: hits.map((hit) => ({ id: hit.path, path: hit.path, title: hit.title, snippet: hit.snippet, updated: hit.updated })) };
 }
 

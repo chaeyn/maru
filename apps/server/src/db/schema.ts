@@ -1910,6 +1910,30 @@ CREATE TABLE summary_chunks (
 );
 `,
   },
+  {
+    version: 73,
+    name: "vault_notes_and_fts",
+    sql: `
+CREATE TABLE vault_notes (
+  rowid INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  version TEXT NOT NULL,
+  updated TEXT NOT NULL,
+  source TEXT,
+  owner_job INTEGER NOT NULL DEFAULT 0,
+  tidied_version TEXT,
+  uses INTEGER NOT NULL DEFAULT 0,
+  last_used TEXT
+);
+CREATE VIRTUAL TABLE vault_fts USING fts5 (
+  title,
+  aliases,
+  tags,
+  terms,
+  tokenize = 'unicode61 remove_diacritics 2'
+);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);

@@ -112,7 +112,7 @@ CREATE VIRTUAL TABLE vault_fts USING fts5 (
 ```
 
 - `terms` is `terms(body)` from `apps/server/src/memory/rank.ts` joined by spaces: lower-cased words, Korean particles removed, and Korean, Chinese, and Japanese words split into pairs of characters. `title` and `aliases` go through the same function. The query goes through it too, so `보안을` finds a note with `보안`, and a two-letter Korean word matches, which the trigram tokenizer cannot do (see "What is weak today"). Recall (spec 0062) and the vault then rank text the same way.
-- The rows are keyed by vault path, and `rowid` joins the two tables. When the vault changes (`vault.use`), both tables are emptied and rebuilt.
+- The rows are keyed by vault path, and `rowid` joins the two tables. The setting `vault.index.root` names the vault the rows belong to. When another vault opens (`vault.use`), both tables are emptied and rebuilt ([ADR 0039](../adr/0039-vault-search-index-in-the-database.md)).
 - On open, the server walks the files as today and compares each file's `version` with the row. Only changed files are read into FTS, so a restart of a 3 000-note vault does not re-tokenize every note. The watcher updates one row per changed file in one transaction.
 
 #### 4.2 `search_documents`
@@ -120,7 +120,7 @@ CREATE VIRTUAL TABLE vault_fts USING fts5 (
 Arguments and result fields stay as in spec 0052 §3, so connected agents keep working.
 
 - The match is FTS5 over `vault_fts` with the `terms()` of the query joined by `OR`, ranked by `bm25(vault_fts, 10.0, 8.0, 5.0, 1.0)` (title, aliases, tags, body).
-- A result must hold at least half of the query's distinct terms, so a long query does not return notes that share one common word. A query of one or two terms needs all of them.
+- A result must hold at least half of the query's distinct terms, so a long query does not return notes that share one common word. A query of one or two terms needs all of them. A query uses at most its first 16 distinct terms.
 - `#tag` words filter as today: a note must have the tag or a child tag. `folder` filters by path prefix.
 - The score is then multiplied by `1 + 0.1 × ln(1 + uses)`, so a note bots read often moves up a little but never past a much better match. A tie goes to the newer note.
 - Private folders of other bots (§3) are filtered in the same query, before the limit.

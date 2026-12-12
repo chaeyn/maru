@@ -2,6 +2,7 @@ import { watch, type FSWatcher } from "node:fs";
 import { lstat, mkdir, readdir, readFile, realpath, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { randomBytes } from "node:crypto";
+import type { DatabaseSync } from "node:sqlite";
 import { nfc } from "@chaeyn/maru-protocol";
 import { errorCode } from "../daemon/errors.js";
 import { contained } from "../permissions/paths.js";
@@ -11,6 +12,7 @@ import { planMove, type MovePlan } from "./links.js";
 import { NoteIndex } from "./note-index.js";
 import { parseNote, type Note } from "./note.js";
 import { readObsidianSettings } from "./obsidian.js";
+import { VaultSearch, type SearchHit } from "./search.js";
 
 export const MEMORY_FOLDER = "Maru";
 export const TRASH_FOLDER = ".trash";
@@ -28,6 +30,7 @@ export type Expect = { readonly kind: "new" } | { readonly kind: "version"; read
 
 export interface VaultOptions {
   readonly root: string;
+  readonly db: DatabaseSync;
   readonly git: RunGit | null;
   readonly log?: (message: string) => void;
 }
@@ -71,6 +74,7 @@ export function folderPath(input: string): string {
 
 export class Vault {
   readonly index = new NoteIndex();
+  private readonly fts: VaultSearch;
   private readonly committer: Committer | null;
   private readonly log: (message: string) => void;
   private watcher: FSWatcher | null = null;
@@ -83,15 +87,16 @@ export class Vault {
 
   readonly root: string;
 
-  private constructor(root: string, git: RunGit | null, log: (message: string) => void) {
+  private constructor(root: string, db: DatabaseSync, git: RunGit | null, log: (message: string) => void) {
     this.root = root;
+    this.fts = new VaultSearch(db, root);
     this.log = log;
     this.committer = git === null ? null : new Committer(git, root, log);
   }
 
   static async open(options: VaultOptions): Promise<Vault> {
     const root = await realpath(options.root);
-    const vault = new Vault(root, options.git, options.log ?? (() => undefined));
+    const vault = new Vault(root, options.db, options.git, options.log ?? (() => undefined));
     await vault.rescan();
     return vault;
   }
@@ -100,20 +105,28 @@ export class Vault {
     return this.committer !== null;
   }
 
-  async rescan(): Promise<void> {
+  async rescan(): Promise<string[]> {
     const found = new Set<string>();
-    await this.walk(this.root, found, new Set<string>());
+    const loaded: Note[] = [];
+    await this.walk(this.root, found, new Set<string>(), loaded);
     for (const path of this.index.paths()) if (!found.has(path)) this.index.delete(path);
+    return this.fts.sync(loaded, found);
   }
 
   async refreshFolder(folder: string): Promise<void> {
-    await this.walk(join(this.root, ...folder.split("/")), new Set<string>(), new Set<string>());
+    const loaded: Note[] = [];
+    await this.walk(join(this.root, ...folder.split("/")), new Set<string>(), new Set<string>(), loaded);
+    this.fts.sync(loaded);
+  }
+
+  search(query: string, limit: number, folder?: string): SearchHit[] {
+    return this.fts.search(this.index, query, limit, folder);
   }
 
   async read(path: string): Promise<Note | null> {
     const note = await this.load(path);
-    if (note === null) this.index.delete(path);
-    else this.index.set(note);
+    if (note === null) this.drop(path);
+    else this.store(note);
     return note;
   }
 
@@ -124,14 +137,14 @@ export class Vault {
       if (expect.kind === "version") {
         if (current === null) throw new MethodError("not_found", `no note ${path}`);
         if (current.version !== expect.version) {
-          this.index.set(current);
+          this.store(current);
           throw new MethodError("conflict", `the note ${path} changed since you read it; read it again`);
         }
       }
       await this.put(path, text);
       const note = await this.load(path);
       if (note === null) throw new MethodError("internal", "the note was not written");
-      this.index.set(note);
+      this.store(note);
       await this.commit([path], author, message);
       return note;
     });
@@ -154,12 +167,12 @@ export class Vault {
       await mkdir(dirname(destination), { recursive: true });
       await this.target(to);
       await rename(source, destination);
-      this.index.delete(from);
+      this.drop(from);
       this.disk.delete(from);
       for (const change of plan.changes) await this.put(change.path, change.text);
       for (const path of [to, ...plan.changes.map((change) => change.path)]) {
         const loaded = await this.load(path);
-        if (loaded !== null) this.index.set(loaded);
+        if (loaded !== null) this.store(loaded);
       }
       const note = this.index.get(to);
       if (note === undefined) throw new MethodError("internal", "the note was not moved");
@@ -184,7 +197,7 @@ export class Vault {
       }
       await mkdir(dirname(destination), { recursive: true });
       await rename(source, destination);
-      this.index.delete(path);
+      this.drop(path);
       this.disk.delete(path);
       await this.commit([path], author, `delete ${path}`);
       return relative(this.root, destination).split(sep).join("/");
@@ -277,6 +290,16 @@ export class Vault {
     }
   }
 
+  private store(note: Note): void {
+    this.index.set(note);
+    this.fts.sync([note]);
+  }
+
+  private drop(path: string): void {
+    this.index.delete(path);
+    this.fts.remove(path);
+  }
+
   private serial<T>(work: () => Promise<T>): Promise<T> {
     const next = this.writes.then(work, work);
     this.writes = next.catch(() => undefined);
@@ -323,7 +346,7 @@ export class Vault {
     return parseNote(path, text, info.mtime.toISOString());
   }
 
-  private async walk(dir: string, found: Set<string>, visited: Set<string>): Promise<void> {
+  private async walk(dir: string, found: Set<string>, visited: Set<string>, loaded: Note[]): Promise<void> {
     const real = await realpath(dir).catch(() => null);
     if (real === null || visited.has(real)) return;
     visited.add(real);
@@ -349,7 +372,7 @@ export class Vault {
         }
       }
       if (isDir) {
-        await this.walk(absolute, found, visited);
+        await this.walk(absolute, found, visited, loaded);
         continue;
       }
       if (!isFile || !entry.name.toLowerCase().endsWith(".md")) continue;
@@ -367,6 +390,7 @@ export class Vault {
       const note = await this.load(path).catch(() => null);
       if (note === null) continue;
       this.index.set(note);
+      loaded.push(note);
       found.add(path);
     }
   }

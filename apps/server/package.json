@@ -34,6 +34,7 @@
     "bench:large": "node bench/large.mjs",
     "bench:tokens": "node bench/tokens.mjs",
     "bench:ttft": "node bench/ttft.mjs",
+    "bench:vault": "tsc -p tsconfig.build.json && node bench/vault.mjs",
     "proof:wire": "node proofs/wire/run.ts",
     "proof:connectors": "node proofs/connectors/run.ts"
   },

@@ -36,6 +36,7 @@
     "bench:profile": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench-profile.mjs",
     "bench:bundle": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench-bundle.mjs",
     "bench:tokens": "npm run bench:tokens -w @chaeyn/maru-server --",
+    "bench:vault": "npm run bench:vault -w @chaeyn/maru-server",
     "bench:doc-text": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench-doc-text.mjs",
     "ui:audit": "node scripts/ui-audit.mjs",
     "ui:screenshots": "node scripts/ui-audit.mjs --readme",

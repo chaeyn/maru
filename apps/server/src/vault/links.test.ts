@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { migrate, openDatabase } from "../db/database.js";
 import { systemGit } from "./git.js";
 import { formatDate } from "./moment.js";
 import { callVaultTool, moveApprovalNote, type VaultCallContext } from "./tools.js";
@@ -33,7 +34,9 @@ async function vaultWith(files: Record<string, string>): Promise<{ readonly root
   execFileSync("git", ["-C", root, "init", "-q"]);
   execFileSync("git", ["-C", root, "-c", "user.name=Test Person", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "add", "-A"]);
   execFileSync("git", ["-C", root, "-c", "user.name=Test Person", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "start"]);
-  const vault = await Vault.open({ root, git: systemGit() });
+  const db = openDatabase(":memory:");
+  migrate(db);
+  const vault = await Vault.open({ root, db, git: systemGit() });
   vaults.push(vault);
   return { root, vault };
 }

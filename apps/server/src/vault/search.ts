@@ -1,0 +1,136 @@
+import type { DatabaseSync } from "node:sqlite";
+import { withTransaction } from "../db/database.js";
+import { terms } from "../memory/rank.js";
+import type { NoteIndex } from "./note-index.js";
+import type { Note } from "./note.js";
+
+export const INDEX_ROOT_SETTING = "vault.index.root";
+
+export interface SearchHit {
+  readonly path: string;
+  readonly title: string;
+  readonly snippet: string;
+  readonly updated: string;
+}
+
+const MAX_TERMS = 16;
+const SNIPPET_RADIUS = 80;
+
+export class VaultSearch {
+  private readonly db: DatabaseSync;
+  private readonly root: string;
+
+  constructor(db: DatabaseSync, root: string) {
+    this.db = db;
+    this.root = root;
+    withTransaction(db, () => {
+      if (this.live()) return;
+      db.exec("DELETE FROM vault_fts; DELETE FROM vault_notes;");
+      db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(
+        INDEX_ROOT_SETTING,
+        JSON.stringify(root),
+      );
+    });
+  }
+
+  sync(notes: readonly Note[], present?: ReadonlySet<string>): string[] {
+    return withTransaction(this.db, () => {
+      if (!this.live()) return [];
+      const indexed: string[] = [];
+      const known = this.db.prepare("SELECT version FROM vault_notes WHERE path = ?");
+      const upsert = this.db.prepare(`
+INSERT INTO vault_notes (path, version, updated, source, owner_job) VALUES (?, ?, ?, ?, ?)
+ON CONFLICT(path) DO UPDATE SET version = excluded.version, updated = excluded.updated, source = excluded.source, owner_job = excluded.owner_job
+RETURNING rowid`);
+      const clear = this.db.prepare("DELETE FROM vault_fts WHERE rowid = ?");
+      const insert = this.db.prepare("INSERT INTO vault_fts (rowid, title, aliases, tags, terms) VALUES (?, ?, ?, ?, ?)");
+      for (const note of notes) {
+        const row = known.get(note.path) as { version: string } | undefined;
+        if (row?.version === note.version) continue;
+        const source = typeof note.props["source"] === "string" ? note.props["source"] : null;
+        const { rowid } = upsert.get(note.path, note.version, note.updated, source, note.props["maru"] === "tidy" ? 1 : 0) as { rowid: number };
+        clear.run(rowid);
+        insert.run(rowid, text(note.title), text(note.aliases.join(" ")), text(note.tags.join(" ")), text(note.body));
+        indexed.push(note.path);
+      }
+      if (present !== undefined) {
+        for (const { path } of this.db.prepare("SELECT path FROM vault_notes").all() as { path: string }[]) {
+          if (!present.has(path)) this.delete(path);
+        }
+      }
+      return indexed;
+    });
+  }
+
+  remove(path: string): void {
+    withTransaction(this.db, () => {
+      if (this.live()) this.delete(path);
+    });
+  }
+
+  search(index: NoteIndex, query: string, limit: number, folder?: string): SearchHit[] {
+    const words = query.toLowerCase().split(/\s+/u).filter((word) => word.length > 0);
+    const tags = words.filter((word) => word.startsWith("#") && word.length > 1).map((word) => word.slice(1));
+    const wanted = [...new Set(terms(words.filter((word) => !word.startsWith("#") || word.length === 1).join(" ")))].slice(0, MAX_TERMS);
+    const prefix = folder === undefined || folder.length === 0 ? null : `${folder}/`;
+    const tagged = (note: Note): boolean => {
+      const have = note.tags.map((tag) => tag.toLowerCase());
+      return tags.every((tag) => have.some((one) => one === tag || one.startsWith(`${tag}/`)));
+    };
+    let notes: Note[];
+    if (wanted.length > 0) {
+      notes = this.match(wanted, prefix, tags.length === 0 ? limit : null)
+        .map((path) => index.get(path))
+        .filter((note): note is Note => note !== undefined && tagged(note));
+    } else if (tags.length > 0) {
+      notes = index
+        .all()
+        .filter((note) => (prefix === null || note.path.startsWith(prefix)) && tagged(note))
+        .sort((left, right) => (left.updated === right.updated ? 0 : left.updated < right.updated ? 1 : -1));
+    } else {
+      notes = [];
+    }
+    return notes.slice(0, limit).map((note) => ({ path: note.path, title: note.title, snippet: snippetOf(note.body, wanted), updated: note.updated }));
+  }
+
+  private match(wanted: readonly string[], prefix: string | null, limit: number | null): string[] {
+    const quoted = wanted.map((term) => `"${term}"`);
+    const need = wanted.length <= 2 ? wanted.length : Math.ceil(wanted.length / 2);
+    const each = quoted.map(() => "SELECT rowid FROM vault_fts WHERE vault_fts MATCH ?").join(" UNION ALL ");
+    const sql = `
+SELECT n.path AS path FROM vault_fts JOIN vault_notes n ON n.rowid = vault_fts.rowid
+WHERE vault_fts MATCH ?
+  AND +vault_fts.rowid IN (SELECT rowid FROM (${each}) GROUP BY rowid HAVING count(*) >= ?)
+  ${prefix === null ? "" : "AND substr(n.path, 1, ?) = ?"}
+ORDER BY bm25(vault_fts, 10.0, 8.0, 5.0, 1.0) * (1 + 0.1 * ln(1 + n.uses)), n.updated DESC, n.path
+${limit === null ? "" : "LIMIT ?"}`;
+    const params: (string | number)[] = [quoted.join(" OR "), ...quoted, need];
+    if (prefix !== null) params.push(prefix.length, prefix);
+    if (limit !== null) params.push(limit);
+    return (this.db.prepare(sql).all(...params) as { path: string }[]).map((row) => row.path);
+  }
+
+  private delete(path: string): void {
+    this.db.prepare("DELETE FROM vault_fts WHERE rowid IN (SELECT rowid FROM vault_notes WHERE path = ?)").run(path);
+    this.db.prepare("DELETE FROM vault_notes WHERE path = ?").run(path);
+  }
+
+  private live(): boolean {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(INDEX_ROOT_SETTING) as { value?: unknown } | undefined;
+    return row?.value === JSON.stringify(this.root);
+  }
+}
+
+function text(value: string): string {
+  return terms(value).join(" ");
+}
+
+function snippetOf(body: string, wanted: readonly string[]): string {
+  const lower = body.toLowerCase();
+  const hits = wanted.map((term) => lower.indexOf(term)).filter((at) => at >= 0);
+  const at = hits.length === 0 ? 0 : Math.min(...hits);
+  const start = Math.max(0, at - SNIPPET_RADIUS);
+  const end = Math.min(body.length, at + SNIPPET_RADIUS);
+  const clipped = body.slice(start, end).replace(/\s+/gu, " ").trim();
+  return `${start > 0 ? "…" : ""}${clipped}${end < body.length ? "…" : ""}`;
+}

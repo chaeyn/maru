@@ -143,7 +143,7 @@ export class VaultHost {
 
   private async openAt(folder: string, git: boolean): Promise<Vault> {
     if (git) await this.excludeTrash(folder);
-    const vault = await Vault.open({ root: folder, git: git ? this.git : null, ...(this.options.log === undefined ? {} : { log: this.options.log }) });
+    const vault = await Vault.open({ root: folder, db: this.options.db, git: git ? this.git : null, ...(this.options.log === undefined ? {} : { log: this.options.log }) });
     if (this.options.watch !== false) vault.watch();
     return vault;
   }

@@ -43,7 +43,7 @@ function database(): DatabaseSync {
 
 async function openVault(root: string, withGit = true): Promise<Vault> {
   if (withGit) execFileSync("git", ["-C", root, "init", "-q"]);
-  const vault = await Vault.open({ root, git: withGit ? git : null });
+  const vault = await Vault.open({ root, db: database(), git: withGit ? git : null });
   vaults.push(vault);
   return vault;
 }
@@ -120,7 +120,7 @@ describe("the vault index", () => {
     vault.watch();
     await new Promise((resolve) => setTimeout(resolve, 100));
     writeFileSync(join(root, "Garden.md"), "marigold grows here");
-    await expect.poll(() => vault.index.search("marigold", 5).map((hit) => hit.path), { timeout: 5000 }).toEqual(["Garden.md"]);
+    await expect.poll(() => vault.search("marigold", 5).map((hit) => hit.path), { timeout: 5000 }).toEqual(["Garden.md"]);
     rmSync(join(root, "Garden.md"));
     await expect.poll(() => vault.index.size, { timeout: 5000 }).toBe(0);
   });
@@ -197,10 +197,10 @@ describe("writing notes", () => {
     symlinkSync("..", join(root, "sub", "loop"));
     writeFileSync(join(root, "회의".normalize("NFD") + ".md"), "meeting");
     const vault = await openVault(root, false);
-    expect(vault.index.search("loop", 20).length).toBe(1);
+    expect(vault.search("loop", 20).length).toBe(1);
     const read = await call(vault, "read_document", { path: "회의" });
     expect(read["body"]).toBe("meeting");
-    expect(vault.index.search("meeting", 20).map((hit) => hit.path)).toEqual(["회의.md"]);
+    expect(vault.search("meeting", 20).map((hit) => hit.path)).toEqual(["회의.md"]);
   });
 
   it("refuses writes for a read-only caller", async () => {
