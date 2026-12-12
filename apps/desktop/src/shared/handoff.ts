@@ -1,6 +1,7 @@
 import {
   HANDOFF_MODES,
   type FeatureMissing,
+  type HandoffChoice,
   type HandoffMode,
   type HandoffRoute,
 } from '@chaeyn/maru-protocol'
@@ -13,7 +14,7 @@ export const HANDOFF_CHANNELS = {
   setMode: 'handoff:set-mode',
 } as const
 
-export type HandoffChoice = 'hand' | 'keep'
+export type { HandoffChoice }
 
 export type HandoffResult<T> =
   | { ok: true; value: T }

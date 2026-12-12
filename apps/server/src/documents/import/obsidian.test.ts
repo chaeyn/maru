@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import type { Params } from "@chaeyn/maru-protocol";
+import { stableJson, type Params } from "@chaeyn/maru-protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseImportArgs } from "../../cli/import.js";
 import { run, USAGE } from "../../cli/run.js";
@@ -24,7 +24,6 @@ import { dataPaths } from "../../daemon/paths.js";
 import { startDaemon, type RunningDaemon } from "../../daemon/serve.js";
 import { removeTempHomes, tempHome } from "../../daemon/temp-home.test-util.js";
 import { Hub } from "../../protocol/hub.js";
-import { stableJson } from "../derive-props.js";
 import { listDocumentRows, type DocumentRow } from "../record.js";
 import { closeDocumentStore } from "../store.js";
 import { documentImport, runDocumentImport } from "./core.js";

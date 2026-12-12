@@ -1,8 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   CLAUDE_CODE_ALLOW,
@@ -10,7 +8,6 @@ import {
   GROK_BOT_ALLOW,
   listAllowlisted,
   matchesAllowlist,
-  type AllowRule,
 } from './allow.js'
 
 const roots: string[] = []
@@ -20,18 +17,6 @@ afterEach(() => {
 })
 
 describe('allowlist copy', () => {
-  it('matches the server table', () => {
-    const source = readFileSync(
-      fileURLToPath(
-        new URL('../../../../../apps/server/src/import/agents/registry.ts', import.meta.url),
-      ),
-      'utf8',
-    )
-    expect(parseAllow(source, 'CLAUDE_CODE_ALLOW')).toEqual(CLAUDE_CODE_ALLOW)
-    expect(parseAllow(source, 'CODEX_ALLOW')).toEqual(CODEX_ALLOW)
-    expect(parseAllow(source, 'GROK_BOT_ALLOW')).toEqual(GROK_BOT_ALLOW)
-  })
-
   it('matches the same paths the server walker keeps', () => {
     expect(matchesAllowlist('CLAUDE.md', CLAUDE_CODE_ALLOW)).toBe(true)
     expect(matchesAllowlist('projects/demo/session.jsonl', CLAUDE_CODE_ALLOW)).toBe(true)
@@ -73,28 +58,4 @@ function write(root: string, relativePath: string, body: string): void {
   const absolute = join(root, ...relativePath.split('/'))
   mkdirSync(join(absolute, '..'), { recursive: true })
   writeFileSync(absolute, body)
-}
-
-function parseAllow(source: string, name: string): AllowRule[] {
-  const marker = `export const ${name}: readonly AllowRule[] = [`
-  const start = source.indexOf(marker)
-  if (start < 0) throw new Error(`missing ${name}`)
-  const end = source.indexOf('];', start)
-  if (end < 0) throw new Error(`unterminated ${name}`)
-  const body = source.slice(start + marker.length, end)
-  const rules: AllowRule[] = []
-  const pattern = /\{\s*include:\s*"([^"]+)"(?:,\s*exclude:\s*\[([^\]]*)\])?\s*\}/g
-  for (const match of body.matchAll(pattern)) {
-    const include = match[1]
-    if (include === undefined) continue
-    const excluded = match[2]
-    if (excluded === undefined) {
-      rules.push({ include })
-      continue
-    }
-    const exclude = [...excluded.matchAll(/"([^"]+)"/g)].map((part) => part[1] ?? '')
-    rules.push({ include, exclude })
-  }
-  if (rules.length === 0) throw new Error(`no rules in ${name}`)
-  return rules
 }

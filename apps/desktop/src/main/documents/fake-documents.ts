@@ -1,7 +1,13 @@
-import type { ErrorCode, EventFrame, DocumentRecord, RequestFrame } from '@chaeyn/maru-protocol'
+import {
+  applyTextDiff,
+  type DocumentRecord,
+  type ErrorCode,
+  type EventFrame,
+  type RequestFrame,
+} from '@chaeyn/maru-protocol'
 import type { WebSocket } from 'ws'
 import * as Y from 'yjs'
-import { applyTextDiff, textAfterRevert } from '../../shared/text-revert'
+import { textAfterRevert } from '../../shared/text-revert'
 import { backlinksIn, searchCached, type CachedDocument } from '../../shared/document-links'
 import { decodeBase64Url, encodeBase64Url } from './bytes'
 
