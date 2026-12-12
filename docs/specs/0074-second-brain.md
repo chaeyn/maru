@@ -155,10 +155,11 @@ One server job per vault. It is not a routine: it has no conversation, no run ca
 
 #### 5.1 When it runs
 
-- Every 30 minutes, and 5 minutes after the server starts. Lint runs once a day.
-- One run at a time per vault: a lock row in `vault_runs` with the process id and a start time. A lock older than 30 minutes is taken over.
-- A run first finds the work: notes whose `version` differs from `tidied_version`, files under `raw/` with no summary yet, and conversations ready for ingest. With no work, the run ends without a model call and logs one line with zero counts.
-- A model call that fails or times out leaves the work for the next run. After 3 failures in a row the job waits 1 hour, then 4, then 24, and logs each wait.
+- Every 30 minutes, and 5 minutes after the server starts, unless a server move is in progress. Lint runs once a day as its own run (`kind: lint`) before the tidy run of that tick.
+- One run at a time per vault: a lock row in `vault_runs` with the process id and a start time. A lock older than 30 minutes is taken over ([ADR 0040](../adr/0040-vault-tidy-runs-and-lock.md)).
+- A run first finds the work: notes whose `version` differs from `tidied_version`, files under `raw/` with no summary yet, and conversations ready for ingest. Notes in a private folder (§3) and in `Review/` are never work. With no work, the run ends without a model call and logs one line with zero counts.
+- Ingest (§5.2) and integrate (§5.3) are steps of the tidy run (`TidyStep` in `apps/server/src/vault/tidy.ts`). A step gets the work, writes through the run's writer, and returns the notes it handled with the version it read. The job sets their `tidied_version`, so a note edited during the run is work again.
+- A model call that fails or times out leaves the work for the next run. After 3 failed tidy runs in a row the job waits 1 hour, then 4, then 24, and logs each wait.
 
 #### 5.2 Ingest
 
@@ -178,7 +179,7 @@ One server job per vault. It is not a routine: it has no conversation, no run ca
 
 #### 5.4 Proposals
 
-A proposal is a note in `Review/` named `<date> <short title>.md`, with front matter `maru: proposal`, `target:` (the note or notes), and `kind:` (`merge`, `edit`, `link`, `empty`, `broken-link`). The body says what would change and why, with the proposed text. The person applies it in Obsidian or asks a bot to. The job does not file the same proposal twice while one with the same `kind` and `target` is in `Review/`.
+A proposal is a note in `Review/` named `<date> <short title>.md`, with front matter `maru: proposal`, `target:` (the note or notes), and `kind:` (`merge`, `edit`, `link`, `empty`, `broken-link`). The body says what would change and why, with the proposed text. The person applies it in Obsidian or asks a bot to. The job does not file the same proposal twice while one with the same `kind` and `target` is in `Review/`. A run files at most 20 proposals, so the first lint of a large vault spreads them over several days.
 
 #### 5.5 Lint
 
@@ -186,13 +187,14 @@ No model call.
 
 - Broken links: a link that resolves to nothing. In a job note the job fixes it when exactly one note matches by a case or alias difference. Otherwise it files a `broken-link` proposal.
 - Empty notes (no body after front matter) older than 1 day: an `empty` proposal.
-- Stale tasks: notes with `status: open` and `date` more than 30 days ago are listed in `Review/Stale tasks.md`, which the job rewrites each day.
+- Stale tasks: notes with `status: open` and `date` more than 30 days ago are listed in `Review/Stale tasks.md`, which the job rewrites each day. It is a `maru: tidy` note, so once the person edits it the job leaves it alone.
+- Lint skips notes in private folders and in `Review/`, and links to files that are not notes (`![[photo.png]]`).
 
 #### 5.6 Commits, log, and usage
 
 - Each run that writes is one commit with author `Maru` and the message `tidy: 3 notes, 1 proposal` (spec 0052 §5).
 - `vault_runs` keeps each run: kind, start, end, items seen, notes written, proposals, input and output tokens, and the error. Rows older than 90 days are removed.
-- `maru vault` prints the last run in one line. Each model call is metered on the account like other background calls (#1658).
+- `maru vault` prints the last run in one line, such as "Last tidy run 2026-12-12 03:00 UTC: 12 notes seen, 1 note written, 2 proposals" (`lastRun` in `vault.status`). Each model call is metered on the account like other background calls (#1658).
 
 ### 6. Optional semantic search
 

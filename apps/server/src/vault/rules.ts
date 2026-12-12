@@ -11,7 +11,15 @@ export interface FolderRule {
   readonly botId: string | null;
 }
 
+export interface JobFolders {
+  readonly review: string;
+  readonly notes: string;
+  readonly categories: string;
+  readonly raw: string;
+}
+
 export interface VaultRules {
+  readonly folders: JobFolders;
   readonly owners: readonly FolderRule[];
   readonly private: readonly FolderRule[];
   readonly localOnlySources: readonly string[];
@@ -20,13 +28,15 @@ export interface VaultRules {
 type NamedFolder = Omit<FolderRule, "botId">;
 
 export interface ParsedRules {
+  readonly folders: JobFolders;
   readonly owners: readonly NamedFolder[];
   readonly private: readonly NamedFolder[];
   readonly localOnlySources: readonly string[];
 }
 
 export const RULES_FILE = ".maru/vault.json";
-export const NO_RULES: VaultRules = { owners: [], private: [], localOnlySources: [] };
+export const DEFAULT_FOLDERS: JobFolders = { review: "Review", notes: "Notes", categories: "Categories", raw: "raw" };
+export const NO_RULES: VaultRules = { folders: DEFAULT_FOLDERS, owners: [], private: [], localOnlySources: [] };
 
 export function parseRules(text: string): ParsedRules | null {
   let raw: unknown;
@@ -38,16 +48,25 @@ export function parseRules(text: string): ParsedRules | null {
   if (!isPlainObject(raw)) return null;
   const owners = namedFolders(raw["owners"]);
   const hidden = namedFolders(raw["private"]);
+  const folders = jobFolders(raw["folders"]);
   const sources: unknown = raw["localOnlySources"] ?? [];
-  if (owners === null || hidden === null) return null;
+  if (owners === null || hidden === null || folders === null) return null;
   if (!Array.isArray(sources) || !sources.every((source): source is string => typeof source === "string" && source.length > 0)) return null;
-  return { owners, private: hidden, localOnlySources: sources };
+  return { folders, owners, private: hidden, localOnlySources: sources };
 }
 
 export function hiddenFrom(rules: VaultRules, path: string, bot: string | null): boolean {
   if (bot === null) return false;
   const rule = deepest(rules.private, path);
   return rule !== null && rule.botId !== bot;
+}
+
+export function inPrivateFolder(rules: VaultRules, path: string): boolean {
+  return deepest(rules.private, path) !== null;
+}
+
+export function inFolder(folder: string, path: string): boolean {
+  return path.toLowerCase().startsWith(`${folder.toLowerCase()}/`);
 }
 
 export function ownerRefusal(rules: VaultRules, path: string, bot: string | null): string | null {
@@ -75,10 +94,29 @@ export async function loadRules(root: string, previous: VaultRules, log: (messag
   }
   const withBot = async (entry: NamedFolder): Promise<FolderRule> => ({ ...entry, botId: await botIdOf(root, entry.name, log) });
   return {
+    folders: parsed.folders,
     owners: await Promise.all(parsed.owners.map(withBot)),
     private: await Promise.all(parsed.private.map(withBot)),
     localOnlySources: parsed.localOnlySources,
   };
+}
+
+function jobFolders(value: unknown): JobFolders | null {
+  if (value === undefined) return DEFAULT_FOLDERS;
+  if (!isPlainObject(value) || Object.keys(value).some((key) => !Object.hasOwn(DEFAULT_FOLDERS, key))) return null;
+  const pick = (key: keyof JobFolders): string | null => {
+    const name = value[key] ?? DEFAULT_FOLDERS[key];
+    if (typeof name !== "string") return null;
+    try {
+      const folder = folderPath(name);
+      return folder.length === 0 ? null : folder;
+    } catch {
+      return null;
+    }
+  };
+  const [review, notes, categories, raw] = [pick("review"), pick("notes"), pick("categories"), pick("raw")];
+  if (review === null || notes === null || categories === null || raw === null) return null;
+  return { review, notes, categories, raw };
 }
 
 function namedFolders(value: unknown): NamedFolder[] | null {
@@ -99,10 +137,9 @@ function namedFolders(value: unknown): NamedFolder[] | null {
 }
 
 function deepest(rules: readonly FolderRule[], path: string): FolderRule | null {
-  const lower = path.toLowerCase();
   let found: FolderRule | null = null;
   for (const rule of rules) {
-    if (!lower.startsWith(`${rule.folder.toLowerCase()}/`)) continue;
+    if (!inFolder(rule.folder, path)) continue;
     if (found === null || rule.folder.length > found.folder.length) found = rule;
   }
   return found;

@@ -7,7 +7,7 @@ import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { MethodError } from "../protocol/errors.js";
 import { linkBotMemory } from "./memory.js";
-import { hiddenFrom, isLocalOnly, NO_RULES, parseRules, type VaultRules } from "./rules.js";
+import { DEFAULT_FOLDERS, hiddenFrom, isLocalOnly, NO_RULES, parseRules, type VaultRules } from "./rules.js";
 import { callVaultTool, type VaultCallContext } from "./tools.js";
 import { Vault } from "./vault.js";
 
@@ -302,15 +302,20 @@ describe("the rules file", () => {
 describe("parseRules", () => {
   it("reads owners, private folders, and local-only sources, and ignores other keys", () => {
     expect(parseRules(JSON.stringify({ ...RULES, private: { "/School/Serving/": "Tutor" } }))).toEqual({
+      folders: DEFAULT_FOLDERS,
       owners: [{ folder: "Projects/Launch", name: "Chief" }],
       private: [{ folder: "School/Serving", name: "Tutor" }],
       localOnlySources: ["gmail/school"],
     });
-    expect(parseRules("{}")).toEqual({ owners: [], private: [], localOnlySources: [] });
+    expect(parseRules("{}")).toEqual({ folders: DEFAULT_FOLDERS, owners: [], private: [], localOnlySources: [] });
+  });
+
+  it("renames the folders the tidy job writes", () => {
+    expect(parseRules(JSON.stringify({ folders: { review: "Inbox/Proposals/" } }))?.folders).toEqual({ ...DEFAULT_FOLDERS, review: "Inbox/Proposals" });
   });
 
   it("refuses a file of the wrong shape", () => {
-    for (const text of ["", "[]", '{"private": []}', '{"owners": {"": "Chief"}}', '{"private": {"School": 3}}', '{"private": {"../School": "Tutor"}}', '{"localOnlySources": "gmail"}']) {
+    for (const text of ['{"folders": {"review": ""}}', '{"folders": {"trash": "Bin"}}', '{"folders": {"review": ".hidden"}}', "", "[]", '{"private": []}', '{"owners": {"": "Chief"}}', '{"private": {"School": 3}}', '{"private": {"../School": "Tutor"}}', '{"localOnlySources": "gmail"}']) {
       expect(parseRules(text)).toBeNull();
     }
   });

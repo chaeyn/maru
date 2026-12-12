@@ -46,5 +46,15 @@ export async function runVault(args: VaultArgs, socketPath: string, env?: NodeJS
 
 function describe(status: VaultStatus): string {
   const git = status.git ? "every change is a git commit" : "changes are not committed (git is not available)";
-  return `${status.path}\n${String(status.notes)} notes, ${git}\n`;
+  return `${status.path}\n${String(status.notes)} notes, ${git}\n${runLine(status.lastRun)}\n`;
+}
+
+export function runLine(run: VaultStatus["lastRun"]): string {
+  if (run === undefined) return "Tidying has not run yet";
+  const plural = (count: number, word: string): string => `${String(count)} ${word}${count === 1 ? "" : "s"}`;
+  const tokens = run.inputTokens + run.outputTokens;
+  const parts = [`${plural(run.seen, "note")} seen`, `${plural(run.written, "note")} written`, plural(run.proposals, "proposal")];
+  if (tokens > 0) parts.push(plural(tokens, "token"));
+  const when = `${run.ended.slice(0, 16).replace("T", " ")} UTC`;
+  return `Last ${run.kind} run ${when}: ${parts.join(", ")}${run.error === undefined ? "" : `; failed: ${run.error}`}`;
 }

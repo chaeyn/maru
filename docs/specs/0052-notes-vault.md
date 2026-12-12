@@ -44,10 +44,10 @@ The setting `vault.path` in the `settings` table holds the absolute path of the 
   - `.gitignore` with `.trash/` and `.obsidian/workspace*.json`.
   - A git repository with one commit, when `git` is on the server's `PATH`.
 - `vault.use { path, initGit? }` switches the vault. The folder must exist and be a folder. If it is not inside a git repository and `initGit` is not `true`, the call is refused with `conflict` and the message asks to confirm. With `initGit: true` Maru runs `git init` and commits the vault as it is. Bot memory follows the switch (§6).
-- `vault.status` returns `{ path, git, notes }`: the folder, whether changes are committed, and how many notes the index holds.
+- `vault.status` returns `{ path, git, notes, lastRun? }`: the folder, whether changes are committed, how many notes the index holds, and the last tidy or lint run once one has ended (spec 0074 §5.6).
 - When the vault is in a git repository, Maru adds `.trash/` to that repository's `info/exclude`, so trashed notes are never committed.
 
-`maru vault` prints the status, and `maru vault use <folder> [--init-git]` switches.
+`maru vault` prints the status with the last tidy run (spec 0074 §5.6), and `maru vault use <folder> [--init-git]` switches.
 
 ### 2. Files and the index
 
@@ -168,7 +168,7 @@ Every bot gets the skills from [`obsidianmd/obsidian-skills`](https://github.com
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `vault.status` | none | `{ path, git, notes }` |
+| `vault.status` | none | `{ path, git, notes, lastRun? }` |
 | `vault.use` | `{ path, key }`, `initGit?` | `{ path, git, notes }` |
 | `vault.call` | `{ tool, arguments }`, `author?` | `{ result }` |
 

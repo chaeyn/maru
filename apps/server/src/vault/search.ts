@@ -14,6 +14,11 @@ export interface SearchHit {
   readonly updated: string;
 }
 
+export interface NoteVersion {
+  readonly path: string;
+  readonly version: string;
+}
+
 const MAX_TERMS = 16;
 const SNIPPET_RADIUS = 80;
 
@@ -60,6 +65,25 @@ RETURNING rowid`);
         }
       }
       return indexed;
+    });
+  }
+
+  untidied(): NoteVersion[] {
+    if (!this.live()) return [];
+    return this.db.prepare("SELECT path, version FROM vault_notes WHERE tidied_version IS NOT version ORDER BY updated, path").all() as unknown as NoteVersion[];
+  }
+
+  tidiedVersion(path: string): string | null {
+    if (!this.live()) return null;
+    const row = this.db.prepare("SELECT tidied_version FROM vault_notes WHERE path = ?").get(path) as { tidied_version: string | null } | undefined;
+    return row?.tidied_version ?? null;
+  }
+
+  markTidied(notes: readonly NoteVersion[]): void {
+    withTransaction(this.db, () => {
+      if (!this.live()) return;
+      const mark = this.db.prepare("UPDATE vault_notes SET tidied_version = ? WHERE path = ?");
+      for (const note of notes) mark.run(note.version, note.path);
     });
   }
 

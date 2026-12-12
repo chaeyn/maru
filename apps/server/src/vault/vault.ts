@@ -77,7 +77,7 @@ export function folderPath(input: string): string {
 
 export class Vault {
   readonly index = new NoteIndex();
-  private readonly fts: VaultSearch;
+  readonly fts: VaultSearch;
   private readonly committer: Committer | null;
   private readonly log: (message: string) => void;
   private watcher: FSWatcher | null = null;
@@ -150,7 +150,10 @@ export class Vault {
         if (taken.has(path.toLowerCase()) || (await exists(this.absolute(path)))) continue;
         await this.put(path, "");
         const note = await this.load(path);
-        if (note !== null) this.store(note);
+        if (note !== null) {
+          this.store(note);
+          this.fts.markTidied([note]);
+        }
         written.push(path);
       }
       if (written.length > 0) await this.commit(written, author, `add ${written.join(" and ")}`);
@@ -170,7 +173,13 @@ export class Vault {
     return note;
   }
 
-  write(path: string, text: string, expect: Expect, author: string, message: string): Promise<Note> {
+  async write(path: string, text: string, expect: Expect, author: string, message: string): Promise<Note> {
+    const note = await this.save(path, text, expect);
+    await this.commit([path], author, message);
+    return note;
+  }
+
+  save(path: string, text: string, expect: Expect): Promise<Note> {
     return this.serial(async () => {
       const current = await this.load(path);
       if (expect.kind === "new" && (current !== null || (await exists(this.absolute(path))))) throw new MethodError("conflict", `the note ${path} already exists; read it first`);
@@ -185,7 +194,6 @@ export class Vault {
       const note = await this.load(path);
       if (note === null) throw new MethodError("internal", "the note was not written");
       this.store(note);
-      await this.commit([path], author, message);
       return note;
     });
   }
