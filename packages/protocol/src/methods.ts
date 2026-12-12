@@ -127,7 +127,9 @@ import {
   url,
   move,
   moveBlocker,
+  moveFolder,
   moveSignIn,
+  moveSsh,
   reach,
   DOCUMENT_KINDS,
   documentRecord,
@@ -1137,12 +1139,15 @@ export const METHODS = {
 
   "primary.check": {
     params: object({ target: id, reach }),
-    result: object({
-      blockers: array(moveBlocker, { max: 1000 }),
-      notes: array(text, { max: 1000 }),
-      signIns: array(moveSignIn, { max: 100 }),
-      secrets: object({ carry: boolean, lost: array(text, { max: 1000 }) }),
-    }),
+    result: object(
+      {
+        blockers: array(moveBlocker, { max: 1000 }),
+        notes: array(text, { max: 1000 }),
+        signIns: array(moveSignIn, { max: 100 }),
+        secrets: object({ carry: boolean, lost: array(text, { max: 1000 }) }),
+      },
+      { folders: array(moveFolder, { max: 100 }), ssh: array(moveSsh, { max: 100 }) },
+    ),
   },
   "primary.move": {
     params: object({ id, target: id, reach }, { withoutSecrets: boolean }),

@@ -183,6 +183,7 @@ const readyTarget: CarryTarget = {
       holds: "nothing",
     }),
   prepare: () => Promise.reject(new Error("not carried in this test")),
+  trySsh: () => Promise.resolve(null),
   receive: () => Promise.reject(new Error("not carried in this test")),
 };
 

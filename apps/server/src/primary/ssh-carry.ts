@@ -75,6 +75,14 @@ export function sshCarryTarget(options: SshCarryOptions): CarryTarget {
   return {
     probe: () => json<TargetFacts>(`${MARU} primary prepare --check`),
     prepare: (move) => json<Prepared>(`${MARU} primary prepare --move ${move}`),
+    trySsh: async (host) => {
+      const result = await remote(
+        `ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=yes -- ${shellQuote(host)} true </dev/null`,
+      );
+      return result.status === 0
+        ? null
+        : (lastLine(result.stderr) ?? `exit ${String(result.status)}`);
+    },
     receive: async ({ move, port, path, token }) => {
       const far = farPort();
       const result = await remote(
@@ -128,6 +136,10 @@ function lastLine(text: string): string | null {
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
   return lines.at(-1)?.replace(/^maru: /, "") ?? null;
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 function farPort(): number {

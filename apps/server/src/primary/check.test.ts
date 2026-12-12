@@ -1,3 +1,12 @@
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { createBot, listBots } from "../bots/bots.js";
@@ -9,6 +18,7 @@ import {
 import { readPrimary, registerPrimary } from "../devices/devices.js";
 import { setBackupSchedule } from "../backup/schedule.js";
 import { checkMove, type CheckSource, type MoveCheck } from "./check.js";
+import { copyStep, outsideFolders, walkData } from "./outside.js";
 
 const NOW = "2026-01-02T03:04:05.000Z";
 const LATER = "2026-01-02T04:04:05.000Z";
@@ -114,9 +124,74 @@ describe("primary.check", () => {
     expect(check(db).notes).toEqual([
       "Laptop app asks once before it switches to test-box.",
       "Desk is offline and will not follow by itself. Run maru primary follow there.",
-      "build-box is reached over ssh from test-box after the move.",
     ]);
   });
+
+  it("lists the vault, the work folders, and the link targets outside the data folder", async () => {
+    const { db, conversation } = world();
+    const root = realpathSync(dirname(tempDatabaseFile()));
+    const dataDir = join(root, "data");
+    const vault = join(root, "home", "Maru Vault");
+    const work = join(root, "home", "code", "app");
+    const shared = join(root, "shared");
+    for (const path of [join(dataDir, "bots"), join(vault, "Maru", "Test"), work, shared])
+      mkdirSync(path, { recursive: true });
+    symlinkSync(join(vault, "Maru", "Test"), join(dataDir, "bots", "memory"));
+    symlinkSync(shared, join(dataDir, "shared"));
+    symlinkSync(join(dataDir, "bots"), join(dataDir, "inside"));
+    db.prepare("INSERT INTO settings (key, value) VALUES ('vault.path', ?)").run(
+      JSON.stringify(vault),
+    );
+    const primary = readPrimary(db) ?? "";
+    insertWorker(db, "wrk-here", conversation, "done", primary);
+    db.prepare("UPDATE workers SET folder = ? WHERE id = 'wrk-here'").run(work);
+    insertWorker(db, "wrk-far", conversation, "done", "dev-ssh");
+    db.prepare("UPDATE workers SET folder = ? WHERE id = 'wrk-far'").run(
+      join(root, "far"),
+    );
+    insertWorker(db, "wrk-gone", conversation, "done", primary);
+    db.prepare("UPDATE workers SET folder = ? WHERE id = 'wrk-gone'").run(
+      join(root, "gone"),
+    );
+
+    const walk = await walkData(dataDir);
+    const folders = await outsideFolders({
+      db,
+      dataDir,
+      links: walk.links,
+      primary,
+      to: "test-box",
+    });
+
+    expect(folders.map(({ kind, path }) => ({ kind, path }))).toEqual([
+      { kind: "vault", path: vault },
+      { kind: "work", path: work },
+      { kind: "link", path: shared },
+    ]);
+  });
+
+  it.each(["Maru Vault", "it's $HOME `x`"])(
+    "gives a copy step that brings back %s through ssh",
+    (name) => {
+      const root = realpathSync(dirname(tempDatabaseFile()));
+      const folder = join(root, "home", name);
+      mkdirSync(join(folder, "Maru"), { recursive: true });
+      writeFileSync(join(folder, "Maru", "facts.md"), "kept\n");
+      const bin = join(root, "bin");
+      mkdirSync(bin);
+      writeFileSync(
+        join(bin, "ssh"),
+        `#!/bin/sh\n[ "$1" = test-box ] || exit 9\ncat > "${root}/in.tar"\nrm -rf "$GONE"\nexec sh -c "$2" < "${root}/in.tar"\n`,
+        { mode: 0o755 },
+      );
+
+      execFileSync("sh", ["-c", copyStep(folder, "test-box")], {
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, GONE: join(root, "home") },
+      });
+
+      expect(readFileSync(join(folder, "Maru", "facts.md"), "utf8")).toBe("kept\n");
+    },
+  );
 
   it("notes a backup folder to choose on the target", async () => {
     const { db } = world();

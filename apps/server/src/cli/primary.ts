@@ -290,6 +290,24 @@ export function formatCheck(checked: Result<"primary.check">): string {
     lines.push(`  ${blocker.on}: ${blocker.text}`);
   if (checked.notes.length > 0)
     lines.push("Notes:", ...checked.notes.map((note) => `  ${note}`));
+  const folders = checked.folders ?? [];
+  if (folders.length > 0)
+    lines.push(
+      "Folders outside the data folder (they do not move; copy each):",
+      ...folders.flatMap((folder) => [
+        `  ${folder.kind}: ${folder.path}`,
+        `    ${folder.fix}`,
+      ]),
+    );
+  const unreached = (checked.ssh ?? []).filter((device) => !device.reached);
+  if (unreached.length > 0)
+    lines.push(
+      "ssh devices the target cannot reach:",
+      ...unreached.flatMap((device) => [
+        `  ${device.name} (${device.host}): ${device.reason ?? "no answer"}`,
+        `    ${device.fix ?? ""}`,
+      ]),
+    );
   if (checked.signIns.length > 0)
     lines.push(
       "Sign-ins (source | target):",

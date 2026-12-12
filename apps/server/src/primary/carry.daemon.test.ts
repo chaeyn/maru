@@ -29,6 +29,9 @@ import {
   type Bend,
   type Daemon,
 } from "./move.test-util.js";
+import { DATABASE_FILENAME } from "../daemon/paths.js";
+import { openDatabase } from "../db/database.js";
+import { copyStep } from "./outside.js";
 import { receiveBundle } from "./receive.js";
 
 const HELD =
@@ -154,6 +157,90 @@ describe("carrying the main device to a target", () => {
       });
     },
   );
+
+  it("cancels a carry that fails at prepare, keeps the reason, and lets the source write again", async () => {
+    const reason = "ssh to test-box: Connection closed by remote host";
+    const source = await sourceWithData(targetSide(), {
+      prepare: () => Promise.reject(new Error(reason)),
+    });
+    const socket = source.daemon.socketPath;
+
+    const moved = await carry(source, "move-1");
+
+    expect(moved).toMatchObject({ id: "move-1", phase: "cancelled", reason });
+    expect(await callMethod(socket, "primary.status", {})).toMatchObject({
+      move: { id: "move-1", phase: "cancelled", reason },
+    });
+    expect(source.services.move.refusal()).toBeNull();
+    await callMethod(socket, "bot.create", { id: "bot-2", name: "Writes again" });
+    const again = await callMethod(socket, "primary.check", {
+      target: "dev-ssh",
+      reach: SSH_REACH,
+    });
+    expect(again.blockers).toEqual([]);
+    expect(existsSync(`${source.dataDirPath}.move.bundle`)).toBe(false);
+  });
+
+  it("lists the folders outside the data folder and the ssh devices the target cannot reach", async () => {
+    const source = await sourceWithData(targetSide(), {
+      trySsh: (host) =>
+        Promise.resolve(
+          host === "gpu" ? "git@gpu: Permission denied (publickey)." : null,
+        ),
+    });
+    const vault = join(source.home, "Notes Vault");
+    mkdirSync(vault, { recursive: true });
+    const db = openDatabase(join(source.dataDirPath, DATABASE_FILENAME));
+    try {
+      db.prepare(
+        "INSERT INTO settings (key, value) VALUES ('vault.path', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      ).run(JSON.stringify(vault));
+      for (const [id, alias] of [
+        ["dev-gpu", "gpu"],
+        ["dev-web", "web"],
+      ] as const)
+        db.prepare(
+          "INSERT INTO devices (id, name, kind, ssh_alias, paired_at) VALUES (?, ?, 'ssh', ?, ?)",
+        ).run(id, alias, alias, new Date().toISOString());
+    } finally {
+      db.close();
+    }
+
+    const checked = await callMethod(
+      source.daemon.socketPath,
+      "primary.check",
+      { target: "dev-ssh", reach: SSH_REACH },
+    );
+
+    expect(checked.blockers).toEqual([]);
+    const real = realpathSync(vault);
+    expect(checked.folders).toContainEqual({
+      path: real,
+      kind: "vault",
+      fix: copyStep(real, "test-box"),
+    });
+    expect(
+      [...(checked.ssh ?? [])].sort((a, b) => a.host.localeCompare(b.host)),
+    ).toEqual([
+      {
+        device: "dev-gpu",
+        name: "gpu",
+        host: "gpu",
+        reached: false,
+        reason: "git@gpu: Permission denied (publickey).",
+        fix: "On test-box, run ssh-copy-id gpu, or copy the key this computer uses for gpu to test-box.",
+      },
+      {
+        device: "dev-web",
+        name: "web",
+        host: "web",
+        reached: true,
+        reason: null,
+        fix: null,
+      },
+    ]);
+    expect(checked.notes.join(" ")).not.toContain("reached over ssh");
+  });
 
   it("refuses a target that already holds another main device's data", async () => {
     const target = targetSide();

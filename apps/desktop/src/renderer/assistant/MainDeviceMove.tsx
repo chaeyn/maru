@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as RadioGroup from '@radix-ui/react-radio-group'
-import type { Move, MoveSignIn } from '@chaeyn/maru-protocol'
-import { useEffect, useId, useRef, useState } from 'react'
+import type { Move, MoveFolder, MoveSignIn } from '@chaeyn/maru-protocol'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   MARU_SERVER_PORT,
   maruServerReachError,
@@ -165,7 +165,7 @@ function FixCommand({ command }: { command: string }) {
   const t = useT()
   const [copied, setCopied] = useState(false)
   return (
-    <span className="main-move-fix">
+    <span className="main-move-fixcmd">
       <code>{command}</code>
       <button
         type="button"
@@ -183,29 +183,93 @@ function FixCommand({ command }: { command: string }) {
   )
 }
 
+const FOLDER_KIND: Record<MoveFolder['kind'], MessageKey> = {
+  vault: 'system.move.folder.vault',
+  work: 'system.move.folder.work',
+  link: 'system.move.folder.link',
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section className="main-move-group" aria-labelledby={id}>
+      <h3 className="main-move-group-title" id={id}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
 function CheckResult({ check, target }: { check: MainDeviceCheck; target: string }) {
   const t = useT()
+  const lost = !check.secrets.carry && check.secrets.lost.length > 0
+  const folders = check.folders ?? []
+  const ssh = check.ssh ?? []
   return (
     <div className="main-move-check">
       {check.blockers.length > 0 && (
-        <ul className="main-move-blockers" role="alert" aria-label={t('system.move.blockers')}>
-          {check.blockers.map((blocker) => (
-            <li key={`${blocker.on}:${blocker.text}`}>
-              {blocker.text}
-              {blocker.fix !== undefined && <FixCommand command={blocker.fix} />}
-            </li>
-          ))}
-        </ul>
+        <Group title={t('system.move.blockers')}>
+          <ul className="main-move-blockers" role="alert" aria-label={t('system.move.blockers')}>
+            {check.blockers.map((blocker) => (
+              <li key={`${blocker.on}:${blocker.text}`}>
+                {blocker.text}
+                {blocker.fix !== undefined && <FixCommand command={blocker.fix} />}
+              </li>
+            ))}
+          </ul>
+          <p className="main-move-fix">{t('system.move.blockersFix')}</p>
+        </Group>
       )}
-      {check.notes.map((note) => (
-        <p key={note} className="place-note" role="note">
-          {note}
-        </p>
-      ))}
-      {!check.secrets.carry && check.secrets.lost.length > 0 && (
-        <p className="place-note" role="note">
-          {t('system.move.secretsLost', { target, list: check.secrets.lost.join(', ') })}
-        </p>
+      {(check.notes.length > 0 || lost) && (
+        <Group title={t('system.move.warnings')}>
+          {check.notes.map((note) => (
+            <p key={note} className="place-note" role="note">
+              {note}
+            </p>
+          ))}
+          {lost && (
+            <p className="place-note" role="note">
+              {t('system.move.secretsLost', { target, list: check.secrets.lost.join(', ') })}
+            </p>
+          )}
+        </Group>
+      )}
+      {folders.length > 0 && (
+        <Group title={t('system.move.folders')}>
+          <p className="main-move-lede">{t('system.move.foldersLede', { target })}</p>
+          <ul className="main-move-items">
+            {folders.map((folder) => (
+              <li key={folder.path}>
+                <span className="main-move-item-name">
+                  <code className="main-move-path">{folder.path}</code>
+                  <span className="main-move-kind">{t(FOLDER_KIND[folder.kind])}</span>
+                </span>
+                <code className="main-move-fix main-move-command">{folder.fix}</code>
+              </li>
+            ))}
+          </ul>
+        </Group>
+      )}
+      {ssh.length > 0 && (
+        <Group title={t('system.move.ssh', { target })}>
+          <p className="main-move-lede">{t('system.move.sshLede', { target })}</p>
+          <ul className="main-move-items">
+            {ssh.map((device) => (
+              <li key={device.device} data-reached={device.reached}>
+                <span className="main-move-item-name">
+                  <span>{device.name}</span>
+                  <span className="main-move-state">
+                    {device.reached
+                      ? t('system.move.sshReached')
+                      : t('system.move.sshNotReached', { reason: device.reason ?? '' })}
+                  </span>
+                </span>
+                {device.fix && <span className="main-move-fix">{device.fix}</span>}
+              </li>
+            ))}
+          </ul>
+        </Group>
       )}
       <SignInTable rows={check.signIns} target={target} />
     </div>
@@ -215,6 +279,8 @@ function CheckResult({ check, target }: { check: MainDeviceCheck; target: string
 function Confirmation({ check, target }: { check: MainDeviceCheck; target: string }) {
   const lost = check.secrets.carry ? [] : check.secrets.lost
   const signIns = check.signIns.filter((row) => row.signInAfter)
+  const folders = check.folders ?? []
+  const unreached = (check.ssh ?? []).filter((device) => !device.reached)
   const t = useT()
   return (
     <div className="main-move-confirm">
@@ -235,6 +301,26 @@ function Confirmation({ check, target }: { check: MainDeviceCheck; target: strin
           <ul className="place-plan" aria-label={t('system.move.signInOn', { target })}>
             {signIns.map((row) => (
               <li key={row.name}>{row.name}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {folders.length > 0 && (
+        <>
+          <p className="runs-dialog-description">{t('system.move.foldersStay')}</p>
+          <ul className="place-plan" aria-label={t('system.move.foldersStayAria')}>
+            {folders.map((folder) => (
+              <li key={folder.path}>{folder.path}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {unreached.length > 0 && (
+        <>
+          <p className="runs-dialog-description">{t('system.move.sshUnreached', { target })}</p>
+          <ul className="place-plan" aria-label={t('system.move.sshUnreachedAria', { target })}>
+            {unreached.map((device) => (
+              <li key={device.device}>{device.name}</li>
             ))}
           </ul>
         </>
@@ -598,9 +684,21 @@ export function MainDeviceMove({
               </>
             )}
             {step.kind === 'move' && cancelled && (
-              <button type="button" className="runs-button" onClick={onClose}>
-                {t('common.close')}
-              </button>
+              <>
+                <button type="button" className="runs-button" onClick={onClose}>
+                  {t('common.close')}
+                </button>
+                <button
+                  type="button"
+                  className="runs-button runs-button-primary"
+                  onClick={() => {
+                    setStep({ kind: 'check' })
+                    void runCheck()
+                  }}
+                >
+                  {t('common.tryAgain')}
+                </button>
+              </>
             )}
             {step.kind === 'reconnect' && step.error && (
               <>

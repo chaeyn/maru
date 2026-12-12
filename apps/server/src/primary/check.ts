@@ -126,10 +126,6 @@ function notes(db: DatabaseSync, devices: readonly Device[], target: Device): st
         `${device.name} is offline and will not follow by itself. Run maru primary follow there.`,
       ];
     }
-    if (device.kind === "ssh")
-      return [
-        `${device.name} is reached over ssh from ${target.name} after the move.`,
-      ];
     return [];
   });
   if (!hasBackupFolder(db)) return lines;
