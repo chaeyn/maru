@@ -15,7 +15,7 @@ const WRITES: ReadonlySet<VaultTool> = new Set([
 ]);
 
 export interface NotesMcpSession {
-  call(tool: VaultTool, args: Record<string, unknown>, author: string | undefined): Promise<unknown>;
+  call(tool: VaultTool, args: Record<string, unknown>, author: string | undefined, bot: string | undefined): Promise<unknown>;
 }
 
 export function httpNotesSession(services: Services, auth: { readonly name: string; readonly scope: "read" | "write" }): NotesMcpSession {
@@ -24,6 +24,7 @@ export function httpNotesSession(services: Services, auth: { readonly name: stri
       const vault = await vaultHost(services).current();
       const result = await callVaultTool(vault, tool, args, {
         author: auth.name,
+        bot: null,
         canWrite: auth.scope === "write",
         now: services.now,
         refusal: () => services.move.refusal(),
@@ -39,11 +40,11 @@ export function httpNotesSession(services: Services, auth: { readonly name: stri
 
 export function socketNotesSession(socketPath: string, env?: NodeJS.ProcessEnv): NotesMcpSession {
   return {
-    async call(tool, args, author) {
+    async call(tool, args, author, bot) {
       const called = await callMethod(
         socketPath,
         "vault.call",
-        { tool, arguments: args, ...(author === undefined ? {} : { author }) },
+        { tool, arguments: args, ...(author === undefined ? {} : { author }), ...(bot === undefined ? {} : { bot }) },
         undefined,
         env,
       );

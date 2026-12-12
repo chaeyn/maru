@@ -1330,7 +1330,7 @@ export const METHODS = {
     result: vaultStatus,
   },
   "vault.call": {
-    params: object({ tool: vaultTool, arguments: jsonValue }, { author: label }),
+    params: object({ tool: vaultTool, arguments: jsonValue }, { author: label, bot: id }),
     result: object({ result: jsonValue }),
   },
   "document.import": {

@@ -1909,7 +1909,7 @@ export const METHOD_SAMPLES: MethodSamples = {
   "vault.call": {
     params: [
       { tool: "read_document", arguments: { path: "Plan.md" } },
-      { tool: "write_document", arguments: { path: "Plan.md", body: "text" }, author: "Test Bot" },
+      { tool: "write_document", arguments: { path: "Plan.md", body: "text" }, author: "Test Bot", bot: "bot-test" },
     ],
     result: [{ result: { path: "Plan.md" } }],
   },

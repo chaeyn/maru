@@ -9,6 +9,7 @@ type Args = Readonly<Record<string, unknown>>;
 
 export interface VaultCallContext {
   readonly author: string;
+  readonly bot: string | null;
   readonly canWrite: boolean;
   readonly now: () => Date;
   readonly refusal: () => string | null;

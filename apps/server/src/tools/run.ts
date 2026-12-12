@@ -185,7 +185,7 @@ export async function runShellConnectorCall(call: StoredToolCall): Promise<ToolO
       "connector_call",
       args,
       botFolder(env.dataDir, call.botId),
-      readBot(env.db, call.botId)?.name,
+      { botId: call.botId, name: readBot(env.db, call.botId)?.name },
       call.conversationId,
     );
   } catch (error) {
@@ -226,7 +226,7 @@ async function runCall(env: ToolEnvironment, call: StoredToolCall): Promise<Tool
       classified.name,
       classified.args,
       botFolder(env.dataDir, call.botId),
-      readBot(env.db, call.botId)?.name,
+      { botId: call.botId, name: readBot(env.db, call.botId)?.name },
       call.conversationId,
     );
     const done = outcome(result.status, result.summary, result.text, result.connect);
