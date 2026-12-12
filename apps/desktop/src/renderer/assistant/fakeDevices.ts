@@ -148,7 +148,11 @@ const BLOCKED: MainDeviceCheck = {
   ...CHECK,
   blockers: [
     { on: 'source', text: 'Turn 4f2a… is running. Wait for it or stop it.' },
-    { on: 'target', text: 'tmux on GPU box is 3.0. Maru needs 3.2 or newer.' },
+    {
+      on: 'target',
+      text: 'tmux on GPU box is 3.0. Maru needs 3.2 or newer.',
+      fix: 'sudo apt install tmux',
+    },
   ],
 }
 

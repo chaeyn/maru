@@ -8489,6 +8489,20 @@ p.subscription-add-note {
   gap: var(--space-2);
 }
 
+.main-move-fix {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--text-primary);
+}
+
+.main-move-fix code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+}
+
 .main-move-blockers {
   margin: 0;
   padding-left: var(--space-5);

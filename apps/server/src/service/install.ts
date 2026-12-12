@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { closeSync, openSync } from "node:fs";
 import { chmod, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { userInfo } from "node:os";
 import { join } from "node:path";
 import { DaemonError, errorCode } from "../daemon/errors.js";
 import { DIRECTORY_MODE, LOG_DIRNAME } from "../daemon/paths.js";
@@ -32,6 +33,7 @@ export interface InstallServiceOptions {
   readonly join?: string;
   readonly uid?: number;
   readonly run?: CommandRunner;
+  readonly user?: string;
   readonly capturePath?: PathCapture;
   readonly shippedHelpers?: readonly string[];
   readonly detach?: DetachedRun;
@@ -41,6 +43,7 @@ export interface InstallServiceOptions {
 export interface InstallResult {
   readonly summary: string;
   readonly unitPath: string;
+  readonly warnings: readonly string[];
 }
 
 export async function installService(options: InstallServiceOptions): Promise<InstallResult> {
@@ -80,8 +83,10 @@ async function installSystemd(
     await writeFile(unitPath, systemdUnit({ ...options, join: primary, path }), { mode: 0o644 });
     await chmod(unitPath, 0o644);
     await enableSystemd(run);
+    const warnings = await ensureLinger(run, options.user ?? userInfo().username);
     return {
       unitPath,
+      warnings,
       summary: [
         `user service: ${unitPath}`,
         `node: ${options.execPath}`,
@@ -89,6 +94,7 @@ async function installSystemd(
         `joined: ${primary}`,
         "sealing key: none, a joined device stores no secrets",
         `enable: systemctl --user enable --now ${SYSTEMD_UNIT}`,
+        ...warnings.map((line) => `warning: ${line}`),
       ].join("\n"),
     };
   }
@@ -112,16 +118,35 @@ async function installSystemd(
   await chmod(unitPath, 0o644);
 
   await enableSystemd(run);
+  const warnings = await ensureLinger(run, options.user ?? userInfo().username);
   return {
     unitPath,
+    warnings,
     summary: [
       `user service: ${unitPath}`,
       `node: ${options.execPath}`,
       `PATH: ${path}`,
       `sealing key: encrypted credential ${CREDENTIAL_NAME}`,
       `enable: systemctl --user enable --now ${SYSTEMD_UNIT}`,
+      ...warnings.map((line) => `warning: ${line}`),
     ].join("\n"),
   };
+}
+
+async function ensureLinger(run: CommandRunner, user: string): Promise<string[]> {
+  try {
+    const shown = await run("loginctl", ["show-user", user, "-p", "Linger", "--value"]);
+    if (shown.status === 0 && shown.stdout.toString("utf8").trim() === "yes") return [];
+    const enabled = await run("loginctl", ["enable-linger", user]);
+    if (enabled.status === 0) return [];
+  } catch {
+    return [warning(user)];
+  }
+  return [warning(user)];
+}
+
+function warning(user: string): string {
+  return `Maru stops when you sign out of this computer. Run: sudo loginctl enable-linger ${user}`;
 }
 
 async function enableSystemd(run: CommandRunner): Promise<void> {
@@ -180,6 +205,7 @@ async function installLaunchd(
   }
   return {
     unitPath,
+    warnings: [],
     summary: [
       `user agent: ${unitPath}`,
       `node: ${options.execPath}`,

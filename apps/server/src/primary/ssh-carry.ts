@@ -18,7 +18,11 @@ const SSH_OPTIONS = [
   "StrictHostKeyChecking=yes",
 ].flatMap((option) => ["-o", option]);
 
-const MARU = 'PATH="$HOME/.local/bin:$PATH" maru';
+export const REMOTE_PATH =
+  'n=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -n 1); PATH="$HOME/.local/bin:${n:+$n:}$PATH"';
+const MARU = `${REMOTE_PATH} maru`;
+const NODE_HINT =
+  " Maru needs Node 24 or newer, and `node -v` must work over non-interactive ssh (a Node set up only in ~/.zshrc or ~/.bashrc is not found).";
 const NOT_FOUND = 127;
 const TIMEOUT_MS = 30 * 60_000;
 
@@ -90,7 +94,17 @@ async function install(
   const script = await installerCopy(options);
   const tag = await installedTag(options.serverDir);
   const pin = tag === null ? "" : `MARU_VERSION=${tag} `;
-  okText(options.host, await remote(`${pin}sh -s -- --server`, script));
+  const result = await remote(
+    `${REMOTE_PATH}; ${pin}sh -s -- --server`,
+    script,
+  );
+  try {
+    okText(options.host, result);
+  } catch (error) {
+    if (error instanceof DaemonError && /\bnode\b/i.test(error.message))
+      throw new DaemonError("refused", `${error.message}.${NODE_HINT}`);
+    throw error;
+  }
 }
 
 async function installedTag(serverDir: string): Promise<string | null> {

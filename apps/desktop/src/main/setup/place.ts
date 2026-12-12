@@ -25,7 +25,8 @@ const MIN_TMUX = [3, 2] as const
 const MIN_FREE_KB = 1024 * 1024
 
 export const PLACE_PROBE_SCRIPT = `set -u
-PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"; export PATH
+n=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -n 1)
+PATH="\${n:+$n:}$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"; export PATH
 os=$(uname -s 2>/dev/null || echo unknown)
 echo "os $os"
 if command -v node >/dev/null 2>&1; then echo "node $(node -p process.versions.node 2>/dev/null)"; fi

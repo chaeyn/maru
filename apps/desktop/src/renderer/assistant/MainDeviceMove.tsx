@@ -161,6 +161,28 @@ function SignInTable({ rows, target }: { rows: readonly MoveSignIn[]; target: st
   )
 }
 
+function FixCommand({ command }: { command: string }) {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  return (
+    <span className="main-move-fix">
+      <code>{command}</code>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() =>
+          void navigator.clipboard?.writeText(command).then(
+            () => setCopied(true),
+            () => undefined,
+          )
+        }
+      >
+        {copied ? t('common.copied') : t('system.move.copyFix')}
+      </button>
+    </span>
+  )
+}
+
 function CheckResult({ check, target }: { check: MainDeviceCheck; target: string }) {
   const t = useT()
   return (
@@ -168,7 +190,10 @@ function CheckResult({ check, target }: { check: MainDeviceCheck; target: string
       {check.blockers.length > 0 && (
         <ul className="main-move-blockers" role="alert" aria-label={t('system.move.blockers')}>
           {check.blockers.map((blocker) => (
-            <li key={`${blocker.on}:${blocker.text}`}>{blocker.text}</li>
+            <li key={`${blocker.on}:${blocker.text}`}>
+              {blocker.text}
+              {blocker.fix !== undefined && <FixCommand command={blocker.fix} />}
+            </li>
           ))}
         </ul>
       )}
