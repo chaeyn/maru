@@ -188,10 +188,11 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
-        { version: 75, name: "vault_job_version" },
-        { version: 76, name: "model_usage_vault_tidy" },
+        { version: 75, name: "vault_ingest" },
+        { version: 76, name: "vault_job_version" },
+        { version: 77, name: "model_usage_vault_tidy" },
       ]);
-      expect(SCHEMA_VERSION).toBe(76);
+      expect(SCHEMA_VERSION).toBe(77);
       expect(tableNames(db).has("summary_chunks")).toBe(true);
       expect(tableNames(db).has("vault_notes")).toBe(true);
       expect(tableNames(db).has("vault_runs")).toBe(true);
@@ -449,8 +450,9 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
-        { version: 75, name: "vault_job_version" },
-        { version: 76, name: "model_usage_vault_tidy" },
+        { version: 75, name: "vault_ingest" },
+        { version: 76, name: "vault_job_version" },
+        { version: 77, name: "model_usage_vault_tidy" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -519,12 +521,12 @@ describe("migrate from an empty file", () => {
     }
   });
 
-  it("keeps every usage row and index and accepts vault tidy calls (migration 76)", () => {
+  it("keeps every usage row and index and accepts vault tidy calls (migration 77)", () => {
     const db = openDatabase(tempDatabaseFile());
     try {
       migrate(
         db,
-        MIGRATIONS.filter((migration) => migration.version <= 75),
+        MIGRATIONS.filter((migration) => migration.version <= 76),
       );
       const insert = db.prepare(
         `INSERT INTO model_usage (kind, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at)
@@ -545,12 +547,12 @@ describe("migrate from an empty file", () => {
     }
   });
 
-  it("gives the job the vault notes it wrote before job_version existed (migration 75)", () => {
+  it("gives the job the vault notes it wrote before job_version existed (migration 76)", () => {
     const db = openDatabase(tempDatabaseFile());
     try {
       migrate(
         db,
-        MIGRATIONS.filter((migration) => migration.version <= 74),
+        MIGRATIONS.filter((migration) => migration.version <= 75),
       );
       const insert = db.prepare("INSERT INTO vault_notes (path, version, updated, owner_job, tidied_version) VALUES (?, ?, '2026-03-01T00:00:00.000Z', ?, ?)");
       insert.run("Home.md", "v-home", 0, "v-home");
@@ -772,8 +774,9 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
-        { version: 75, name: "vault_job_version" },
-        { version: 76, name: "model_usage_vault_tidy" },
+        { version: 75, name: "vault_ingest" },
+        { version: 76, name: "vault_job_version" },
+        { version: 77, name: "model_usage_vault_tidy" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

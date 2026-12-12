@@ -59,7 +59,7 @@ The background job keeps these files. A new vault gets them on the first tidy ru
 | `Review/` | Proposals the job could not apply safely (§5.4) | the job | no cap |
 | `.maru/vault.json` | Folder rules (§3) | the person | small |
 
-A note the job owns has `maru: tidy` in its front matter. The job edits such a note only while its `version` is the one the job last wrote (`vault_notes.job_version`, [ADR 0041](../adr/0041-vault-job-owns-by-written-version.md)). Once the person or a bot edits it, the job treats it like any other note and files proposals for it. Reading a note never makes it the job's again.
+A note the job owns has `maru: tidy` in its front matter. The job edits such a note only while its `version` is the one the job last wrote (`vault_notes.job_version`, [ADR 0042](../adr/0042-vault-job-owns-by-written-version.md)). Once the person or a bot edits it, the job treats it like any other note and files proposals for it. Reading a note never makes it the job's again.
 
 `Review` and the other folder names can be renamed in `.maru/vault.json` (`folders.review`, `folders.notes`, `folders.categories`, `folders.raw`), so a vault that already has a proposals folder keeps it.
 
@@ -167,6 +167,11 @@ One server job per vault. It is not a routine: it has no conversation, no run ca
 - **Conversations.** A conversation with at least 10 new rows from the person and the bot, idle for 6 hours, gets a summary note in `Notes/Conversations/<bot name>/` with the date, the conversation id in `conversation:` front matter, and the date range of the rows it covers. The same rows that capture (spec 0062) reads, and no others: no Worker transcripts, quick chats, or hidden hand-off rows.
 - Text sent to the model and text written to the vault pass the same redaction as stored tool output (`apps/server/src/tools/redact.ts`). The prompt forbids secrets and other people's data beyond what a task needs, as in spec 0004.
 - At most 20 items per run, oldest first.
+- The step is `ingestStep` in `apps/server/src/vault/ingest.ts`. Raw files are tracked by `tidied_version` and conversations by a cursor in `vault_ingest` ([ADR 0041](../adr/0041-vault-ingest-cursors.md)). Only Markdown files under `raw/` are read for now, because the index holds only notes.
+- A raw file in a private folder is never work. A raw file from a local-only source, or one with no body, is marked handled without a model call, since its title and path alone make no summary.
+- A changed raw file rewrites its summary in place while the job owns it. Once someone edited the summary, the new text becomes an `edit` proposal.
+- Conversations of kind `main`, `briefing`, and `team` are read. A part sent to the model is at most 12 000 characters; the rest waits for the next run.
+- An answer that does not parse, or a failed model call, fails the run, so the backoff of §5.1 applies. Each call is metered with the usage kind `vault-tidy` (§5.6).
 
 #### 5.3 Integrate
 
@@ -177,7 +182,7 @@ One server job per vault. It is not a routine: it has no conversation, no run ca
 - With no fast model set, integrate makes no call and leaves the work as it is.
 - The job applies what touches its own files (`Home.md`, `Index.md`, `Categories/`, and `maru: tidy` notes whose version it wrote). Everything else, including every merge of duplicates and every edit to a note the person or a bot wrote, becomes a proposal (§5.4).
 - Each written note is checked against its `version` right before the write, as tools do (spec 0052 §3). A note that changed meanwhile turns that change into a proposal.
-- After the run every input note gets `tidied_version = version`.
+- After the run every input note gets `tidied_version = version`. A note the job writes keeps its old `tidied_version`, so a summary from ingest (§5.2) is integrate input on the next run.
 
 #### 5.4 Proposals
 

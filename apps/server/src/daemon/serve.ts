@@ -45,7 +45,9 @@ import { ensureDesktopConnection, seedDesktopPlugin } from "../desktop/seed.js";
 import { seedDocumentsPlugin } from "../vault/mcp/seed.js";
 import { VaultHost } from "../vault/host.js";
 import { linkAllBotMemory } from "../vault/service.js";
-import { fastModel, integrateStep } from "../vault/integrate.js";
+import { ingestStep } from "../vault/ingest.js";
+import { vaultTaskModel } from "../vault/task-model.js";
+import { integrateStep } from "../vault/integrate.js";
 import { startTidyJob } from "../vault/tidy.js";
 import { migrateGoogleSplit } from "../plugins/migrate-google.js";
 import { closeDocumentStore } from "../documents/store.js";
@@ -570,7 +572,7 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
       db,
       vault: () => vault.current(),
       now: services.now,
-      steps: [integrateStep(() => fastModel(services))],
+      steps: [ingestStep({ db, model: () => vaultTaskModel(services) }), integrateStep(() => vaultTaskModel(services))],
       paused: () => move.refusal() !== null,
       log: (message) => {
         logger.write("info", "vault tidy", { message });

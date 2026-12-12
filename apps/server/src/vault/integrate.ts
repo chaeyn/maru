@@ -1,10 +1,7 @@
-import { providerAccountFor } from "../accounts/accounts.js";
-import type { LoopHost } from "../loop/engine.js";
-import { backgroundTarget } from "../models/tasks.js";
 import { MethodError } from "../protocol/errors.js";
 import { redactStoredText } from "../tools/redact.js";
-import { meteredStream } from "../usage/model-usage.js";
 import { HOME_CHARS } from "./home.js";
+import type { IngestModel } from "./ingest.js";
 import { joinFrontMatter, splitFrontMatter, type Note } from "./note.js";
 import { inFolder, inPrivateFolder } from "./rules.js";
 import type { StepResult, TidyRun, TidyStep, WorkNote } from "./tidy.js";
@@ -14,8 +11,6 @@ import { HOME_NOTE, INDEX_NOTE, type Vault } from "./vault.js";
 export const INTEGRATE_NOTES = 40;
 export const NOTE_CHARS = 4_000;
 export const INDEX_CHARS = 8_000;
-export const INTEGRATE_TIMEOUT_MS = 120_000;
-const MAX_TOKENS = 4_000;
 const RELATED_PER_NOTE = 5;
 const RELATED_MAX = 40;
 const UNUSED_MS = 180 * 24 * 60 * 60 * 1000;
@@ -23,14 +18,6 @@ const NAME_MAX = 60;
 const LINE_MAX = 200;
 const UNSAFE_NAME = /[\\/:*?"<>|#^[\]]+/gu;
 const LIST_LINE = /^- \[\[([^\]|]+)(?:\|[^\]]*)?\]\](?::\s*(.*))?$/u;
-
-export interface ModelAnswer {
-  readonly text: string;
-  readonly inputTokens: number;
-  readonly outputTokens: number;
-}
-
-export type AskModel = (system: string, prompt: string) => Promise<ModelAnswer>;
 
 interface Category {
   readonly name: string;
@@ -54,7 +41,7 @@ export const INTEGRATE_SYSTEM = [
   'Answer with JSON only: {"categories":[{"name":"...","description":"...","notes":[{"path":"...","line":"..."}]}],"home":null,"links":[{"from":"...","to":"...","reason":"..."}],"duplicates":[{"notes":["...","..."],"reason":"..."}]}',
 ].join("\n");
 
-export function integrateStep(model: () => AskModel | null): TidyStep {
+export function integrateStep(model: () => IngestModel | null): TidyStep {
   return {
     name: "integrate",
     run: async (run) => {
@@ -65,7 +52,7 @@ export function integrateStep(model: () => AskModel | null): TidyStep {
   };
 }
 
-async function integrate({ vault, work, writer, now }: TidyRun, ask: AskModel): Promise<StepResult> {
+async function integrate({ vault, work, writer, now }: TidyRun, ask: IngestModel): Promise<StepResult> {
   const batch = work.notes.slice(0, INTEGRATE_NOTES);
   const changed = batch.filter((note) => !isLayout(vault, note.path) && vault.index.get(note.path) !== undefined);
   if (changed.length === 0) return { tidied: batch, inputTokens: 0, outputTokens: 0 };
@@ -76,7 +63,7 @@ async function integrate({ vault, work, writer, now }: TidyRun, ask: AskModel): 
     changed: await Promise.all(changed.map((note) => changedInput(vault, note))),
     related: related.map((note) => ({ path: note.path, title: note.title })),
   });
-  const answer = await ask(INTEGRATE_SYSTEM, prompt);
+  const answer = await ask(INTEGRATE_SYSTEM, prompt, null);
   const plan = parsePlan(answer.text, new Set([...changed.map((note) => note.path), ...related.map((note) => note.path)]));
   if (plan === null) throw new Error("the model did not answer with the JSON asked for");
   await applyPlan(vault, writer, plan);
@@ -267,50 +254,4 @@ function titleOf(path: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export type FastModelHost = Pick<LoopHost, "db" | "secrets" | "fetch" | "now" | "loadProvider">;
-
-export function fastModel(host: FastModelHost): AskModel | null {
-  const target = backgroundTarget(host.db);
-  if (target === null) return null;
-  return async (system, prompt) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-    }, INTEGRATE_TIMEOUT_MS);
-    timer.unref();
-    try {
-      const load = host.loadProvider ?? ((db, secrets, account) => providerAccountFor(db, secrets, account, { fetch: host.fetch, now: host.now() }));
-      const loaded = await load(host.db, host.secrets, target.account);
-      let text = "";
-      let inputTokens = 0;
-      let outputTokens = 0;
-      for await (const event of meteredStream(
-        { kind: "vault-tidy", bot: null, conversation: null, db: host.db, now: host.now },
-        loaded,
-        {
-          model: target.model,
-          system,
-          messages: [{ role: "user", text: prompt }],
-          maxTokens: MAX_TOKENS,
-          signal: controller.signal,
-          ...(target.effort === null || target.effort.length === 0 ? {} : { effort: target.effort }),
-        },
-        { fetch: host.fetch },
-      )) {
-        if (event.type === "text") text += event.text;
-        if (event.type === "text_taken") text = "";
-        if (event.type === "usage") {
-          inputTokens += event.input + (event.cacheRead ?? 0) + (event.cacheWrite ?? 0);
-          outputTokens += event.output;
-        }
-        if (event.type === "done" && event.stop !== "end") throw new Error(`the model stopped early (${event.stop})`);
-      }
-      if (controller.signal.aborted) throw new Error("the model timed out");
-      return { text, inputTokens, outputTokens };
-    } finally {
-      clearTimeout(timer);
-    }
-  };
 }

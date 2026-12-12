@@ -152,6 +152,7 @@ export class Vault {
         const note = await this.load(path);
         if (note !== null) {
           this.store(note);
+          this.fts.markTidied([note]);
           this.fts.markWritten([note]);
         }
         written.push(path);

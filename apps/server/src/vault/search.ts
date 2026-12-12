@@ -90,7 +90,7 @@ RETURNING rowid`);
   }
 
   markWritten(notes: readonly NoteVersion[]): void {
-    this.mark(notes, "UPDATE vault_notes SET tidied_version = ?1, job_version = ?1 WHERE path = ?2");
+    this.mark(notes, "UPDATE vault_notes SET job_version = ? WHERE path = ?");
   }
 
   layoutSeeded(): boolean {

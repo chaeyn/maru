@@ -1967,6 +1967,18 @@ CREATE INDEX vault_runs_root ON vault_runs (root, kind, started);
   },
   {
     version: 75,
+    name: "vault_ingest",
+    sql: `
+CREATE TABLE vault_ingest (
+  root TEXT NOT NULL,
+  conversation_id TEXT NOT NULL,
+  through_seq INTEGER NOT NULL CHECK (through_seq > 0),
+  PRIMARY KEY (root, conversation_id)
+);
+`,
+  },
+  {
+    version: 76,
     name: "vault_job_version",
     sql: `
 ALTER TABLE vault_notes ADD COLUMN job_version TEXT;
@@ -1974,13 +1986,13 @@ UPDATE vault_notes SET job_version = tidied_version WHERE owner_job = 1 OR path 
 `,
   },
   {
-    version: 76,
+    version: 77,
     name: "model_usage_vault_tidy",
-    sql: `${modelUsageTable("model_usage_v76", MODEL_USAGE_KINDS)}
-INSERT INTO model_usage_v76 (id, kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at)
+    sql: `${modelUsageTable("model_usage_v77", MODEL_USAGE_KINDS)}
+INSERT INTO model_usage_v77 (id, kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at)
 SELECT id, kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at FROM model_usage;
 DROP TABLE model_usage;
-ALTER TABLE model_usage_v76 RENAME TO model_usage;
+ALTER TABLE model_usage_v77 RENAME TO model_usage;
 ${MODEL_USAGE_INDEXES}`,
   },
 ];

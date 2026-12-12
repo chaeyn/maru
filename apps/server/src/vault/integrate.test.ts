@@ -6,13 +6,11 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
-import { applyTaskUpdate } from "../models/tasks.js";
-import type { ModelEvent, Provider, ProviderAccount } from "../providers/types.js";
-import type { SecretStore } from "../secrets/store.js";
 import { systemGit } from "./git.js";
-import { fastModel, integrateStep, parsePlan, type AskModel } from "./integrate.js";
+import type { IngestModel } from "./ingest.js";
+import { integrateStep, parsePlan } from "./integrate.js";
 import { lastRun } from "./runs.js";
-import { tidyTick } from "./tidy.js";
+import { tidyTick, type TidyStep } from "./tidy.js";
 import { Vault } from "./vault.js";
 
 const folders: string[] = [];
@@ -72,15 +70,15 @@ async function setup(files: Record<string, string>) {
   vaults.push(vault);
   const prompts: Prompt[] = [];
   const state: { answer: Answer | string; during: (() => Promise<void>) | null; model: boolean } = { answer: { categories: [] }, during: null, model: true };
-  const ask: AskModel = async (_system, prompt) => {
+  const ask: IngestModel = async (_system, prompt) => {
     prompts.push(JSON.parse(prompt) as Prompt);
     if (state.during !== null) await state.during();
     return { text: typeof state.answer === "string" ? state.answer : JSON.stringify(state.answer), inputTokens: 200, outputTokens: 50 };
   };
   let now = new Date("2026-12-12T03:00:00.000Z");
-  const tick = async () => {
+  const tick = async (before: readonly TidyStep[] = []) => {
     now = new Date(now.getTime() + 60 * 60 * 1000);
-    return tidyTick({ db, vault: () => Promise.resolve(vault), now: () => now, steps: [integrateStep(() => (state.model ? ask : null))], log: () => undefined, pid: 4242 });
+    return tidyTick({ db, vault: () => Promise.resolve(vault), now: () => now, steps: [...before, integrateStep(() => (state.model ? ask : null))], log: () => undefined, pid: 4242 });
   };
   const read = (path: string): string => readFileSync(join(root, path), "utf8");
   const edit = async (path: string, text: string): Promise<void> => {
@@ -131,8 +129,29 @@ describe("integrate in the tidy job", () => {
     expect(review()).toEqual(["Review/2026-12-12 Link Launch.md"]);
     expect(read("Review/2026-12-12 Link Launch.md")).toContain("kind: link");
     expect(read("Review/2026-12-12 Link Launch.md")).toContain("Add a link from [[Projects/Launch]] to [[Ideas/Launch ideas]].");
-    expect(untidied()).toEqual([]);
     expect(git(root, "log", "-1", "--format=%an|%s").trim()).toBe("Maru|tidy: 4 notes, 1 proposal");
+    expect(untidied()).toEqual(["Categories/Cooking.md", "Categories/Projects.md", "Home.md", "Index.md"]);
+
+    await tick();
+    expect(prompts).toHaveLength(1);
+    expect(untidied()).toEqual([]);
+  });
+
+  it("integrates a note the job itself wrote, such as an ingest summary, on the next run", async () => {
+    const { vault, prompts, state, tick, read } = await setup(NOTES);
+    const ingest: TidyStep = {
+      name: "fake ingest",
+      run: async ({ writer }) => {
+        if (vault.index.get("Notes/Bread summary.md") === undefined) await writer.write("Notes/Bread summary.md", "---\nmaru: tidy\n---\nBread needs yeast.\n", { kind: "new" });
+        return { tidied: [], inputTokens: 0, outputTokens: 0 };
+      },
+    };
+    state.answer = { categories: [{ name: "Cooking", description: "Recipes", notes: [{ path: "Notes/Bread summary.md", line: "Bread" }] }] };
+    await tick([ingest]);
+    expect(prompts[0]?.changed.map((note) => note.path)).not.toContain("Notes/Bread summary.md");
+    await tick([ingest]);
+    expect(prompts[1]?.changed.map((note) => note.path)).toEqual(["Notes/Bread summary.md"]);
+    expect(read("Categories/Cooking.md")).toContain("- [[Notes/Bread summary]]: Bread");
   });
 
   it("sends only the notes that changed, as a diff when git has the version it last saw", async () => {
@@ -167,7 +186,7 @@ describe("integrate in the tidy job", () => {
     expect(review()).toContain("Review/2026-12-12 Index.md");
     expect(read("Review/2026-12-12 Index.md")).toContain("kind: edit");
     expect(read("Review/2026-12-12 Index.md")).toContain("- [[Categories/Baking]]: Bread and cakes");
-    expect(untidied()).toEqual([]);
+    expect(untidied()).toEqual(["Categories/Baking.md"]);
 
     await edit("Recipes/Bread.md", "Flour, water, salt, yeast, honey.\n");
     await tick();
@@ -269,49 +288,5 @@ describe("integrate in the tidy job", () => {
       duplicates: [{ notes: ["a.md", "b.md"], reason: "same" }],
     });
     expect(parsePlan('{"categories": "none"}', known)).toBeNull();
-  });
-});
-
-describe("the fast model of the tidy job", () => {
-  it("meters each call as vault-tidy and returns the tokens", async () => {
-    const db = openDatabase(tempDatabaseFile());
-    migrate(db);
-    databases.push(db);
-    const now = () => new Date("2026-12-12T03:00:00.000Z");
-    const account: ProviderAccount = { id: "acct-1", provider: "anthropic", wire: "messages", baseUrl: "https://example.test/v1", apiKey: "test-not-a-key" };
-    const provider: Provider = {
-      wire: "messages",
-      models: () => Promise.resolve({ models: [], builtIn: false }),
-      stream() {
-        const events: ModelEvent[] = [
-          { type: "text", text: '{"categories":[]}' },
-          { type: "usage", input: 120, output: 30, cacheRead: 10, cacheWrite: null },
-          { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined },
-        ];
-        return (async function* () {
-          await Promise.resolve();
-          yield* events;
-        })();
-      },
-      classify: () => ({ failure: "invalid_request", action: "stop", retryAfterSeconds: null, message: "failed" }),
-    };
-    const host = {
-      db,
-      secrets: {} as SecretStore,
-      fetch: () => Promise.reject(new Error("no network")),
-      now,
-      loadProvider: () => Promise.resolve({ provider, account }),
-    };
-    expect(fastModel(host)).toBeNull();
-    db.prepare(
-      `INSERT INTO accounts (id, provider, kind, label, base_url, status, skip_until, model_list_state, model_list_error, error)
-       VALUES ('acct-1', 'anthropic', 'api-key', 'Work', NULL, 'unknown', NULL, 'stale', NULL, NULL)`,
-    ).run();
-    applyTaskUpdate(db, { tier: "fast", model: { account: "acct-1", model: "fast-model" } });
-    const ask = fastModel(host);
-    expect(await ask?.("system", "prompt")).toEqual({ text: '{"categories":[]}', inputTokens: 130, outputTokens: 30 });
-    expect(db.prepare("SELECT kind, bot_id, account_id, model, input, output FROM model_usage").all()).toEqual([
-      { kind: "vault-tidy", bot_id: null, account_id: "acct-1", model: "fast-model", input: 120, output: 30 },
-    ]);
   });
 });
