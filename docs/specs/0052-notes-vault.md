@@ -73,7 +73,7 @@ A link resolves the way Obsidian resolves it: a target with a `/` matches a note
 
 The index is built from the files when the vault opens. A recursive file watcher re-reads a changed file after a short delay and drops a removed one, so an edit in Obsidian is searchable within a second.
 
-Search splits the query into words. Every word must occur in the title, the body, or a tag, case-insensitively, which also finds Korean words with particles attached. A `#tag` word matches only notes with that tag. Results are ranked by title hits first, then by how often the words occur, and each has a snippet of the body around the first hit.
+Search ranks notes with BM25 over the `vault_fts` table in the server database (spec 0074 §4.1, §4.2, [ADR 0039](../adr/0039-vault-search-index-in-the-database.md)). Title, aliases, and tags weigh more than the body, and a note needs at least half of the query's terms. A `#tag` word matches only notes with that tag or a child tag. Each result has a snippet of the body around the first hit.
 
 ### 3. The tools
 
@@ -198,4 +198,4 @@ All tests use synthetic vaults in temporary folders.
 
 ## Open questions
 
-- Whether the index should be stored on disk for very large vaults.
+None.
