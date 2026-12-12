@@ -74,17 +74,23 @@ RETURNING rowid`);
   }
 
   tidiedVersion(path: string): string | null {
-    if (!this.live()) return null;
-    const row = this.db.prepare("SELECT tidied_version FROM vault_notes WHERE path = ?").get(path) as { tidied_version: string | null } | undefined;
-    return row?.tidied_version ?? null;
+    return this.column(path, "tidied_version");
+  }
+
+  writtenVersion(path: string): string | null {
+    return this.column(path, "job_version");
+  }
+
+  lastUsed(path: string): string | null {
+    return this.column(path, "last_used");
   }
 
   markTidied(notes: readonly NoteVersion[]): void {
-    withTransaction(this.db, () => {
-      if (!this.live()) return;
-      const mark = this.db.prepare("UPDATE vault_notes SET tidied_version = ? WHERE path = ?");
-      for (const note of notes) mark.run(note.version, note.path);
-    });
+    this.mark(notes, "UPDATE vault_notes SET tidied_version = ? WHERE path = ?");
+  }
+
+  markWritten(notes: readonly NoteVersion[]): void {
+    this.mark(notes, "UPDATE vault_notes SET job_version = ? WHERE path = ?");
   }
 
   layoutSeeded(): boolean {
@@ -148,6 +154,20 @@ ${limit === null ? "" : "LIMIT ?"}`;
     if (prefix !== null) params.push(prefix.length, prefix);
     if (limit !== null) params.push(limit);
     return (this.db.prepare(sql).all(...params) as { path: string }[]).map((row) => row.path);
+  }
+
+  private column(path: string, column: "tidied_version" | "job_version" | "last_used"): string | null {
+    if (!this.live()) return null;
+    const row = this.db.prepare(`SELECT ${column} AS value FROM vault_notes WHERE path = ?`).get(path) as { value: string | null } | undefined;
+    return row?.value ?? null;
+  }
+
+  private mark(notes: readonly NoteVersion[], sql: string): void {
+    withTransaction(this.db, () => {
+      if (!this.live()) return;
+      const mark = this.db.prepare(sql);
+      for (const note of notes) mark.run(note.version, note.path);
+    });
   }
 
   private delete(path: string): void {

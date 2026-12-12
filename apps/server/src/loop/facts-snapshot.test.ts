@@ -107,6 +107,14 @@ describe("the Vault section", () => {
     expect(text).not.toContain("ZQX");
   });
 
+  it("leaves the front matter of a Home.md the tidy job wrote out of the section", async () => {
+    const world = await openWorld();
+    homeAt(world, "---\nmaru: tidy\n---\nActive: Launch plan\n");
+    const text = system(world);
+    expect(text).toContain("# Vault\nActive: Launch plan");
+    expect(text).not.toContain("maru: tidy");
+  });
+
   it("keeps the rules but omits an empty Home.md", async () => {
     const world = await openWorld();
     homeAt(world, "");

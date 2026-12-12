@@ -59,7 +59,7 @@ describe("vaultTaskModel", () => {
     const { db, model, requests } = seed(true, [{ type: "text", text: '{"title":' }, { type: "text", text: '"x"}' }, USAGE, { type: "done", stop: "end", rawStop: "end", refusal: "", output: [], error: undefined }]);
     expect(await model?.("system text", "prompt text", "bot-1")).toEqual({ text: '{"title":"x"}', inputTokens: 120, outputTokens: 30 });
     expect(requests[0]).toMatchObject({ model: "fast-model", system: "system text", messages: [{ role: "user", text: "prompt text" }] });
-    expect(db.prepare("SELECT kind, bot_id, input, output FROM model_usage").all()).toEqual([{ kind: "catch-up", bot_id: "bot-1", input: 120, output: 30 }]);
+    expect(db.prepare("SELECT kind, bot_id, input, output FROM model_usage").all()).toEqual([{ kind: "vault-tidy", bot_id: "bot-1", input: 120, output: 30 }]);
   });
 
   it("throws when the model stops with an error, so the work stays for the next run", async () => {

@@ -8,7 +8,7 @@ import { meteredStream } from "../usage/model-usage.js";
 import type { IngestModel } from "./ingest.js";
 
 export const TASK_MODEL_TIMEOUT_MS = 60_000;
-const MAX_TOKENS = 1000;
+const MAX_TOKENS = 4000;
 
 export interface TaskModelHost {
   readonly db: DatabaseSync;
@@ -29,7 +29,7 @@ export function vaultTaskModel(host: TaskModelHost): IngestModel | null {
     let inputTokens = 0;
     let outputTokens = 0;
     for await (const event of meteredStream(
-      { kind: "catch-up", bot, conversation: null, db: host.db, now: host.now },
+      { kind: "vault-tidy", bot, conversation: null, db: host.db, now: host.now },
       loaded,
       {
         model: target.model,

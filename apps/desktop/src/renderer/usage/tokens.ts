@@ -29,6 +29,7 @@ export const KIND_LABEL: Record<UsageKind, MessageKey> = {
   soul: 'usage.tokens.kind.soul',
   'catch-up': 'usage.tokens.kind.catchUp',
   'skill-loop': 'usage.tokens.kind.skillLoop',
+  'vault-tidy': 'usage.tokens.kind.vaultTidy',
 }
 
 const EMPTY: TokenTotals = {

@@ -10,7 +10,7 @@ import { MethodError } from "../protocol/errors.js";
 import { Committer, type RunGit } from "./git.js";
 import { planMove, type MovePlan } from "./links.js";
 import { NoteIndex } from "./note-index.js";
-import { parseNote, type Note } from "./note.js";
+import { parseNote, versionOf, type Note } from "./note.js";
 import { readObsidianSettings } from "./obsidian.js";
 import { loadRules, NO_RULES, RULES_FILE, type VaultRules } from "./rules.js";
 import { VaultSearch, type SearchHit } from "./search.js";
@@ -153,6 +153,7 @@ export class Vault {
         if (note !== null) {
           this.store(note);
           this.fts.markTidied([note]);
+          this.fts.markWritten([note]);
         }
         written.push(path);
       }
@@ -250,6 +251,11 @@ export class Vault {
       await this.commit([path], author, `delete ${path}`);
       return relative(this.root, destination).split(sep).join("/");
     });
+  }
+
+  diffSince(path: string, version: string): Promise<string | null> {
+    if (this.committer === null) return Promise.resolve(null);
+    return this.committer.diffSince(path, (text) => versionOf(text) === version);
   }
 
   commit(paths: readonly string[], author: string, message: string): Promise<void> {

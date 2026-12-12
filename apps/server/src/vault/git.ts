@@ -6,6 +6,7 @@ export const MARU_AUTHOR = "Maru";
 
 const IDENTITY = ["-c", `user.name=${MARU_AUTHOR}`, "-c", "user.email=maru@maru.invalid", "-c", "commit.gpgsign=false"];
 const TIMEOUT_MS = 30_000;
+const HISTORY_DEPTH = 20;
 
 export interface GitResult {
   readonly ok: boolean;
@@ -89,6 +90,21 @@ export class Committer {
 
   idle(): Promise<void> {
     return this.queue;
+  }
+
+  async diffSince(path: string, matches: (text: string) => boolean): Promise<string | null> {
+    await this.queue;
+    const log = await this.git(this.root, ["log", `-n${String(HISTORY_DEPTH)}`, "--format=%H", "--", path]);
+    if (!log.ok) return null;
+    for (const commit of log.stdout.split("\n").filter((line) => line.length > 0)) {
+      const shown = await this.git(this.root, ["show", `${commit}:./${path}`]);
+      if (!shown.ok || !matches(shown.stdout)) continue;
+      const diff = await this.git(this.root, ["diff", "--no-color", "--no-ext-diff", "-U2", commit, "--", path]);
+      if (!diff.ok) return null;
+      const at = diff.stdout.indexOf("\n@@");
+      return at < 0 ? null : diff.stdout.slice(at + 1);
+    }
+    return null;
   }
 
   private async changed(paths: readonly string[]): Promise<string[]> {
