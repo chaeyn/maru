@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Agent } from "@chaeyn/maru-protocol";
-import { chatAccountAwaitsSignIn, noteEngineSignedIn } from "../accounts/accounts.js";
+import { chatAccountAwaitsSignIn, noteEngineSignedIn, syncDefaultClaudeSignIn } from "../accounts/accounts.js";
 import { readPrimary } from "../devices/devices.js";
 import { ENGINES, WORKER_ENGINES, detectEngine, engineRunner, readSignInDetail } from "../engines/worker.js";
 import type { Runner, WorkerEngine } from "../engines/worker.js";
@@ -73,6 +73,8 @@ async function detectOwn(host: DetectHost, run: Runner): Promise<Agent[]> {
   if (own === null) return [];
   const agents = applyAgentReport(host.db, own, report, host.now().toISOString(), unread);
   host.hub.flush();
+  const claude = agents.find((agent) => agent.name === "claude");
+  if (claude?.signedIn !== undefined && claude.signedIn !== null) syncDefaultClaudeSignIn(host.db, claude.signedIn, host.now().toISOString());
   await noteChatSignIns(host, agents);
   const { dataDir, secrets, mcp } = host;
   if (dataDir !== undefined && secrets !== undefined && mcp !== undefined) {

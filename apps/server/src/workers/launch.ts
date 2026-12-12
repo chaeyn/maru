@@ -254,7 +254,7 @@ async function placeStart(
   await refreshSshCapacity(host.db, host.now, host.probeCapacity ?? sshCapacityProbe(host.dataDir, host.runEnv));
   const bot = caller.kind === "bot" ? caller.botId : (params.bot ?? "");
   const jobDevice = params.device ?? (params.account === undefined ? null : primaryDeviceId(host.db));
-  const placement = placeWorker(placeInputOf(host, bot, folder, jobDevice, settings.device, params.engine ?? null));
+  const placement = placeWorker(placeInputOf(host, bot, folder, jobDevice, settings.device, params.engine ?? null, params.account ?? null));
   if (params.device !== undefined && !placement.placed) throw new MethodError("conflict", waitingProgressOf(placement));
   return { folder, placement };
 }
@@ -316,13 +316,14 @@ export function placeInputOf(
   jobDevice: string | null,
   defaultDevice: string | null,
   engine: string | null = null,
+  account: string | null = null,
 ): PlaceInput {
   const pins = listPins(host.db);
   const freeMemory = readFreeMemory(host.db);
   const local = localCapacityOf(host);
   return {
     devices: listDevices(host.db).map((device) =>
-      placeDeviceOf(host, device, folder, freeMemory.get(device.id) ?? null, agentProblem(host.db, device, engine), local),
+      placeDeviceOf(host, device, folder, freeMemory.get(device.id) ?? null, agentProblem(host.db, device, engine, account), local),
     ),
     folder,
     jobDevice,
@@ -454,11 +455,11 @@ export async function launchWorker(host: WorkerHost, id: string, place: WorkerPl
     return waiting;
   }
   if (device.kind === "joined") {
-    const problem = worker.model === undefined ? agentProblem(host.db, device, worker.engine) : NO_MODEL_ON_JOINED;
+    const problem = worker.model === undefined ? agentProblem(host.db, device, worker.engine, worker.account) : NO_MODEL_ON_JOINED;
     return launchOnJoined(host, worker, engine, device, place, problem, env);
   }
   const local = device.kind === "primary" ? await locateLocalEngine(worker.engine, host.runEnv) : {};
-  const problem = local.problem ?? agentProblem(host.db, device, worker.engine);
+  const problem = local.problem ?? agentProblem(host.db, device, worker.engine, worker.account);
   const opened = openSource(device, host.dataDir, host.runEnv);
   const known = engineOf(worker.engine);
   const model = resolveWorkerModel(host.db, worker.model, worker.account);

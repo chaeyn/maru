@@ -704,6 +704,15 @@ export function chatAccountAwaitsSignIn(db: DatabaseSync, engine: string): boole
   return row.kind === "agent" && row.provider === chat.name && (row.status === "signed-out" || row.status === "needs-sign-in");
 }
 
+export function syncDefaultClaudeSignIn(db: DatabaseSync, signedIn: boolean, now: string): void {
+  const from = signedIn ? "signed-out" : "signed-in";
+  const rows = db.prepare("SELECT id FROM accounts WHERE kind = 'agent' AND provider = 'claude' AND status = ?").all(from);
+  for (const row of rows) {
+    const id = text(row, "id");
+    if (!hasClaudeHome(id)) recordStatus(db, id, signedIn ? "signed-in" : "signed-out", null, now);
+  }
+}
+
 export async function noteEngineSignedIn(db: DatabaseSync, engine: string, now: string): Promise<string | null> {
   const name = chatEngineName(engine);
   const chat = name === null ? null : CHAT_ENGINES[name];

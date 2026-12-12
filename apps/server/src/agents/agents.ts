@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { engineName, type Agent, type Device, type Params } from "@chaeyn/maru-protocol";
+import { hasClaudeHome } from "../accounts/claude-homes.js";
 import { appendEvent, withTransaction } from "../db/database.js";
 import { int, text, textOrNull, type Row } from "../db/rows.js";
 import { readDevice } from "../devices/devices.js";
@@ -81,15 +82,22 @@ export function disconnectAgent(db: DatabaseSync, params: Params<"agent.disconne
   return setConnected(db, params.device, engineName(params.name), false, now);
 }
 
-export function agentProblem(db: DatabaseSync, device: Device, engine: string | null): string | null {
+export function agentProblem(db: DatabaseSync, device: Device, engine: string | null, account?: string | null): string | null {
   if (device.kind === "ssh") return null;
   const name = workerEngineName(engine);
   if (name === null) return null;
   const agent = readAgent(db, device.id, name);
   if (agent === null) return `the agent ${name} is not installed on the device ${device.name}`;
   if (!agent.connected) return `the agent ${name} is not connected on the device ${device.name}`;
+  const named = name === "claude" && device.kind === "primary" && account != null && hasClaudeHome(account) ? accountSignIn(db, account) : null;
+  if (named !== null) return named.signedIn ? null : `the Claude account ${named.label} (${account ?? ""}) is not signed in on the device ${device.name}; run maru account signin ${account ?? ""}`;
   if (agent.signedIn === false) return `the agent ${name} is not signed in on the device ${device.name}`;
   return null;
+}
+
+function accountSignIn(db: DatabaseSync, id: string): { readonly label: string; readonly signedIn: boolean } | null {
+  const row = db.prepare("SELECT label, status FROM accounts WHERE id = ? AND kind = 'agent' AND provider = 'claude'").get(id);
+  return row === undefined ? null : { label: text(row, "label"), signedIn: text(row, "status") === "signed-in" };
 }
 
 function setConnected(db: DatabaseSync, device: string, name: string, connected: boolean, now: string): Agent {
