@@ -45,6 +45,7 @@ interface LockRequest {
   readonly id: string;
   readonly target: { readonly device: string; readonly name: string };
   readonly reach: Reach;
+  readonly apps?: string | null;
 }
 
 export class MoveLock {
@@ -102,6 +103,7 @@ export class MoveLock {
       id: request.id,
       target: request.target,
       reach: request.reach,
+      ...(request.apps ? { apps: request.apps } : {}),
       phase: "locked",
       startedAt: this.#options.now().toISOString(),
       handedOverAt: null,

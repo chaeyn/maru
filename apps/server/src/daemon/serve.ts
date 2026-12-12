@@ -15,6 +15,8 @@ import { MoveLock } from "../primary/lock.js";
 import { handOverSource } from "../primary/move.js";
 import { startRetire } from "../primary/retire.js";
 import { sshCarryTargets } from "../primary/ssh-carry.js";
+import { readTailnet, type Tailnet } from "../primary/tailnet.js";
+import { runCommand } from "../secrets/command.js";
 import { moveRecordFile, toMove } from "../primary/record.js";
 import {
   interruptRunningTurns,
@@ -164,6 +166,7 @@ export interface ServeOptions {
   readonly loadProvider?: ProviderSource;
   readonly ready?: (services: Services) => void;
   readonly carryTargets?: CarryTargets;
+  readonly tailnet?: () => Promise<Tailnet | null>;
   readonly retire?: () => void;
   readonly dialReach?: DialReach;
   readonly loadPty?: () => Promise<SpawnPty>;
@@ -416,6 +419,7 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
           });
         }),
       ...(options.dialReach === undefined ? {} : { dial: options.dialReach }),
+      tailnet: options.tailnet ?? (() => readTailnet(runCommand)),
     },
     uploads: createUploadStore(paths.root, now),
     mediaUploads: createMediaUploads({ db, dataDir: paths.root, now }),

@@ -5,7 +5,7 @@ import { MethodError } from "../protocol/errors.js";
 import { deviceAsks } from "../join/ask.js";
 import { carryMove } from "./carry.js";
 import { handOver, type HandOverSource } from "./handover.js";
-import { checkWithTarget } from "./target-check.js";
+import { checkMoveTarget } from "./target-check.js";
 
 export async function startMove(
   services: Services,
@@ -17,7 +17,7 @@ export async function startMove(
   const carry = services.carry;
   if (carry === undefined)
     throw new MethodError("unavailable", "this server cannot carry a move");
-  const checked = await checkWithTarget(
+  const { check: checked, apps } = await checkMoveTarget(
     {
       db: services.db,
       now: services.now,
@@ -26,6 +26,8 @@ export async function startMove(
       dataDir: services.dataDir,
       secrets: services.secrets,
       targets: carry.targets,
+      port: carry.port(),
+      tailnet: carry.tailnet,
     },
     { target: params.target, reach: params.reach },
   );
@@ -55,6 +57,7 @@ export async function startMove(
     id: params.id,
     target: { device: device.id, name: device.name },
     reach: params.reach,
+    apps,
   });
   services.db
     .prepare(

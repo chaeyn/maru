@@ -17,7 +17,7 @@ import {
   type Params,
   type Turn,
 } from '../protocol';
-import { MaruClient, RequestError, type ConnectionState } from './client';
+import { checkAddress, MaruClient, RequestError, type ConnectionState } from './client';
 import { clearIdentity, clearPairing, loadIdentity, loadPairing, savePairing, type Pairing } from './identity';
 import { DEMO, demoApprovals, demoBots, demoConversations, demoMessages, demoPins } from './demo';
 import { pairWithServer } from './pair';
@@ -147,6 +147,18 @@ export async function unpair(): Promise<void> {
   await clearPairing();
   await clearIdentity();
   set((s) => ({ ...s, pairing: null, connection: null, bots: {}, conversations: {}, approvals: {}, pins: [], chats: {} }));
+}
+
+export async function changeAddress(url: string): Promise<string | null> {
+  const pairing = state.pairing;
+  if (!pairing || DEMO) return null;
+  const next: Pairing = { ...pairing, url };
+  const failure = await checkAddress(next, await loadIdentity());
+  if (failure !== null) return failure;
+  await savePairing(next);
+  set((s) => ({ ...s, pairing: next }));
+  await connect(next);
+  return null;
 }
 
 export function reconnect(): void {

@@ -15,6 +15,7 @@ import { joinFile } from "../join/files.js";
 import { runCommand, type CommandRunner } from "../secrets/command.js";
 import { arrivalFile, arriveStage, readArrival, STAGE_KEY } from "./arrival.js";
 import { moveKeyToPem, newMoveKey } from "./seal.js";
+import { readTailnet, type Tailnet } from "./tailnet.js";
 
 export type Holding = "nothing" | "empty" | "joined" | "held" | "primary";
 
@@ -30,6 +31,7 @@ export interface TargetFacts {
   readonly sealing: UnattendedSealing;
   readonly holds: Holding;
   readonly linger?: boolean;
+  readonly tailnet?: Tailnet | null;
 }
 
 export interface Prepared extends TargetFacts {
@@ -54,6 +56,7 @@ export async function probeTarget(input: ProbeInput): Promise<TargetFacts> {
     schema: SCHEMA_VERSION,
     sealing: await sealing(platform, run),
     holds: holding(input.dataDir),
+    tailnet: await readTailnet(run),
     ...(await lingering(platform, run)),
   };
 }

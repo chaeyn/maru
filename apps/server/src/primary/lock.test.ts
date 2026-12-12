@@ -8,6 +8,7 @@ import {
   type MethodName,
   type Move,
 } from "@chaeyn/maru-protocol";
+import { movedTo } from "../join/moved.js";
 import { MethodError } from "../protocol/errors.js";
 import { MOVE_LIMIT_MS, MoveLock, RESTARTED, TIMED_OUT } from "./lock.js";
 import { moveRecordFile, readMoveRecord } from "./record.js";
@@ -121,6 +122,29 @@ describe("move lock", () => {
       reason: "stopped by a test",
     });
     expect(again.unlocked).toBe(0);
+  });
+
+  it("answers moved with the app address it kept for an ssh move, after a restart", () => {
+    const world = open();
+    world.lock.lock({ ...REQUEST, apps: "wss://test-box.example.ts.net:8443" });
+    world.lock.carried("move-1");
+    world.lock.handOver("move-1", []);
+    world.lock.close();
+    const record = open(world.dir).lock.handedOver();
+    expect(record === null ? null : movedTo(record)).toEqual({
+      name: "test-box",
+      address: "wss://test-box.example.ts.net:8443",
+      at: new Date(NOW).toISOString(),
+    });
+  });
+
+  it("answers moved with no address for an ssh move with no app address", () => {
+    const world = open();
+    world.lock.lock(REQUEST);
+    world.lock.carried("move-1");
+    world.lock.handOver("move-1", []);
+    const record = world.lock.handedOver();
+    expect(record === null ? null : movedTo(record)?.address).toBeNull();
   });
 
   it("refuses a record file that is not a move record", () => {

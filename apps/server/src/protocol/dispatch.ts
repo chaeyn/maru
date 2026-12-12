@@ -117,6 +117,7 @@ import type { MediaUploads } from "../media/uploads.js";
 import { startMove } from "../primary/move.js";
 import { checkWithTarget } from "../primary/target-check.js";
 import type { BundleOffer, CarryTargets } from "../primary/carry.js";
+import { noTailnet, type Tailnet } from "../primary/tailnet.js";
 import type { MoveLock } from "../primary/lock.js";
 import type { DialReach } from "../primary/dial.js";
 import {
@@ -152,6 +153,7 @@ export interface Services {
     readonly port: () => number;
     readonly retire: () => void;
     readonly dial?: DialReach;
+    readonly tailnet: () => Promise<Tailnet | null>;
   };
   readonly mediaLimitBytes?: number;
   readonly mediaPartBytes?: number;
@@ -648,7 +650,17 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
     removePlugin(db, secrets, dataDir, params.id, now().toISOString(), actorOf(caller), mcp),
   "primary.check": ({ db, now, secrets, move, dataDir, carry }, _caller, params) =>
     checkWithTarget(
-      { db, now, secretsLocked: secrets.locked(), moving: move.refusal(), dataDir, secrets, targets: carry?.targets ?? null },
+      {
+        db,
+        now,
+        secretsLocked: secrets.locked(),
+        moving: move.refusal(),
+        dataDir,
+        secrets,
+        targets: carry?.targets ?? null,
+        port: carry?.port() ?? 0,
+        tailnet: carry?.tailnet ?? noTailnet,
+      },
       params,
     ),
   "primary.move": (services, caller, params) => startMove(services, actorOf(caller), params),

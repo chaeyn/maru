@@ -6,6 +6,7 @@ import {
   parseServerFrame,
   type EventFrame,
   type MethodName,
+  type MovedTo,
   type Params,
   type ProtocolError,
   type Result,
@@ -16,7 +17,7 @@ export type ConnectionState =
   | { kind: 'connecting' }
   | { kind: 'connected' }
   | { kind: 'offline'; reason: string; retryInMs: number }
-  | { kind: 'refused'; code: string; message: string };
+  | { kind: 'refused'; code: string; message: string; moved: MovedTo | null };
 
 export class RequestError extends Error {
   constructor(readonly code: string, message: string) {
@@ -137,16 +138,16 @@ export class MaruClient {
     if (this.stopped) return;
     const delay = Math.min(30_000, 1000 * 2 ** this.attempt) + Math.floor(Math.random() * 500);
     this.attempt += 1;
-    this.handlers.onState({ kind: 'offline', reason, retryInMs: delay });
     this.timer = setTimeout(() => {
       this.timer = null;
       this.open();
     }, delay);
+    this.handlers.onState({ kind: 'offline', reason, retryInMs: delay });
   }
 
-  private refuse(error: ProtocolError | { code: string; message: string }): void {
+  private refuse(error: ProtocolError): void {
     this.stopped = true;
-    this.handlers.onState({ kind: 'refused', code: error.code, message: error.message });
+    this.handlers.onState({ kind: 'refused', code: error.code, message: error.message, moved: error.moved ?? null });
     this.socket?.close(1000);
     this.socket = null;
   }
@@ -232,4 +233,28 @@ export class MaruClient {
     this.pending.clear();
     for (const entry of entries) entry.reject(new RequestError(code, message));
   }
+}
+
+const CHECK_MS = 15_000;
+
+export function checkAddress(pairing: Pairing, identity: Identity): Promise<string | null> {
+  return new Promise((resolve) => {
+    const finish = (failure: string | null) => {
+      clearTimeout(timer);
+      probe.stop();
+      resolve(failure);
+    };
+    const probe = new MaruClient(pairing, identity, {
+      onState: (state) => {
+        if (state.kind === 'connected') finish(null);
+        else if (state.kind === 'refused') finish(state.message);
+        else if (state.kind === 'offline') finish(state.reason);
+      },
+      onConnected: () => {},
+      onEvent: () => {},
+      onReset: () => {},
+    });
+    const timer = setTimeout(() => finish(t('client.disconnected')), CHECK_MS);
+    probe.start();
+  });
 }

@@ -15,6 +15,7 @@ import type { SecretStore } from "../secrets/store.js";
 import type { CarryTarget, CarryTargets } from "./carry.js";
 import { checkMove, type CheckSource } from "./check.js";
 import { outsideFolders, walkData } from "./outside.js";
+import { appAddress, exposureNotes, type Exposure, type Tailnet } from "./tailnet.js";
 import type { TargetFacts } from "./target.js";
 
 const GIB = 1024 ** 3;
@@ -23,12 +24,26 @@ interface FullCheckSource extends CheckSource {
   readonly dataDir: string;
   readonly secrets: SecretStore;
   readonly targets: CarryTargets | null;
+  readonly port: number;
+  readonly tailnet: () => Promise<Tailnet | null>;
+}
+
+interface CheckedMove {
+  readonly check: Result<"primary.check">;
+  readonly apps: string | null;
 }
 
 export async function checkWithTarget(
   source: FullCheckSource,
   params: Params<"primary.check">,
 ): Promise<Result<"primary.check">> {
+  return (await checkMoveTarget(source, params)).check;
+}
+
+export async function checkMoveTarget(
+  source: FullCheckSource,
+  params: Params<"primary.check">,
+): Promise<CheckedMove> {
   const base = checkMove(source, params);
   const lost = source.secretsLocked
     ? []
@@ -45,12 +60,15 @@ export async function checkWithTarget(
           primary: readPrimary(source.db),
           to: device.kind === "ssh" ? device.sshAlias : device.name,
         });
-  const blocked = (extra: MoveBlocker[]): Result<"primary.check"> => ({
-    ...base,
-    blockers: [...base.blockers, ...extra],
-    secrets: { carry: false, lost },
-    folders,
-    ssh: [],
+  const blocked = (extra: MoveBlocker[]): CheckedMove => ({
+    check: {
+      ...base,
+      blockers: [...base.blockers, ...extra],
+      secrets: { carry: false, lost },
+      folders,
+      ssh: [],
+    },
+    apps: null,
   });
   if (device === null || base.blockers.some((entry) => entry.on === "target"))
     return blocked([]);
@@ -75,16 +93,35 @@ export async function checkWithTarget(
   }
   const needed = 2 * walk.bytes + GIB;
   const carrySecrets = facts.sealing !== "none";
+  const exposure: Exposure = {
+    source: {
+      name: primaryName(source.db),
+      port: source.port,
+      tailnet: await source.tailnet(),
+    },
+    target: {
+      name: device.name,
+      port: params.reach.kind === "ssh" ? params.reach.port : source.port,
+      tailnet: facts.tailnet ?? null,
+    },
+  };
   return {
-    ...base,
-    blockers: [
-      ...base.blockers,
-      ...factBlockers(device.name, facts, needed, installCommand(serverVersion())),
-    ],
-    notes: [...base.notes, ...lingerNotes(device.name, facts)],
-    secrets: { carry: carrySecrets, lost: carrySecrets ? [] : lost },
-    folders,
-    ssh: await sshFromTarget(source.db, device, carry),
+    check: {
+      ...base,
+      blockers: [
+        ...base.blockers,
+        ...factBlockers(device.name, facts, needed, installCommand(serverVersion())),
+      ],
+      notes: [
+        ...base.notes,
+        ...lingerNotes(device.name, facts),
+        ...exposureNotes(exposure),
+      ],
+      secrets: { carry: carrySecrets, lost: carrySecrets ? [] : lost },
+      folders,
+      ssh: await sshFromTarget(source.db, device, carry),
+    },
+    apps: appAddress(exposure),
   };
 }
 
@@ -179,6 +216,11 @@ export function factBlockers(
   if (facts.holds === "joined")
     add(`${name} runs as a joined device. Moving to a joined device is not built yet.`);
   return blockers;
+}
+
+function primaryName(db: DatabaseSync): string {
+  const id = readPrimary(db);
+  return (id === null ? null : readDevice(db, id)?.name) ?? "the main device";
 }
 
 function lostSecretNames(

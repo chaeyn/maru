@@ -10,6 +10,7 @@ import {
   object,
   parse,
   parseJson,
+  string,
   timestamp,
   type Infer,
   type Move,
@@ -17,12 +18,15 @@ import {
 import { DaemonError, errorCode } from "../daemon/errors.js";
 import { FILE_MODE } from "../daemon/paths.js";
 
-const moveRecord = object({
-  ...move.required,
-  version: integer({ min: 1, max: 1 }),
-  copyDeletedAt: nullable(timestamp),
-  devices: array(object({ id, publicKey: base64url }), { max: 10_000 }),
-});
+const moveRecord = object(
+  {
+    ...move.required,
+    version: integer({ min: 1, max: 1 }),
+    copyDeletedAt: nullable(timestamp),
+    devices: array(object({ id, publicKey: base64url }), { max: 10_000 }),
+  },
+  { apps: string({ min: 1, max: 2048, pattern: /^wss?:\/\/\S+$/, message: "must be a ws or wss URL" }) },
+);
 
 export type MoveRecord = Infer<typeof moveRecord>;
 
