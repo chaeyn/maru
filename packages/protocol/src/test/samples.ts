@@ -1906,6 +1906,13 @@ export const METHOD_SAMPLES: MethodSamples = {
     ],
     result: [{ path: "/vaults/test-box", git: false, notes: 0 }],
   },
+  "vault.embeddings": {
+    params: [
+      { key: "k-embed", url: "http://127.0.0.1:8080", model: "nomic-embed-text" },
+      { key: "k-embed-off", url: null },
+    ],
+    result: [{ path: "/vaults/test-box", git: true, notes: 3, embeddings: { url: "http://127.0.0.1:8080", local: true, answering: false, model: "nomic-embed-text" } }],
+  },
   "vault.call": {
     params: [
       { tool: "read_document", arguments: { path: "Plan.md" } },

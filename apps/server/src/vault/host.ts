@@ -4,7 +4,9 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Result } from "@chaeyn/maru-protocol";
+import type { FetchLike } from "../providers/types.js";
 import { MethodError } from "../protocol/errors.js";
+import { Embedder, readEmbeddings, writeEmbeddings } from "./embeddings.js";
 import { initRepository, insideRepository, MARU_AUTHOR, systemGit, type RunGit } from "./git.js";
 import { lastRun } from "./runs.js";
 import { Vault } from "./vault.js";
@@ -22,6 +24,7 @@ export interface VaultHostOptions {
   readonly git?: RunGit;
   readonly log?: (message: string) => void;
   readonly watch?: boolean;
+  readonly fetch?: FetchLike;
   readonly onSwitch?: (previous: Vault | null, next: Vault) => Promise<void>;
 }
 
@@ -70,12 +73,14 @@ export class VaultHost {
   private opening: Promise<Vault> | null = null;
   private readonly git: RunGit;
   private gitWorks: boolean | null = null;
+  private readonly embedder: Embedder;
 
   private readonly options: VaultHostOptions;
 
   constructor(options: VaultHostOptions) {
     this.options = options;
     this.git = options.git ?? systemGit(options.env);
+    this.embedder = new Embedder(options.fetch ?? globalThis.fetch);
   }
 
   current(): Promise<Vault> {
@@ -90,6 +95,20 @@ export class VaultHost {
 
   async status(): Promise<VaultStatus> {
     return this.statusOf(await this.current());
+  }
+
+  async embeddings(url: string | null, model: string | null): Promise<VaultStatus> {
+    writeEmbeddings(this.options.db, url, model);
+    const vault = await this.current();
+    void this.refreshVectors().catch((error: unknown) => {
+      this.options.log?.(`vault embeddings: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    return this.statusOf(vault);
+  }
+
+  async refreshVectors(): Promise<number> {
+    const vault = await this.current();
+    return vault.vectors === null ? 0 : vault.vectors.refresh(vault);
   }
 
   async use(path: string, initGit: boolean): Promise<VaultStatus> {
@@ -114,11 +133,17 @@ export class VaultHost {
     return this.statusOf(next);
   }
 
-  private statusOf(vault: Vault): VaultStatus {
+  private async statusOf(vault: Vault): Promise<VaultStatus> {
+    const base = { path: vault.root, git: vault.git, notes: vault.index.size };
     const run = lastRun(this.options.db, vault.root);
-    if (run === null) return { path: vault.root, git: vault.git, notes: vault.index.size };
+    const server = readEmbeddings(this.options.db);
+    const embeddings =
+      server === null
+        ? {}
+        : { embeddings: { url: server.url, local: server.local, answering: await this.embedder.answering(server), ...(server.model === null ? {} : { model: server.model }) } };
+    if (run === null) return { ...base, ...embeddings };
     const { error, ...rest } = run;
-    return { path: vault.root, git: vault.git, notes: vault.index.size, lastRun: error === null ? rest : { ...rest, error: error.slice(0, 2000) } };
+    return { ...base, lastRun: error === null ? rest : { ...rest, error: error.slice(0, 2000) }, ...embeddings };
   }
 
   async close(): Promise<void> {
@@ -147,7 +172,13 @@ export class VaultHost {
 
   private async openAt(folder: string, git: boolean): Promise<Vault> {
     if (git) await this.excludeTrash(folder);
-    const vault = await Vault.open({ root: folder, db: this.options.db, git: git ? this.git : null, ...(this.options.log === undefined ? {} : { log: this.options.log }) });
+    const vault = await Vault.open({
+      root: folder,
+      db: this.options.db,
+      git: git ? this.git : null,
+      embedder: this.embedder,
+      ...(this.options.log === undefined ? {} : { log: this.options.log }),
+    });
     await vault.seedLayout(MARU_AUTHOR);
     if (this.options.watch !== false) vault.watch();
     return vault;

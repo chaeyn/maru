@@ -47,7 +47,10 @@ function ok<T>(value: T): VaultResult<T> {
   return { ok: true, value }
 }
 
-export function createMemoryVault(seed: Record<string, string> = SEED): MemoryVault {
+export function createMemoryVault(
+  seed: Record<string, string> = SEED,
+  semanticDown = false,
+): MemoryVault {
   let files = new Map<string, { body: string; version: string }>()
   let generation = 0
   let root = '/vaults/Maru Vault'
@@ -95,7 +98,14 @@ export function createMemoryVault(seed: Record<string, string> = SEED): MemoryVa
     }
   }
 
-  const status = (): VaultStatus => ({ path: root, git, notes: files.size })
+  const status = (): VaultStatus => ({
+    path: root,
+    git,
+    notes: files.size,
+    ...(semanticDown
+      ? { embeddings: { url: 'http://127.0.0.1:11434', local: true, answering: false } }
+      : {}),
+  })
 
   reset()
 

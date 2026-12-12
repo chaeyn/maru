@@ -3,11 +3,17 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LOCAL_LOCATION } from '../../shared/runs'
 import type { ServerInstallOutcome, SetupSnapshot } from '../../shared/setup'
+import { setVaultApi } from '../notes/client'
+import { createMemoryVault } from '../notes/memory'
 import { SetupCheckSettings } from './SetupCheckSettings'
 import { UiProvider } from './ui'
 
+const SEMANTIC_DOWN =
+  'Notes semantic search: the embeddings server does not answer; keyword search is used.'
+
 afterEach(() => {
   cleanup()
+  setVaultApi(null)
   delete (window as { maru?: unknown }).maru
 })
 
@@ -241,5 +247,21 @@ describe('SetupCheckSettings', () => {
       </UiProvider>,
     )
     expect(await screen.findByText('Setup check needs the desktop app.')).toBeTruthy()
+  })
+})
+
+describe('Setup check: notes semantic search', () => {
+  it('shows one line when the embeddings server does not answer', async () => {
+    setVaultApi(createMemoryVault(undefined, true))
+    renderSetup()
+    expect((await screen.findByText(SEMANTIC_DOWN)).getAttribute('role')).toBe('status')
+  })
+
+  it('shows nothing when no embeddings server is set', async () => {
+    setVaultApi(createMemoryVault())
+    renderSetup()
+    await screen.findByText('Maru Server')
+    await act(async () => {})
+    expect(screen.queryByText(SEMANTIC_DOWN)).toBeNull()
   })
 })

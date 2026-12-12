@@ -54,10 +54,10 @@ function fake(): boolean {
 }
 
 function memoryVault(): MemoryVault {
+  const query = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
   return (memory ??= createMemoryVault(
-    typeof window !== 'undefined' && isDemo(new URLSearchParams(window.location.search).get('fake'))
-      ? DEMO_SEED
-      : undefined,
+    isDemo(query.get('fake')) ? DEMO_SEED : undefined,
+    query.get('fakeSemantic') === 'down',
   ))
 }
 

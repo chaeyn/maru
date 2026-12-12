@@ -1,14 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { isAbsolute, resolve } from "node:path";
-import type { VaultStatus } from "@chaeyn/maru-protocol";
-import { UsageError } from "../daemon/errors.js";
+import { FeatureMissingError, type VaultStatus } from "@chaeyn/maru-protocol";
+import { DaemonError, UsageError } from "../daemon/errors.js";
 import { callMethod } from "./client.js";
 
-export type VaultArgs = { readonly action: "status" } | { readonly action: "use"; readonly path: string; readonly initGit: boolean };
+export type VaultArgs =
+  | { readonly action: "status" }
+  | { readonly action: "use"; readonly path: string; readonly initGit: boolean }
+  | { readonly action: "embeddings"; readonly url: string | null; readonly model: string | null };
 
 export const VAULT_USAGE = `  vault                                print the notes vault folder
   vault use <folder> [--init-git]      use an existing folder as the notes vault
+  vault embeddings <url> [--model <name>]  search notes by meaning with an OpenAI-compatible embeddings server
+  vault embeddings off                 search notes by keywords only
 `;
+
+export const SEMANTIC_DOWN = "Notes semantic search: the embeddings server does not answer; keyword search is used.";
+
+const EMBEDDINGS_USAGE = "usage: maru vault embeddings <url> [--model <name>] | maru vault embeddings off";
 
 export function parseVaultArgs(argv: readonly string[], cwd: string = process.cwd()): VaultArgs {
   const [action, ...rest] = argv;
@@ -16,7 +25,8 @@ export function parseVaultArgs(argv: readonly string[], cwd: string = process.cw
     if (rest.length > 0) throw new UsageError("maru vault takes no arguments");
     return { action: "status" };
   }
-  if (action !== "use") throw new UsageError("usage: maru vault | maru vault use <folder> [--init-git]");
+  if (action === "embeddings") return parseEmbeddingsArgs(rest);
+  if (action !== "use") throw new UsageError("usage: maru vault | maru vault use <folder> [--init-git] | maru vault embeddings <url>");
   let path: string | undefined;
   let initGit = false;
   for (const token of rest) {
@@ -32,8 +42,41 @@ export function parseVaultArgs(argv: readonly string[], cwd: string = process.cw
   return { action: "use", path: isAbsolute(path) ? path : resolve(cwd, path), initGit };
 }
 
+function parseEmbeddingsArgs(rest: readonly string[]): VaultArgs {
+  let url: string | undefined;
+  let model: string | null = null;
+  for (let index = 0; index < rest.length; index += 1) {
+    const token = rest[index] ?? "";
+    if (token === "--model") {
+      const name = rest[index + 1]?.trim();
+      if (name === undefined || name.length === 0 || name.startsWith("-")) throw new UsageError("--model needs a model name");
+      model = name;
+      index += 1;
+      continue;
+    }
+    if (token.startsWith("-")) throw new UsageError(`unknown option ${token}`);
+    if (url !== undefined) throw new UsageError(EMBEDDINGS_USAGE);
+    url = token;
+  }
+  if (url === undefined) throw new UsageError(EMBEDDINGS_USAGE);
+  if (url === "off") {
+    if (model !== null) throw new UsageError("maru vault embeddings off takes no --model");
+    return { action: "embeddings", url: null, model: null };
+  }
+  if (!/^https?:\/\/\S+$/u.test(url)) throw new UsageError("the embeddings server must be an http or https URL");
+  return { action: "embeddings", url, model };
+}
+
 export async function runVault(args: VaultArgs, socketPath: string, env?: NodeJS.ProcessEnv): Promise<string> {
   if (args.action === "status") return describe(await callMethod(socketPath, "vault.status", {}, undefined, env));
+  if (args.action === "embeddings") {
+    const params = { key: randomUUID(), url: args.url, ...(args.model === null ? {} : { model: args.model }) };
+    const status = await callMethod(socketPath, "vault.embeddings", params, undefined, env).catch((error: unknown) => {
+      if (error instanceof DaemonError && error.code === "unknown_method") throw new FeatureMissingError({ side: "server", feature: "vault.embeddings" });
+      throw error;
+    });
+    return describe(status);
+  }
   const status = await callMethod(
     socketPath,
     "vault.use",
@@ -46,7 +89,14 @@ export async function runVault(args: VaultArgs, socketPath: string, env?: NodeJS
 
 function describe(status: VaultStatus): string {
   const git = status.git ? "every change is a git commit" : "changes are not committed (git is not available)";
-  return `${status.path}\n${String(status.notes)} notes, ${git}\n${runLine(status.lastRun)}\n`;
+  return `${status.path}\n${String(status.notes)} notes, ${git}\n${runLine(status.lastRun)}\n${embeddingsLines(status.embeddings)}`;
+}
+
+export function embeddingsLines(embeddings: VaultStatus["embeddings"]): string {
+  if (embeddings === undefined) return "";
+  const where = embeddings.local ? "local" : "external; private folders and local-only sources are not sent";
+  const model = embeddings.model === undefined ? "" : `, model ${embeddings.model}`;
+  return `Semantic search: ${embeddings.url} (${where}${model})\n${embeddings.answering ? "" : `${SEMANTIC_DOWN}\n`}`;
 }
 
 export function runLine(run: VaultStatus["lastRun"]): string {

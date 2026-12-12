@@ -49,6 +49,7 @@ import { ingestStep } from "../vault/ingest.js";
 import { vaultTaskModel } from "../vault/task-model.js";
 import { integrateStep } from "../vault/integrate.js";
 import { startTidyJob } from "../vault/tidy.js";
+import { startVectorJob } from "../vault/vectors.js";
 import { migrateGoogleSplit } from "../plugins/migrate-google.js";
 import { closeDocumentStore } from "../documents/store.js";
 import { engineGuardActive, settleEngineLookups } from "../engines/resolve.js";
@@ -355,8 +356,10 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
     await closeQuietly(() => logger.close());
     throw error;
   }
+  const fetchFn = options.fetch ?? globalThis.fetch;
   const vault = new VaultHost({
     db,
+    fetch: fetchFn,
     dataDir: paths.root,
     ...(options.home === undefined ? {} : { home: options.home }),
     env: options.env ?? process.env,
@@ -365,7 +368,6 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
     },
     onSwitch: (_previous, next) => linkAllBotMemory({ db, dataDir: paths.root }, next),
   });
-  const fetchFn = options.fetch ?? globalThis.fetch;
   const voiceInstaller = createInstaller({
     dataDir: paths.root,
     files: options.voiceFiles === undefined ? pinnedFor(options.platform ?? process.platform, process.arch) : options.voiceFiles,
@@ -578,6 +580,12 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
         logger.write("info", "vault tidy", { message });
       },
     });
+    const vectors = startVectorJob({
+      refresh: () => (move.refusal() === null ? vault.refreshVectors() : Promise.resolve(0)),
+      log: (message) => {
+        logger.write("info", "vault embeddings", { message });
+      },
+    });
     const stopBackup = startBackupSchedule({
       ...services,
       logger: {
@@ -624,6 +632,7 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
         stopHooks();
         stopDaily();
         tidy.stop();
+        vectors.stop();
         stopBackup();
         stopCapacity();
         stopUsage();

@@ -1052,7 +1052,10 @@ export const vaultRun = object(
 );
 export type VaultRun = Infer<typeof vaultRun>;
 
-export const vaultStatus = object({ path: filePath, git: boolean, notes: count }, { lastRun: vaultRun });
+export const vaultEmbeddings = object({ url, local: boolean, answering: boolean }, { model: modelId });
+export type VaultEmbeddings = Infer<typeof vaultEmbeddings>;
+
+export const vaultStatus = object({ path: filePath, git: boolean, notes: count }, { lastRun: vaultRun, embeddings: vaultEmbeddings });
 export type VaultStatus = Infer<typeof vaultStatus>;
 
 export const PLUGIN_SOURCES = ["catalog", "folder"] as const;

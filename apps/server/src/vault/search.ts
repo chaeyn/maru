@@ -20,6 +20,8 @@ export interface NoteVersion {
 }
 
 const MAX_TERMS = 16;
+const FUSION_K = 60;
+export const FUSION_DEPTH = 50;
 const SNIPPET_RADIUS = 80;
 
 export class VaultSearch {
@@ -114,7 +116,7 @@ RETURNING rowid`);
     });
   }
 
-  search(index: NoteIndex, query: string, limit: number, folder: string | undefined, complete: boolean): SearchHit[] {
+  search(index: NoteIndex, query: string, limit: number, folder: string | undefined, complete: boolean, semantic: readonly string[] | null = null): SearchHit[] {
     const words = query.toLowerCase().split(/\s+/u).filter((word) => word.length > 0);
     const tags = words.filter((word) => word.startsWith("#") && word.length > 1).map((word) => word.slice(1));
     const wanted = [...new Set(terms(words.filter((word) => !word.startsWith("#") || word.length === 1).join(" ")))].slice(0, MAX_TERMS);
@@ -124,7 +126,15 @@ RETURNING rowid`);
       return tags.every((tag) => have.some((one) => one === tag || one.startsWith(`${tag}/`)));
     };
     let notes: Note[];
-    if (wanted.length > 0) {
+    if (wanted.length > 0 && semantic !== null) {
+      const keep = (path: string): Note | undefined => {
+        const note = index.get(path);
+        return note !== undefined && (prefix === null || path.startsWith(prefix)) && tagged(note) ? note : undefined;
+      };
+      notes = this.fuse([this.match(wanted, prefix, tags.length === 0 && complete ? FUSION_DEPTH : null, false), semantic].map((paths) => paths.filter((path) => keep(path) !== undefined).slice(0, FUSION_DEPTH)))
+        .map(keep)
+        .filter((note): note is Note => note !== undefined);
+    } else if (wanted.length > 0) {
       notes = this.match(wanted, prefix, tags.length === 0 && complete ? limit : null)
         .map((path) => index.get(path))
         .filter((note): note is Note => note !== undefined && tagged(note));
@@ -139,7 +149,22 @@ RETURNING rowid`);
     return notes.slice(0, limit).map((note) => ({ path: note.path, title: note.title, snippet: snippetOf(note.body, wanted), updated: note.updated }));
   }
 
-  private match(wanted: readonly string[], prefix: string | null, limit: number | null): string[] {
+  private fuse(lists: readonly (readonly string[])[]): string[] {
+    const scores = new Map<string, number>();
+    for (const list of lists) {
+      for (const [rank, path] of list.entries()) scores.set(path, (scores.get(path) ?? 0) + 1 / (FUSION_K + rank + 1));
+    }
+    const usage = this.db.prepare("SELECT uses, updated FROM vault_notes WHERE path = ?");
+    return [...scores.entries()]
+      .map(([path, score]) => {
+        const row = usage.get(path) as { uses: number; updated: string } | undefined;
+        return { path, score: score * (1 + 0.1 * Math.log(1 + (row?.uses ?? 0))), updated: row?.updated ?? "" };
+      })
+      .sort((left, right) => right.score - left.score || (left.updated === right.updated ? (left.path < right.path ? -1 : 1) : left.updated < right.updated ? 1 : -1))
+      .map((entry) => entry.path);
+  }
+
+  private match(wanted: readonly string[], prefix: string | null, limit: number | null, boosted = true): string[] {
     const quoted = wanted.map((term) => `"${term}"`);
     const need = wanted.length <= 2 ? wanted.length : Math.ceil(wanted.length / 2);
     const each = quoted.map(() => "SELECT rowid FROM vault_fts WHERE vault_fts MATCH ?").join(" UNION ALL ");
@@ -148,7 +173,7 @@ SELECT n.path AS path FROM vault_fts JOIN vault_notes n ON n.rowid = vault_fts.r
 WHERE vault_fts MATCH ?
   AND +vault_fts.rowid IN (SELECT rowid FROM (${each}) GROUP BY rowid HAVING count(*) >= ?)
   ${prefix === null ? "" : "AND substr(n.path, 1, ?) = ?"}
-ORDER BY bm25(vault_fts, 10.0, 8.0, 5.0, 1.0) * (1 + 0.1 * ln(1 + n.uses)), n.updated DESC, n.path
+ORDER BY bm25(vault_fts, 10.0, 8.0, 5.0, 1.0)${boosted ? " * (1 + 0.1 * ln(1 + n.uses))" : ""}, n.updated DESC, n.path
 ${limit === null ? "" : "LIMIT ?"}`;
     const params: (string | number)[] = [quoted.join(" OR "), ...quoted, need];
     if (prefix !== null) params.push(prefix.length, prefix);

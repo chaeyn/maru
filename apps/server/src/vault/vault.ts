@@ -13,7 +13,9 @@ import { NoteIndex } from "./note-index.js";
 import { parseNote, versionOf, type Note } from "./note.js";
 import { readObsidianSettings } from "./obsidian.js";
 import { loadRules, NO_RULES, RULES_FILE, type VaultRules } from "./rules.js";
+import type { Embedder } from "./embeddings.js";
 import { VaultSearch, type SearchHit } from "./search.js";
+import { VaultVectors } from "./vectors.js";
 
 export const MEMORY_FOLDER = "Maru";
 export const TRASH_FOLDER = ".trash";
@@ -36,6 +38,7 @@ export interface VaultOptions {
   readonly db: DatabaseSync;
   readonly git: RunGit | null;
   readonly log?: (message: string) => void;
+  readonly embedder?: Embedder;
 }
 
 export function isSkippedSegment(segment: string): boolean {
@@ -78,6 +81,7 @@ export function folderPath(input: string): string {
 export class Vault {
   readonly index = new NoteIndex();
   readonly fts: VaultSearch;
+  readonly vectors: VaultVectors | null;
   private readonly committer: Committer | null;
   private readonly log: (message: string) => void;
   private watcher: FSWatcher | null = null;
@@ -92,16 +96,17 @@ export class Vault {
 
   readonly root: string;
 
-  private constructor(root: string, db: DatabaseSync, git: RunGit | null, log: (message: string) => void) {
+  private constructor(root: string, db: DatabaseSync, git: RunGit | null, log: (message: string) => void, embedder: Embedder | undefined) {
     this.root = root;
     this.fts = new VaultSearch(db, root);
+    this.vectors = embedder === undefined ? null : new VaultVectors(db, root, embedder);
     this.log = log;
     this.committer = git === null ? null : new Committer(git, root, log);
   }
 
   static async open(options: VaultOptions): Promise<Vault> {
     const root = await realpath(options.root);
-    const vault = new Vault(root, options.db, options.git, options.log ?? (() => undefined));
+    const vault = new Vault(root, options.db, options.git, options.log ?? (() => undefined), options.embedder);
     await vault.rescan();
     await vault.reloadRules();
     return vault;
@@ -139,6 +144,13 @@ export class Vault {
 
   search(query: string, limit: number, folder?: string, index: NoteIndex = this.index): SearchHit[] {
     return this.fts.search(index, query, limit, folder, index === this.index);
+  }
+
+  async find(query: string, limit: number, folder?: string, index: NoteIndex = this.index): Promise<SearchHit[]> {
+    const prefix = folder === undefined || folder.length === 0 ? null : `${folder}/`;
+    const words = query.split(/\s+/u).filter((word) => !(word.startsWith("#") && word.length > 1));
+    const semantic = this.vectors === null ? null : await this.vectors.rank(words.join(" "), (path) => index.get(path) !== undefined && (prefix === null || path.startsWith(prefix)));
+    return this.fts.search(index, query, limit, folder, index === this.index, semantic);
   }
 
   seedLayout(author: string): Promise<string[]> {

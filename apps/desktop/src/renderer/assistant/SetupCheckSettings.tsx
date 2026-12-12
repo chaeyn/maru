@@ -16,6 +16,7 @@ import { getStartedApi, reopenGetStarted } from './getStartedPrefs'
 import { backgroundNotices, type ToolId } from '../../shared/required-tools'
 import { t, useT, type MessageKey } from '../i18n'
 import { isFake } from './demoMode'
+import { getVaultApi } from '../notes/client'
 
 const TOOL_WHY: Record<ToolId, MessageKey> = {
   tmux: 'system.setup.why.tmux',
@@ -356,6 +357,36 @@ function ServerRow({
   )
 }
 
+function SemanticSearchLine() {
+  const t = useT()
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    let live = true
+    void getVaultApi()
+      .status()
+      .then((result) => {
+        if (live) setDown(result.ok && result.value.embeddings?.answering === false)
+      })
+    return () => {
+      live = false
+    }
+  }, [])
+  if (!down) return null
+  return (
+    <div className="settings-card">
+      <div className="setup-tool-list">
+        <div className="setup-tool-row">
+          <div className="setup-tool-text">
+            <p className="settings-row-description" role="status">
+              {t('system.setup.semanticDown')}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function LocationCard({
   location,
   homebrewInstallCommand,
@@ -490,6 +521,7 @@ export function SetupCheckSettings() {
           onChanged={() => void load()}
         />
       ))}
+      <SemanticSearchLine />
       {missingRequired && snapshot.openOnLaunch ? (
         <div className="setup-check-footer">
           <button type="button" className="runs-button" onClick={() => void dismiss()}>
