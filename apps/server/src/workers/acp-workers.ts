@@ -81,7 +81,7 @@ export async function launchAcpWorker(host: WorkerHost, worker: Worker, place: W
   const ssh = device.kind === "ssh";
   const folder = ssh ? place.folder : expandHome(place.folder, homeOf(host));
   const missing = ssh ? null : await missingEngine(entry, env);
-  const problem = missing ?? agentProblem(host.db, device, worker.engine) ?? (ssh ? null : folderProblem(host, place.folder));
+  const problem = missing ?? agentProblem(host.db, device, worker.engine, worker.account) ?? (ssh ? null : folderProblem(host, place.folder));
   if (problem !== null) return settleFailed(host, worker.id, base, problem);
   let agent: AcpWorker;
   const authMethod = engineAuthMethod(host.db, entry, device.id);

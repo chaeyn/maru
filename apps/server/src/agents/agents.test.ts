@@ -7,7 +7,8 @@ import { parseAgentArgs } from "../cli/agent.js";
 import { eventsAfter, migrate, openDatabase } from "../db/database.js";
 import { removeTempDirs, tempDatabaseFile } from "../db/temp-database.test-util.js";
 import { readPrimary, registerPrimary } from "../devices/devices.js";
-import { listAccounts } from "../accounts/accounts.js";
+import { listAccounts, syncDefaultClaudeSignIn } from "../accounts/accounts.js";
+import { createClaudeHome, setClaudeHomesRoot } from "../accounts/claude-homes.js";
 import { ANTIGRAVITY_AUTH_ARGS } from "../accounts/antigravity-auth.js";
 import { engineRunner, type Runner } from "../engines/worker.js";
 import { MethodError } from "../protocol/errors.js";
@@ -187,6 +188,42 @@ describe("agent.connect and agent.disconnect", () => {
     expect(disconnectAgent(db, { device: "test-box", name: "codex", key: "k4" }, NOW).connected).toBe(false);
     expect(disconnectAgent(db, { device: "test-box", name: "codex", key: "k5" }, NOW).connected).toBe(false);
     expect(agentEvents(db)).toBe(events + 2);
+  });
+
+  it("checks the named Claude account instead of the default login on the main device", async () => {
+    const { db, primary } = open();
+    const dir = mkdtempSync(join(tmpdir(), "maru-homes-"));
+    boxes.push(dir);
+    setClaudeHomesRoot(dir);
+    try {
+      await createClaudeHome("claude-2");
+      for (const [id, status] of [["claude-2", "signed-in"], ["claude-3", "signed-out"]] as const) {
+        db.prepare(
+          "INSERT INTO accounts (id, provider, kind, label, base_url, status, skip_until, model_list_state, model_list_error, error) VALUES (?, 'claude', 'agent', ?, NULL, ?, NULL, 'stale', NULL, NULL)",
+        ).run(id, `Test ${id}`, status);
+      }
+      await createClaudeHome("claude-3");
+      applyAgentReport(db, primary, [{ ...CLAUDE, signedIn: false }], NOW);
+      const device = { id: primary, name: "primary", kind: "primary", pairedAt: NOW, lastSeenAt: null, revoked: false } as const;
+      expect(agentProblem(db, device, "claude")).toBe("the agent claude is not signed in on the device primary");
+      expect(agentProblem(db, device, "claude", "claude-2")).toBeNull();
+      expect(agentProblem(db, device, "claude", "claude-3")).toBe(
+        "the Claude account Test claude-3 (claude-3) is not signed in on the device primary; run maru account signin claude-3",
+      );
+    } finally {
+      setClaudeHomesRoot(null);
+    }
+  });
+
+  it("follows the default Claude login in the account list for an account without its own folder", () => {
+    const { db } = open();
+    db.prepare(
+      "INSERT INTO accounts (id, provider, kind, label, base_url, status, skip_until, model_list_state, model_list_error, error) VALUES ('claude', 'claude', 'agent', 'Claude', NULL, 'signed-in', NULL, 'stale', NULL, NULL)",
+    ).run();
+    syncDefaultClaudeSignIn(db, false, NOW);
+    expect(listAccounts(db).accounts.find((account) => account.id === "claude")?.status).toBe("signed-out");
+    syncDefaultClaudeSignIn(db, true, LATER);
+    expect(listAccounts(db).accounts.find((account) => account.id === "claude")?.status).toBe("signed-in");
   });
 
   it("refuses an unknown device, an agent the device did not report, and a revoked device", () => {
