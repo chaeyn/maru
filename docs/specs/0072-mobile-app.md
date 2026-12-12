@@ -1,0 +1,100 @@
+# 0072. Mobile app
+
+- Status: accepted (with the first implementation)
+- Date: 2026-12-10
+- Issue: #1639
+- Related: spec [0027](0027-maru-server.md) (pairing, the signed hello, event replay), spec [0018](0018-bot-first-conversations.md) (one main conversation per bot), spec [0024](0024-notifications-and-unread.md) (unread)
+
+## Goal
+
+A person talks to their bots from a phone. An Expo app in `mobile/` pairs with Maru Server as a `client` device and covers what a person does away from the computer: read and send messages, answer approvals, start chats, and change a bot or a setting. Maru Server does not change.
+
+## User stories
+
+- On a new phone I type a name for the phone, the server address, and the code from `maru device pair`. The app opens on my bots. Settings → Devices on the desktop shows the phone under that name.
+- I open a bot and ask something. The reply streams in, with its tool steps folded into one line.
+- A bot waits for an approval. The inbox button shows a count, and I allow or deny the call from the phone.
+- I tap the new chat button and start a quick chat with one bot, a team chat with two to six bots, or a new bot from a template.
+- I swipe a chat to pin its bot or delete a quick or team chat. A long press opens the same actions.
+- I change a bot's look, model, effort, or permission, turn a routine off, and read its work files.
+- I switch the app between English and Korean, and between light and dark.
+
+## Scope
+
+| In | Out |
+| --- | --- |
+| Pairing, reconnect, and replay after `lastSeq` | Push notifications (the server has no APNs or FCM) |
+| Home, chat, approvals, new chat, bot info | Attachments, media, choice cards, terminals, notes |
+| Quick chat (`quick.open`), team chat (`team.create`), new bot (`bot.create`) | Editing a team after it is made |
+| Settings: General, Models, Usage, Memory, Web search, Team routing, Voice, Connection, Devices | Connecting apps (OAuth needs a loopback redirect the phone cannot serve) |
+| Connectors as a read-only list | Moving the main device, imports, plugins |
+| English and Korean | Other languages |
+| Demo mode with fixtures | Store builds and signing (no bundle id yet) |
+
+## Design
+
+### Package
+
+`mobile/` has its own `package.json` and lockfile and is not in the root `workspaces`. The root `npm ci` stays free of Expo and React Native, and the root checks do not run in `mobile/`.
+
+The app reads the protocol from `packages/protocol/src`, the same source the server and the desktop build from. `src/protocol/index.ts` re-exports it. `metro.config.js` adds that folder to `watchFolders` and resolves its `./x.js` imports to the `.ts` files. A protocol change that breaks the app fails `npm run typecheck` in `mobile/`.
+
+### Pairing and the connection
+
+Pairing posts the code, the phone's name, and an Ed25519 public key to `/pair` on the server address, as the desktop does. The secret key and the pairing stay in SecureStore (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`). The name is required, so the device list never shows a nameless phone. Settings → General renames this phone with `device.rename`.
+
+One WebSocket follows spec 0027 §2.4: `challenge`, then `hello` signed with the key and carrying `lastSeq`, then the replayed and live events. A closed socket reconnects with back-off (1 s doubling to 30 s, with jitter). Returning to the foreground reconnects at once. `version_mismatch`, `unauthorized`, `revoked`, and `moved` stop the retries and show the reason. A `reset` event reloads everything.
+
+Optional headers go with every request and the socket, for a Cloudflare Access service token.
+
+### Home
+
+Pinned bots sit on top: one large hero, or a centered grid. The pins are the desktop's `prefs.pins`, so both apps show the same order. The other bots follow in a strip, then the chats by last activity: main and team chats, then quick chats and briefings folded under one row.
+
+Swiping a chat right pins or unpins its bot. Swiping left deletes a quick chat (`quick.clear`) or a team (`team.delete`); a main chat has no delete. Every delete asks first in a sheet. A long press opens the same actions, plus Bot info.
+
+The new chat button sits right of the search field. It opens a screen with Team chat, New bot, and the bots for a quick chat:
+
+- Quick chat calls `quick.open` and opens the chat it returns.
+- Team chat takes a name, two to six bots, and a coordinator: the orchestrator bot when one is picked, else the first. `team.create` gets the coordinator first in `members`.
+- New bot takes a name and a blank start or a template from `bot.templates`. A template fills the name with its role. `bot.create` gets a random look, the template, and `greet: true` with the app's language; an older server that refuses `greetingLanguage` gets the call again without it.
+
+The new chat opens on top of home, so back returns home.
+
+### Chat
+
+The thread is an inverted list of stored messages, plus the streaming draft from `message.delta`. Tool steps fold into one line per run. Approval cards show inline. In a team chat, each bot's name shows when the speaker changes. The title opens Bot info, except in a team.
+
+### Bot info and settings
+
+Bot info writes with `bot.update`: name, look, the main model (the head of the fallback chain; the rest stays), effort, permission (full access asks first and sends `confirm: "full-access"`), and hand-off. Routines turn on and off with `routine.update` and run with `routine.run`. Work files open read-only, and markdown renders. The soul shows read-only.
+
+Settings keep the desktop's groups and order, minus what only a desktop does. Each section reads its method once connected and offers retry on failure.
+
+### Demo mode
+
+`EXPO_PUBLIC_DEMO=1` answers every call from `src/lib/demo.ts`, so every screen can be looked at in a browser without a server. The fixtures use synthetic names only.
+
+## Security and privacy
+
+- The device key never leaves the phone. The server stores only the public key, as for the desktop.
+- `app.json` allows cleartext (`NSAllowsArbitraryLoads`, Android `usesCleartextTraffic`) so a `ws://` address on a home network works. A store build should drop both and accept `wss://` only.
+- The app stores no message history. It reads pages from the server and keeps them in memory.
+- Approvals follow the server: the app shows what the server sends and sends the person's decision, nothing more.
+
+## Test plan
+
+- `npm run typecheck`, `npm run lint`, and `npx expo-doctor` in `mobile/`.
+- `npx expo export --platform ios` bundles with the shared protocol.
+- In demo mode, in a browser at phone size: pin and delete by swipe and by long press, a quick chat, a team chat, and a new bot open their chat, and back returns home.
+- Against a server: pairing with a name, a streamed reply, an approval from the phone, a rename in Settings → General shown in the desktop's device list.
+
+### Not checked yet
+
+The app has no automated tests. Event handling (`message.delta`, replay after reconnect) is the first place for them. It has run on an iPhone through Expo Go and builds as an Android release APK; a full pass against a server is still to do.
+
+## Open questions
+
+- Push notifications need the server to send through APNs and FCM.
+- The bundle id and package name (`com.example.marumobile`) are placeholders until store builds.
+- Connecting apps from the phone needs an OAuth redirect to the app instead of a loopback address.

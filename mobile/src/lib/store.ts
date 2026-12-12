@@ -1,0 +1,536 @@
+import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import {
+  MEDIA_DEVICE_HEADER,
+  MEDIA_EXPIRES_HEADER,
+  MEDIA_NAME_HEADER,
+  MEDIA_SIGNATURE_HEADER,
+  MEDIA_URL_TTL_SECONDS,
+  encodeMediaName,
+  mediaSignedText,
+  type Approval,
+  type Attachment,
+  type Bot,
+  type Conversation,
+  type EventFrame,
+  type Message,
+  type Params,
+  type Turn,
+} from '../protocol';
+import { MaruClient, RequestError, type ConnectionState } from './client';
+import { clearPairing, loadIdentity, loadPairing, savePairing, type Pairing } from './identity';
+import { DEMO, demoApprovals, demoBots, demoConversations, demoMessages, demoPins } from './demo';
+import { pairWithServer } from './pair';
+import { currentLanguage, t } from '../i18n';
+import { AVATAR_COLORS, AVATAR_IDS } from '../avatar/appearance';
+
+export type Draft = { turn: string; message: string; text: string };
+
+export type ChatState = {
+
+  messages: Record<string, Message>;
+  turns: Record<string, Turn>;
+
+  draft: Draft | null;
+  more: boolean;
+  loading: boolean;
+};
+
+export type State = {
+  booted: boolean;
+  pairing: Pairing | null;
+  connection: ConnectionState | null;
+  bots: Record<string, Bot>;
+  conversations: Record<string, Conversation>;
+  approvals: Record<string, Approval>;
+
+  pins: readonly string[];
+  chats: Record<string, ChatState>;
+};
+
+let state: State = {
+  booted: false,
+  pairing: null,
+  connection: null,
+  bots: {},
+  conversations: {},
+  approvals: {},
+  pins: [],
+  chats: {},
+};
+const listeners = new Set<() => void>();
+let client: MaruClient | null = null;
+
+function set(update: (s: State) => State): void {
+  state = update(state);
+  for (const listener of listeners) listener();
+}
+
+export function useMaru<T>(select: (s: State) => T): T {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => select(state),
+  );
+}
+
+export function getClient(): MaruClient {
+  if (!client) throw new Error('not paired');
+  return client;
+}
+
+export function newId(prefix: string): string {
+  const random = Math.random().toString(36).slice(2, 10);
+  return `${prefix}-${Date.now().toString(36)}-${random}`;
+}
+
+export async function boot(): Promise<void> {
+  if (DEMO) {
+    set((s) => ({
+      ...s,
+      booted: true,
+      pairing: { url: 'wss://demo', device: 'demo', name: 'Test iPhone' },
+      connection: { kind: 'connected' },
+      bots: Object.fromEntries(demoBots.map((b) => [b.id, b])),
+      conversations: Object.fromEntries(demoConversations.map((c) => [c.id, c])),
+      approvals: Object.fromEntries(demoApprovals.map((a) => [a.id, a])),
+      pins: demoPins,
+    }));
+    return;
+  }
+  const pairing = await loadPairing().catch(() => null);
+  set((s) => ({ ...s, booted: true, pairing }));
+  if (pairing) await connect(pairing);
+}
+
+export async function pair(input: {
+  url: string;
+  code: string;
+  name: string;
+  headers?: Record<string, string>;
+}): Promise<string | null> {
+  const identity = await loadIdentity();
+  const outcome = await pairWithServer({ ...input, publicKey: identity.publicKey });
+  if (!outcome.ok) return outcome.error;
+  const pairing: Pairing = { url: input.url, device: outcome.device, name: input.name, headers: input.headers };
+  await savePairing(pairing);
+  set((s) => ({ ...s, pairing }));
+  await connect(pairing);
+  return null;
+}
+
+export type BotPatch = Omit<Params<'bot.update'>, 'id' | 'key'>;
+
+export async function updateBot(id: string, patch: BotPatch): Promise<void> {
+  const current = state.bots[id];
+  if (!current) return;
+  const next: Bot = DEMO
+    ? ({ ...current, ...patch, appearance: { ...current.appearance, ...patch.appearance } } as Bot)
+    : await getClient().request('bot.update', { id, key: newId('k'), ...patch });
+  set((s) => ({ ...s, bots: { ...s.bots, [id]: next } }));
+}
+
+export async function renameThisDevice(name: string): Promise<void> {
+  const pairing = state.pairing;
+  if (!pairing) return;
+  if (!DEMO) await getClient().request('device.rename', { id: pairing.device, name, key: newId('k') });
+  const next = { ...pairing, name };
+  if (!DEMO) await savePairing(next);
+  set((s) => ({ ...s, pairing: next }));
+}
+
+export async function unpair(): Promise<void> {
+  client?.stop();
+  client = null;
+  await clearPairing();
+  set((s) => ({ ...s, pairing: null, connection: null, bots: {}, conversations: {}, approvals: {}, pins: [], chats: {} }));
+}
+
+export function reconnect(): void {
+  client?.kick();
+  if (client && state.connection?.kind === 'refused') client.start();
+}
+
+async function connect(pairing: Pairing): Promise<void> {
+  client?.stop();
+  const identity = await loadIdentity();
+  client = new MaruClient(pairing, identity, {
+    onState: (connection) => set((s) => ({ ...s, connection })),
+    onConnected: ({ resumed }) => {
+
+      if (!resumed) void reloadAll();
+      else void reloadOpenChats();
+    },
+    onReset: () => void reloadAll(),
+    onEvent: applyEvent,
+  });
+  client.start();
+}
+
+AppState.addEventListener('change', (next) => {
+  if (next === 'active') client?.kick();
+});
+
+async function reloadAll(): Promise<void> {
+  const c = client;
+  if (!c) return;
+  try {
+    const [list, approvals] = await Promise.all([c.request('bot.list', {}), c.request('approval.list', {})]);
+    set((s) => ({
+      ...s,
+      bots: Object.fromEntries(list.bots.map((b) => [b.id, b])),
+      conversations: Object.fromEntries(list.conversations.map((v) => [v.id, v])),
+      approvals: Object.fromEntries(approvals.approvals.map((a) => [a.id, a])),
+    }));
+    await reloadOpenChats();
+  } catch (error) {
+    if (__DEV__) console.warn('maru: reload failed', error);
+  }
+
+  try {
+    const prefs = await c.request('prefs.get', {});
+    set((s) => ({ ...s, pins: prefs.pins }));
+  } catch (error) {
+    if (__DEV__) console.warn('maru: prefs failed', error);
+  }
+}
+
+function addConversation(conv: Conversation): void {
+  set((s) => ({ ...s, conversations: { ...s.conversations, [conv.id]: conv } }));
+}
+
+function blankConversation(id: string, bot: string, kind: Conversation['kind'], extra: Partial<Conversation> = {}): Conversation {
+  return {
+    id, bot, kind, title: null, model: null, effort: null, permission: null, lastSeq: 0, readSeq: 0, unread: 0,
+    lastAt: new Date().toISOString(), preview: null, ...extra,
+  } as Conversation;
+}
+
+export async function openQuickChat(bot: string): Promise<string> {
+  if (DEMO) {
+    const existing = Object.values(state.conversations).find((c) => c.kind === 'quick' && c.bot === bot);
+    if (existing) return existing.id;
+    const conv = blankConversation(newId('q'), bot, 'quick');
+    addConversation(conv);
+    return conv.id;
+  }
+  const { conversation } = await getClient().request('quick.open', { bot });
+  addConversation(conversation);
+  return conversation.id;
+}
+
+export const TEAM_MIN = 2;
+export const TEAM_MAX = 6;
+
+export async function createTeam(input: { title: string; coordinator: string; members: readonly string[] }): Promise<string> {
+  const members = [input.coordinator, ...input.members.filter((m) => m !== input.coordinator)];
+  const id = newId('team');
+  const conv = DEMO
+    ? blankConversation(id, input.coordinator, 'team', {
+        title: input.title,
+        members: members.map((bot) => ({ bot, role: bot === input.coordinator ? 'leader' : 'member' })),
+      } as Partial<Conversation>)
+    : await getClient().request('team.create', { id, title: input.title, coordinator: input.coordinator, members });
+  addConversation(conv);
+  return conv.id;
+}
+
+const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+
+export async function createBot(input: { name: string; template?: string; role?: string }): Promise<string> {
+  const appearance = { avatar: pick(AVATAR_IDS), color: pick(AVATAR_COLORS).body, ...(input.role ? { role: input.role } : {}) };
+  const conversation = newId('c');
+  const id = newId('bot');
+  let bot: Bot;
+  if (DEMO) {
+    bot = { ...demoBots[1], id, name: input.name, appearance, orchestrator: false, createdAt: new Date().toISOString() } as Bot;
+  } else {
+    const params: Params<'bot.create'> = {
+      id,
+      name: input.name,
+      conversation,
+      appearance,
+      greet: true,
+      ...(input.template ? { template: input.template } : {}),
+    };
+    bot = await getClient()
+      .request('bot.create', { ...params, greetingLanguage: currentLanguage() })
+      .catch((e: unknown) => {
+        if (e instanceof RequestError && e.code === 'invalid_params') return getClient().request('bot.create', params);
+        throw e;
+      });
+  }
+  set((s) => ({
+    ...s,
+    bots: { ...s.bots, [bot.id]: bot },
+    conversations: s.conversations[conversation] ? s.conversations : { ...s.conversations, [conversation]: blankConversation(conversation, bot.id, 'main') },
+  }));
+  return conversation;
+}
+
+export function canDeleteConversation(conv: Conversation): boolean {
+  return conv.kind === 'quick' || conv.kind === 'team';
+}
+
+export async function deleteConversation(conv: Conversation): Promise<void> {
+  if (!DEMO) {
+    if (conv.kind === 'quick') await getClient().request('quick.clear', { bot: conv.bot });
+    else if (conv.kind === 'team') await getClient().request('team.delete', { id: conv.id, key: newId('k') });
+    else throw new Error(t('home.cantDelete'));
+  }
+  set((s) => {
+    const conversations = { ...s.conversations };
+    delete conversations[conv.id];
+    return { ...s, conversations };
+  });
+}
+
+export async function deleteBot(bot: string): Promise<void> {
+  if (!DEMO) await getClient().request('bot.delete', { id: bot, key: newId('k') });
+  set((s) => {
+    const bots = { ...s.bots };
+    delete bots[bot];
+    const conversations = Object.fromEntries(Object.entries(s.conversations).filter(([, c]) => c.bot !== bot));
+    return { ...s, bots, conversations, pins: s.pins.filter((p) => p !== bot) };
+  });
+}
+
+export async function togglePin(bot: string): Promise<void> {
+  const pins = state.pins.includes(bot) ? state.pins.filter((p) => p !== bot) : [...state.pins, bot];
+  const before = state.pins;
+  set((s) => ({ ...s, pins }));
+  if (DEMO) return;
+  try {
+    const result = await getClient().request('prefs.pins.set', { pins, key: newId('k') });
+    set((s) => ({ ...s, pins: result.pins }));
+  } catch (error) {
+    set((s) => ({ ...s, pins: before }));
+    throw error;
+  }
+}
+
+async function reloadOpenChats(): Promise<void> {
+  await Promise.all(Object.keys(state.chats).map((id) => openChat(id, true)));
+}
+
+function emptyChat(): ChatState {
+  return { messages: {}, turns: {}, draft: null, more: false, loading: true };
+}
+
+function updateChat(conversation: string, update: (c: ChatState) => ChatState): void {
+  set((s) => {
+    const chat = s.chats[conversation];
+    if (!chat) return s;
+    return { ...s, chats: { ...s.chats, [conversation]: update(chat) } };
+  });
+}
+
+export async function openChat(conversation: string, force = false): Promise<void> {
+  if (state.chats[conversation] && !force) return;
+  if (DEMO) {
+    const messages = Object.fromEntries(
+      (demoConversations.some((c) => c.id === conversation) ? demoMessages : [])
+        .map((m) => ({ ...m, conversation }))
+        .map((m) => [m.id, m as Message]),
+    );
+    set((s) => ({ ...s, chats: { ...s.chats, [conversation]: { ...emptyChat(), messages, loading: false } } }));
+    return;
+  }
+  if (!state.chats[conversation]) set((s) => ({ ...s, chats: { ...s.chats, [conversation]: emptyChat() } }));
+  if (!client?.connected) return;
+  try {
+    const page = await client.request('conversation.read', { conversation, limit: 50 });
+    updateChat(conversation, (chat) => {
+      const messages = { ...chat.messages };
+      for (const m of page.messages) messages[m.id] = m;
+      const turns = { ...chat.turns };
+      for (const t of page.turns) turns[t.id] = t;
+      const running = page.turns.find((t) => (t.state === 'running' || t.state === 'queued') && t.partial);
+      const draft = running?.partial ? { turn: running.id, message: running.partial.message, text: running.partial.text } : chat.draft;
+      return { ...chat, messages, turns, draft, more: page.more, loading: false };
+    });
+  } catch (error) {
+    updateChat(conversation, (chat) => ({ ...chat, loading: false }));
+    if (__DEV__) console.warn('maru: read failed', error);
+  }
+}
+
+export async function loadOlder(conversation: string): Promise<void> {
+  const chat = state.chats[conversation];
+  if (!chat || !chat.more || chat.loading || !client?.connected) return;
+  const oldest = Object.values(chat.messages).reduce<number | null>(
+    (min, m) => (min === null || m.seq < min ? m.seq : min),
+    null,
+  );
+  if (oldest === null) return;
+  updateChat(conversation, (c) => ({ ...c, loading: true }));
+  try {
+    const page = await client.request('conversation.read', { conversation, before: oldest, limit: 50 });
+    updateChat(conversation, (c) => {
+      const messages = { ...c.messages };
+      for (const m of page.messages) if (!messages[m.id]) messages[m.id] = m;
+      return { ...c, messages, more: page.more, loading: false };
+    });
+  } catch {
+    updateChat(conversation, (c) => ({ ...c, loading: false }));
+  }
+}
+
+export async function sendMessage(conversation: string, text: string, attachments: Attachment[] = []): Promise<void> {
+  if (DEMO) {
+    const id = newId('m');
+    const last = Object.values(state.chats[conversation]?.messages ?? {}).reduce((n, m) => Math.max(n, m.seq), 0);
+    const row = { kind: 'user', id, conversation, seq: last + 1, turn: null, createdAt: new Date().toISOString(), replaced: false, text, attachments } as unknown as Message;
+    updateChat(conversation, (c) => ({ ...c, messages: { ...c.messages, [id]: row } }));
+    return;
+  }
+  await getClient().request('conversation.send', {
+    conversation,
+    id: newId('m'),
+    text,
+    ...(attachments.length > 0 ? { attachments } : {}),
+  });
+}
+
+export type LocalFile = { uri: string; name: string; type: string };
+
+const MEDIA_ID = /^[0-9a-f]{64}$/;
+
+function mediaUrl(serverUrl: string): string {
+  const match = /^(wss?|https?):\/\/([^/?#]+)/i.exec(serverUrl);
+  if (!match) throw new Error(`not a server address: ${serverUrl}`);
+  const secure = /^(wss|https)$/i.test(match[1]);
+  return `${secure ? 'https' : 'http'}://${match[2]}/media`;
+}
+
+function storedAttachment(body: unknown): Attachment | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { id, name, type, size } = body as Record<string, unknown>;
+  if (typeof id !== 'string' || !MEDIA_ID.test(id)) return null;
+  if (typeof name !== 'string' || typeof type !== 'string') return null;
+  if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 0) return null;
+  return { media: id, name, type, size };
+}
+
+export async function uploadFile(file: LocalFile): Promise<Attachment> {
+  const data = await (await fetch(file.uri)).blob();
+  if (DEMO) return { media: '0'.repeat(64), name: file.name, type: file.type, size: data.size };
+  const pairing = state.pairing;
+  if (!pairing || state.connection?.kind !== 'connected') throw new Error(t('client.disconnected'));
+  const identity = await loadIdentity();
+  const expires = Math.floor(Date.now() / 1000) + Math.floor(MEDIA_URL_TTL_SECONDS / 2);
+  const signature = identity.sign(mediaSignedText({ method: 'PUT', pathname: '/media', expires, device: pairing.device }));
+  const response = await fetch(mediaUrl(pairing.url), {
+    method: 'PUT',
+    headers: {
+      ...pairing.headers,
+      'content-type': file.type,
+      [MEDIA_NAME_HEADER]: encodeMediaName(file.name),
+      [MEDIA_DEVICE_HEADER]: pairing.device,
+      [MEDIA_EXPIRES_HEADER]: String(expires),
+      [MEDIA_SIGNATURE_HEADER]: signature,
+    },
+    body: data,
+  });
+  const reply: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = (reply as { error?: { message?: unknown } } | null)?.error?.message;
+    throw new Error(typeof message === 'string' && message ? message : `the server answered ${response.status}`);
+  }
+  const attachment = storedAttachment(reply);
+  if (!attachment) throw new Error('the server sent an unexpected reply');
+  return attachment;
+}
+
+export async function stopTurn(conversation: string): Promise<void> {
+  await getClient().request('conversation.stop', { conversation, key: newId('k') });
+}
+
+export async function markRead(conversation: string): Promise<void> {
+  const conv = state.conversations[conversation];
+  if (!conv || conv.unread === 0 || !client?.connected) return;
+  try {
+    await client.request('conversation.markRead', { conversation, seq: conv.lastSeq });
+  } catch {
+  }
+}
+
+export async function resolveApproval(
+  id: string,
+  decision: 'allow-once' | 'deny' | 'send' | 'discard',
+): Promise<void> {
+  const approval = await getClient().request('approval.resolve', { id, decision, key: newId('k') });
+  set((s) => ({ ...s, approvals: { ...s.approvals, [approval.id]: approval } }));
+}
+
+function applyEvent(frame: EventFrame): void {
+  switch (frame.event) {
+    case 'bot': {
+      const data = frame.data;
+      set((s) => {
+        const bots = { ...s.bots };
+        if (data.change === 'upsert') bots[data.bot.id] = data.bot;
+        else delete bots[data.id];
+        return { ...s, bots };
+      });
+      return;
+    }
+    case 'conversation': {
+      const conv = frame.data;
+      set((s) => ({ ...s, conversations: { ...s.conversations, [conv.id]: conv } }));
+      return;
+    }
+    case 'read': {
+      const { conversation, readSeq, unread } = frame.data;
+      set((s) => {
+        const conv = s.conversations[conversation];
+        if (!conv) return s;
+        return { ...s, conversations: { ...s.conversations, [conversation]: { ...conv, readSeq, unread } } };
+      });
+      return;
+    }
+    case 'message': {
+      const row = frame.data;
+      updateChat(row.conversation, (chat) => ({
+        ...chat,
+        messages: { ...chat.messages, [row.id]: row },
+        draft: chat.draft?.message === row.id ? null : chat.draft,
+      }));
+      return;
+    }
+    case 'message.delta': {
+      const { conversation, turn, message, text } = frame.data;
+      updateChat(conversation, (chat) => {
+        const same = chat.draft && chat.draft.turn === turn && chat.draft.message === message;
+        return { ...chat, draft: { turn, message, text: same ? chat.draft!.text + text : text } };
+      });
+      return;
+    }
+    case 'turn': {
+      const turn = frame.data;
+      updateChat(turn.conversation, (chat) => {
+        const ended = turn.state !== 'running' && turn.state !== 'queued';
+        return {
+          ...chat,
+          turns: { ...chat.turns, [turn.id]: turn },
+          draft: ended && chat.draft?.turn === turn.id ? null : chat.draft,
+        };
+      });
+      return;
+    }
+    case 'prefs': {
+      const data = frame.data;
+      if (data.change === 'pins') set((s) => ({ ...s, pins: data.pins }));
+      return;
+    }
+    case 'approval': {
+      const approval = frame.data;
+      set((s) => ({ ...s, approvals: { ...s.approvals, [approval.id]: approval } }));
+      return;
+    }
+    default:
+      return;
+  }
+}

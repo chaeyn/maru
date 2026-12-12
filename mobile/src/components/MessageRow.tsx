@@ -1,0 +1,187 @@
+import { useT } from '../i18n';
+import { Check, ChevronDown, ChevronRight, CircleAlert, LoaderCircle, Paperclip } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { BotAvatar } from '../avatar/BotAvatar';
+import { stamp } from '../lib/time';
+import type { Bot, Message } from '../protocol';
+import { Markdown } from './Markdown';
+import { Text } from './Text';
+import { radius, useTheme } from './theme';
+
+export function MessageRow({ message, speaker }: { message: Message; speaker?: Bot }) {
+  const t = useTheme();
+  const { t: tr } = useT();
+  if (message.replaced) return null;
+  switch (message.kind) {
+    case 'user':
+      return (
+        <View style={[styles.user, { backgroundColor: t.userBubble }]}>
+          {message.text ? (
+            <Text variant="body" selectable>
+              {message.text}
+            </Text>
+          ) : null}
+          <Attachments names={message.attachments.map((a) => a.name)} first={!message.text} />
+        </View>
+      );
+    case 'assistant':
+      return (
+        <View style={styles.bot}>
+          {speaker && <Speaker bot={speaker} />}
+          {message.text ? <Markdown text={message.text} /> : null}
+          <Attachments names={message.attachments.map((a) => a.name)} />
+          {message.choice && (
+            <Text variant="footnote" tone="tertiary" style={{ marginTop: 6 }}>
+              {tr('chat.choiceOnDesktop')}
+            </Text>
+          )}
+        </View>
+      );
+    case 'event':
+    case 'card':
+    case 'connect':
+      return message.text ? (
+        <Text variant="footnote" tone="tertiary" style={styles.event} numberOfLines={4}>
+          {message.text}
+        </Text>
+      ) : null;
+    default:
+      return null;
+  }
+}
+
+function Speaker({ bot }: { bot: Bot }) {
+  return (
+    <View style={styles.speaker}>
+      <BotAvatar botId={bot.id} appearance={bot.appearance} size={22} />
+      <Text variant="subhead" weight="semibold" tone="secondary">
+        {bot.name}
+      </Text>
+    </View>
+  );
+}
+
+function Attachments({ names, first }: { names: string[]; first?: boolean }) {
+  const t = useTheme();
+  if (names.length === 0) return null;
+  return (
+    <View style={[styles.chips, first && { marginTop: 0 }]}>
+      {names.map((name) => (
+        <View key={name} style={[styles.chip, { backgroundColor: t.active }]}>
+          <Paperclip size={14} color={t.textSecondary} />
+          <Text variant="footnote" tone="secondary" numberOfLines={1}>
+            {name}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+type Step = Extract<Message, { kind: 'step' }>;
+
+export function StepGroup({ steps }: { steps: Message[] }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const list = steps as Step[];
+  const running = list.some((s) => s.status === 'running');
+  const failed = list.filter((s) => s.status === 'failed' || s.status === 'denied').length;
+  const tools = [...new Set(list.map((s) => s.tool))];
+  const Icon = running ? LoaderCircle : failed ? CircleAlert : Check;
+  const { t: tr } = useT();
+  const summary = running
+    ? tr('chat.stepRunning', { tool: list[list.length - 1].tool })
+    : list.length === 1
+      ? `${list[0].tool}${list[0].summary ? ` · ${list[0].summary}` : ''}`
+      : tr('chat.stepsUsed', { count: list.length, tools: tools.slice(0, 3).join(', ') + (tools.length > 3 ? tr('chat.stepsMore') : '') });
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <View style={styles.steps}>
+      <Pressable onPress={() => setOpen((v) => !v)} hitSlop={6} style={styles.stepHead}>
+        <Icon size={14} color={failed && !running ? t.danger : t.textTertiary} strokeWidth={2.2} />
+        <Text variant="footnote" tone="tertiary" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {summary}
+          {failed && !running ? tr('chat.stepsFailed', { count: failed }) : ''}
+        </Text>
+        <Chevron size={14} color={t.textTertiary} />
+      </Pressable>
+      {open && (
+        <View style={[styles.stepList, { borderLeftColor: t.border }]}>
+          {list.map((step) => (
+            <View key={step.id} style={{ gap: 2 }}>
+              <Text variant="footnote" weight="semibold" tone="secondary">
+                {step.tool}
+                <Text variant="footnote" tone={step.status === 'failed' ? 'danger' : 'tertiary'}>
+                  {step.status === 'done' ? '' : `  ${tr(`chat.step.${step.status}`)}`}
+                </Text>
+              </Text>
+              {step.summary ? (
+                <Text variant="footnote" weight="mono" tone="tertiary" numberOfLines={4}>
+                  {step.summary}
+                </Text>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function DraftRow({ text, speaker }: { text: string; speaker?: Bot }) {
+  const t = useTheme();
+  return (
+    <View style={styles.bot}>
+      {speaker && <Speaker bot={speaker} />}
+      {text ? (
+        <Markdown text={text} />
+      ) : (
+        <View style={styles.typing}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={[styles.typingDot, { backgroundColor: t.textTertiary }]} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function WorkingRow({ label, speaker }: { label: string; speaker?: Bot }) {
+  const t = useTheme();
+  return (
+    <View style={styles.bot}>
+      {speaker && <Speaker bot={speaker} />}
+      <View style={styles.working}>
+        <ActivityIndicator size="small" color={t.textTertiary} />
+        <Text variant="footnote" tone="tertiary" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {label}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function TimeSeparator({ at }: { at: string }) {
+  return (
+    <Text variant="footnote" weight="medium" tone="tertiary" style={styles.time}>
+      {stamp(at)}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  user: { alignSelf: 'flex-end', maxWidth: '84%', borderRadius: radius.bubble, paddingHorizontal: 16, paddingVertical: 10, marginTop: 14, marginBottom: 4 },
+  bot: { alignSelf: 'stretch', marginTop: 14, marginBottom: 4 },
+  speaker: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  steps: { marginTop: 12, marginBottom: 2 },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%' },
+  stepList: { marginTop: 8, marginLeft: 6, paddingLeft: 12, borderLeftWidth: 2, gap: 10 },
+  event: { marginVertical: 8, textAlign: 'center', paddingHorizontal: 24 },
+  time: { textAlign: 'center', marginTop: 22, marginBottom: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.sm, paddingHorizontal: 9, paddingVertical: 5, maxWidth: 260 },
+  working: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
+  typing: { flexDirection: 'row', gap: 5, paddingVertical: 10 },
+  typingDot: { width: 7, height: 7, borderRadius: 4 },
+});

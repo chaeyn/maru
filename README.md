@@ -119,6 +119,7 @@ flowchart LR
 | Built-in skills and optional plugins           | [`skills/`](skills), [`plugins/`](plugins) |
 | Cloudflare Workers (installer, Google gateway) | [`workers/`](workers)                      |
 | Landing page                                   | [`apps/web`](apps/web)                     |
+| Mobile app (Expo, iPhone and Android)          | [`mobile`](mobile)                         |
 
 Agent CLIs are driven over the Agent Client Protocol (ACP) with their own tools turned off; Maru's tools reach them as an MCP server, so every action goes through Maru's permissions and approvals.
 

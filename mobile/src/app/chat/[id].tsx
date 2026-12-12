@@ -1,0 +1,682 @@
+import { useT } from "../../i18n";
+import * as DocumentPicker from "expo-document-picker";
+import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { goBack } from "../../components/FloatingHeader";
+import {
+  ArrowUp,
+  ChevronLeft,
+  File as FileIcon,
+  Image as ImageIcon,
+  Paperclip,
+  Plus,
+  Square,
+  X,
+} from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BotAvatar } from "../../avatar/BotAvatar";
+import { ActionSheet, type Sheet } from "../../components/ActionSheet";
+import { ApprovalCard } from "../../components/ApprovalCard";
+import { ConnectionBanner } from "../../components/ConnectionBanner";
+import { Glass } from "../../components/Glass";
+import { IconButton } from "../../components/IconButton";
+import {
+  DraftRow,
+  MessageRow,
+  StepGroup,
+  TimeSeparator,
+  WorkingRow,
+} from "../../components/MessageRow";
+import { Text } from "../../components/Text";
+import { radius, useTheme } from "../../components/theme";
+import {
+  MESSAGE_ATTACHMENTS_MAX,
+  type Approval,
+  type Attachment,
+  type Bot,
+  type Message,
+} from "../../protocol";
+import {
+  loadOlder,
+  markRead,
+  newId,
+  openChat,
+  sendMessage,
+  stopTurn,
+  uploadFile,
+  useMaru,
+  type LocalFile,
+} from "../../lib/store";
+
+type Row =
+  | { key: string; kind: "message"; message: Message; speaker?: Bot }
+  | { key: string; kind: "steps"; steps: Message[] }
+  | { key: string; kind: "time"; at: string }
+  | { key: string; kind: "draft"; text: string; speaker?: Bot }
+  | { key: string; kind: "working"; label: string; speaker?: Bot }
+  | { key: string; kind: "approval"; approval: Approval };
+
+type Pick = { key: string; name: string } & (
+  { state: "uploading" } | { state: "ready"; attachment: Attachment }
+);
+
+const GAP_MS = 30 * 60 * 1000;
+const FOLLOW_PX = 80;
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const sub = Keyboard.addListener("keyboardWillChangeFrame", (e) => {
+      Keyboard.scheduleLayoutAnimation(e);
+      setHeight(
+        Math.max(0, Dimensions.get("window").height - e.endCoordinates.screenY),
+      );
+    });
+    return () => sub.remove();
+  }, []);
+  return height;
+}
+
+function tap() {
+  if (Platform.OS !== "web")
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+}
+
+export default function Chat() {
+  const t = useTheme();
+  const { t: tr } = useT();
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const conversation = useMaru((s) => s.conversations[id]);
+  const bots = useMaru((s) => s.bots);
+  const conversations = useMaru((s) => s.conversations);
+  const approvals = useMaru((s) => s.approvals);
+  const chat = useMaru((s) => s.chats[id]);
+  const connected = useMaru((s) => s.connection?.kind === "connected");
+  const bot = conversation ? bots[conversation.bot] : undefined;
+  const isTeam = conversation?.kind === "team";
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [composerHeight, setComposerHeight] = useState(72);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const keyboard = useKeyboardHeight();
+  const thread = useRef<FlatList<Row>>(null);
+  const following = useRef(true);
+
+  useEffect(() => {
+    void openChat(id);
+  }, [id]);
+  useEffect(() => {
+    void markRead(id);
+  }, [id, conversation?.lastSeq]);
+
+  const speakerOf = useMemo(() => {
+    const seats = new Map(
+      (conversation?.seats ?? []).map((s) => [s.conversation, s.bot]),
+    );
+    return (message: Message): Bot | undefined => {
+      if (!isTeam) return undefined;
+      const tag = "team" in message ? message.team : undefined;
+      const botId = tag
+        ? (seats.get(tag.conversation) ?? conversations[tag.conversation]?.bot)
+        : conversation?.bot;
+      return botId ? bots[botId] : undefined;
+    };
+  }, [conversation, conversations, bots, isTeam]);
+
+  const rows = useMemo<Row[]>(() => {
+    if (!chat) return [];
+    const ordered = Object.values(chat.messages)
+      .filter((m) => !m.replaced)
+      .sort((a, b) => a.seq - b.seq);
+    const list: Row[] = [];
+    let last = 0;
+    let lastSpeaker: string | undefined;
+    for (const m of ordered) {
+      const at = Date.parse(m.createdAt);
+      if (at - last > GAP_MS) {
+        list.push({ key: `t-${m.id}`, kind: "time", at: m.createdAt });
+        lastSpeaker = undefined;
+      }
+      last = at;
+      const speaker = m.kind === "assistant" ? speakerOf(m) : undefined;
+
+      const showSpeaker =
+        speaker && speaker.id !== lastSpeaker ? speaker : undefined;
+      if (m.kind === "assistant") lastSpeaker = speaker?.id;
+      if (m.kind === "user") lastSpeaker = undefined;
+      if (m.kind === "step") {
+        const prev = list[list.length - 1];
+        if (prev?.kind === "steps") prev.steps.push(m);
+        else list.push({ key: `s-${m.id}`, kind: "steps", steps: [m] });
+        continue;
+      }
+      list.push({
+        key: m.id,
+        kind: "message",
+        message: m,
+        speaker: showSpeaker,
+      });
+    }
+    if (chat.draft && !chat.messages[chat.draft.message]) {
+      list.push({
+        key: `d-${chat.draft.turn}`,
+        kind: "draft",
+        text: chat.draft.text,
+        speaker: isTeam ? bot : undefined,
+      });
+    }
+    const active = Object.values(chat.turns)
+      .filter((turn) => turn.state === "running" || turn.state === "queued")
+      .sort((a, b) =>
+        a.state === b.state
+          ? b.startedAt.localeCompare(a.startedAt)
+          : a.state === "running"
+            ? -1
+            : 1,
+      )[0];
+    if (
+      active &&
+      chat.draft?.turn !== active.id &&
+      !ordered.some(
+        (m) =>
+          m.turn === active.id && (m.kind === "assistant" || m.kind === "step"),
+      )
+    ) {
+      list.push({
+        key: `w-${active.id}`,
+        kind: "working",
+        label: active.status ?? tr("chat.thinking"),
+        speaker: isTeam ? bot : undefined,
+      });
+    }
+    for (const a of Object.values(approvals)) {
+      if (a.state === "pending" && a.conversation === id)
+        list.push({ key: `a-${a.id}`, kind: "approval", approval: a });
+    }
+    return list.reverse();
+  }, [chat, approvals, id, speakerOf, isTeam, bot, tr]);
+
+  useEffect(() => {
+    if (following.current)
+      thread.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [rows, keyboard]);
+
+  const running = useMemo(
+    () =>
+      chat
+        ? Object.values(chat.turns).some((turn) => turn.state === "running")
+        : false,
+    [chat],
+  );
+
+  const uploading = picks.some((p) => p.state === "uploading");
+  const ready = picks.flatMap((p) =>
+    p.state === "ready" ? [p.attachment] : [],
+  );
+
+  const attach = (files: LocalFile[]) => {
+    setError(null);
+    for (const file of files.slice(0, MESSAGE_ATTACHMENTS_MAX - picks.length)) {
+      const key = newId("f");
+      setPicks((p) => [...p, { key, name: file.name, state: "uploading" }]);
+      uploadFile(file).then(
+        (attachment) =>
+          setPicks((p) =>
+            p.map((x) =>
+              x.key === key
+                ? { key, name: x.name, state: "ready", attachment }
+                : x,
+            ),
+          ),
+        (e: unknown) => {
+          setPicks((p) => p.filter((x) => x.key !== key));
+          setError(
+            tr("chat.uploadFailed", { name: file.name, reason: errorText(e) }),
+          );
+        },
+      );
+    }
+  };
+  const pickPhotos = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images", "videos"],
+      allowsMultipleSelection: true,
+      selectionLimit: MESSAGE_ATTACHMENTS_MAX - picks.length,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    });
+    if (result.canceled) return;
+    attach(
+      result.assets.map((a) => ({
+        uri: a.uri,
+        name: a.fileName ?? a.uri.split("/").pop() ?? "photo",
+        type: a.mimeType ?? (a.type === "video" ? "video/mp4" : "image/jpeg"),
+      })),
+    );
+  };
+  const pickFiles = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      multiple: true,
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled) return;
+    attach(
+      result.assets.map((a) => ({
+        uri: a.uri,
+        name: a.name,
+        type: a.mimeType ?? "application/octet-stream",
+      })),
+    );
+  };
+  const openAttach = () => {
+    tap();
+    Keyboard.dismiss();
+    setSheet({
+      actions: [
+        {
+          label: tr("chat.attachPhoto"),
+          icon: ImageIcon,
+          onPress: () =>
+            void pickPhotos().catch((e: unknown) => setError(errorText(e))),
+        },
+        {
+          label: tr("chat.attachFile"),
+          icon: FileIcon,
+          onPress: () =>
+            void pickFiles().catch((e: unknown) => setError(errorText(e))),
+        },
+      ],
+    });
+  };
+
+  const send = async () => {
+    const body = text.trim();
+    if ((!body && ready.length === 0) || uploading) return;
+    tap();
+    setError(null);
+    setText("");
+    const kept = picks;
+    setPicks([]);
+    following.current = true;
+    thread.current?.scrollToOffset({ offset: 0, animated: true });
+    try {
+      await sendMessage(id, body, ready);
+    } catch (e) {
+      setText(body);
+      setPicks(kept);
+      setError(errorText(e));
+    }
+  };
+  const stop = async () => {
+    tap();
+    try {
+      await stopTurn(id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const name = conversation?.title ?? bot?.name ?? "";
+  const headerTop = insets.top + 6;
+  const members = (conversation?.members ?? [])
+    .map((m) => bots[m.bot])
+    .filter((b): b is Bot => !!b);
+  const canSend =
+    connected && !uploading && (text.trim().length > 0 || ready.length > 0);
+  const dockBottom = keyboard ? 10 : Math.max(insets.bottom, 10);
+  const empty = chat && !chat.loading && rows.length === 0;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.pane }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={{ flex: 1 }}>
+        {empty && bot ? (
+          <View
+            style={[
+              styles.empty,
+              {
+                paddingBottom: composerHeight + keyboard,
+                paddingTop: headerTop + 50,
+              },
+            ]}
+          >
+            <BotAvatar botId={bot.id} appearance={bot.appearance} size={88} />
+            <Text variant="title2" weight="semibold">
+              {name}
+            </Text>
+            <Text variant="subhead" tone="tertiary">
+              {tr("chat.emptyHint")}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            ref={thread}
+            inverted
+            data={rows}
+            keyExtractor={(r) => r.key}
+            contentContainerStyle={[
+              styles.thread,
+              {
+                paddingTop: composerHeight + keyboard + 8,
+                paddingBottom: headerTop + 56,
+              },
+            ]}
+            scrollIndicatorInsets={{
+              top: composerHeight + keyboard,
+              bottom: headerTop + 50,
+            }}
+            onScroll={(e) => {
+              following.current = e.nativeEvent.contentOffset.y < FOLLOW_PX;
+            }}
+            scrollEventThrottle={64}
+            keyboardDismissMode="interactive"
+            renderItem={({ item }) => {
+              switch (item.kind) {
+                case "message":
+                  return (
+                    <MessageRow message={item.message} speaker={item.speaker} />
+                  );
+                case "steps":
+                  return <StepGroup steps={item.steps} />;
+                case "time":
+                  return <TimeSeparator at={item.at} />;
+                case "draft":
+                  return <DraftRow text={item.text} speaker={item.speaker} />;
+                case "working":
+                  return (
+                    <WorkingRow label={item.label} speaker={item.speaker} />
+                  );
+                case "approval":
+                  return (
+                    <View style={{ marginTop: 14 }}>
+                      <ApprovalCard approval={item.approval} />
+                    </View>
+                  );
+              }
+            }}
+            onEndReached={() => void loadOlder(id)}
+            onEndReachedThreshold={0.3}
+            ListFooterComponent={
+              chat?.loading ? (
+                <ActivityIndicator style={{ margin: 16 }} />
+              ) : undefined
+            }
+          />
+        )}
+
+        <View
+          pointerEvents="none"
+          style={[
+            styles.statusShade,
+            { height: insets.top, backgroundColor: t.pane },
+          ]}
+        />
+        <View
+          pointerEvents="box-none"
+          style={[styles.header, { top: headerTop }]}
+        >
+          <IconButton
+            icon={ChevronLeft}
+            label={tr("common.back")}
+            onPress={goBack}
+          />
+          {bot ? (
+            <Pressable
+              disabled={isTeam}
+              onPress={() =>
+                router.push({ pathname: "/bot/[id]", params: { id: bot.id } })
+              }
+              accessibilityLabel={tr("bot.title")}
+              style={({ pressed }) => ({
+                flexShrink: 1,
+                opacity: pressed ? 0.75 : 1,
+              })}
+            >
+              <Glass interactive style={styles.titlePill}>
+                {isTeam && members.length > 0 ? (
+                  <View style={{ flexDirection: "row" }}>
+                    {members.slice(0, 3).map((m, i) => (
+                      <View key={m.id} style={{ marginLeft: i ? -8 : 0 }}>
+                        <BotAvatar
+                          botId={m.id}
+                          appearance={m.appearance}
+                          size={26}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <BotAvatar
+                    botId={bot.id}
+                    appearance={bot.appearance}
+                    size={28}
+                  />
+                )}
+                <Text
+                  variant="headline"
+                  weight="semibold"
+                  numberOfLines={1}
+                  style={{ flexShrink: 1 }}
+                >
+                  {name}
+                </Text>
+              </Glass>
+            </Pressable>
+          ) : (
+            <View />
+          )}
+          <View style={{ width: 44 }} />
+        </View>
+        <View
+          pointerEvents="box-none"
+          style={[styles.banner, { top: headerTop + 50 }]}
+        >
+          <ConnectionBanner />
+        </View>
+
+        <View
+          style={[styles.dock, { bottom: keyboard, paddingBottom: dockBottom }]}
+          onLayout={(e) => setComposerHeight(e.nativeEvent.layout.height)}
+          pointerEvents="box-none"
+        >
+          {error && (
+            <Text
+              variant="footnote"
+              tone="danger"
+              style={{ paddingHorizontal: 8, paddingBottom: 6 }}
+            >
+              {error}
+            </Text>
+          )}
+          {picks.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.picks}
+            >
+              {picks.map((p) => (
+                <Glass key={p.key} style={styles.pick}>
+                  {p.state === "uploading" ? (
+                    <ActivityIndicator size="small" color={t.textSecondary} />
+                  ) : (
+                    <Paperclip size={14} color={t.textSecondary} />
+                  )}
+                  <Text
+                    variant="footnote"
+                    tone="secondary"
+                    numberOfLines={1}
+                    style={{ flexShrink: 1 }}
+                  >
+                    {p.name}
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setPicks((all) => all.filter((x) => x.key !== p.key))
+                    }
+                    hitSlop={8}
+                    accessibilityLabel={tr("chat.attachRemove", {
+                      name: p.name,
+                    })}
+                  >
+                    <X size={14} color={t.textSecondary} />
+                  </Pressable>
+                </Glass>
+              ))}
+            </ScrollView>
+          )}
+          <Glass interactive style={styles.composer}>
+            <Pressable
+              onPress={openAttach}
+              disabled={!connected || picks.length >= MESSAGE_ATTACHMENTS_MAX}
+              accessibilityLabel={tr("chat.attach")}
+              style={({ pressed }) => [
+                styles.send,
+                { opacity: pressed ? 0.6 : 1 },
+              ]}
+            >
+              <Plus size={22} color={t.textSecondary} strokeWidth={2} />
+            </Pressable>
+            <TextInput
+              style={[styles.input, { color: t.text }]}
+              value={text}
+              onChangeText={setText}
+              placeholder={
+                connected
+                  ? tr("chat.placeholder", { name: bot?.name ?? "Maru" })
+                  : tr("chat.offlinePlaceholder")
+              }
+              placeholderTextColor={t.textSecondary}
+              multiline
+            />
+            {running && !text && picks.length === 0 ? (
+              <Pressable
+                onPress={stop}
+                accessibilityLabel={tr("chat.stop")}
+                style={[styles.send, { backgroundColor: t.primary }]}
+              >
+                <Square size={13} color={t.onPrimary} fill={t.onPrimary} />
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={send}
+                disabled={!canSend}
+                accessibilityLabel={tr("chat.send")}
+                style={({ pressed }) => [
+                  styles.send,
+                  {
+                    backgroundColor: canSend ? t.primary : t.active,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <ArrowUp
+                  size={20}
+                  color={canSend ? t.onPrimary : t.textTertiary}
+                  strokeWidth={2.4}
+                />
+              </Pressable>
+            )}
+          </Glass>
+        </View>
+      </View>
+      <ActionSheet sheet={sheet} onClose={() => setSheet(null)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  statusShade: { position: "absolute", left: 0, right: 0, top: 0 },
+  header: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  titlePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 44,
+    borderRadius: radius.pill,
+    paddingLeft: 8,
+    paddingRight: 16,
+    maxWidth: 240,
+  },
+  banner: { position: "absolute", left: 0, right: 0 },
+  thread: { paddingHorizontal: 18, paddingVertical: 12 },
+  empty: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingBottom: 60,
+  },
+  dock: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 12,
+    paddingTop: 6,
+  },
+  composer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    borderRadius: radius.composer,
+    paddingLeft: 7,
+    paddingRight: 7,
+    paddingVertical: 7,
+    minHeight: 52,
+  },
+  input: {
+    flex: 1,
+    fontSize: 17,
+    lineHeight: 22,
+    maxHeight: 150,
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
+  picks: { gap: 6, paddingHorizontal: 4, paddingBottom: 6 },
+  pick: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 32,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    maxWidth: 220,
+  },
+  send: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
