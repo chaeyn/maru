@@ -103,6 +103,53 @@ describe("runTool", () => {
     expect(readFileSync(keep, "utf8")).toBe("pwned");
   });
 
+  describe("facts.md cap", () => {
+    const refusal = (length: number): string =>
+      `facts.md would be ${String(length)} characters, over the 12 000 cap. Move items that are no longer needed to superseded.md or merge them, then write again.`;
+
+    function factsPath(fixture: Fixture): string {
+      mkdirSync(join(fixture.folder, "memory"), { recursive: true });
+      return join(fixture.folder, "memory", "facts.md");
+    }
+
+    it("refuses a write over the cap, names the length, and leaves the file as it was", async () => {
+      const fixture = openFixture("guarded");
+      const file = factsPath(fixture);
+      writeFileSync(file, "old\n");
+      const result = await callTool(fixture, "write", { path: "memory/facts.md", content: "x".repeat(12_001) });
+      expect(result).toMatchObject({ status: "failed", text: refusal(12_001) });
+      expect(readFileSync(file, "utf8")).toBe("old\n");
+      const exact = await callTool(fixture, "write", { path: "memory/facts.md", content: "x".repeat(12_000) });
+      expect(exact.status).toBe("done");
+    });
+
+    it("refuses an edit that grows the file past the cap, through an absolute path and a symlink too", async () => {
+      const fixture = openFixture("guarded");
+      const file = factsPath(fixture);
+      writeFileSync(file, `${"x".repeat(11_990)}\nend`);
+      const grown = await callTool(fixture, "edit", { path: "memory/facts.md", old: "end", new: "e".repeat(30) });
+      expect(grown).toMatchObject({ status: "failed", text: refusal(11_990 + 1 + 30) });
+      const absolute = await callTool(fixture, "edit", { path: file, old: "end", new: "e".repeat(30) });
+      expect(absolute.status).toBe("failed");
+      symlinkSync(file, join(fixture.folder, "alias.md"));
+      const aliased = await callTool(fixture, "write", { path: "alias.md", content: "y".repeat(13_000) });
+      expect(aliased.status).toBe("failed");
+      expect(readFileSync(file, "utf8")).toBe(`${"x".repeat(11_990)}\nend`);
+    });
+
+    it("lets an over-cap file shrink in steps, and does not cap other files", async () => {
+      const fixture = openFixture("guarded");
+      const file = factsPath(fixture);
+      writeFileSync(file, `old line\n${"x".repeat(13_000)}\nend`);
+      const shrunk = await callTool(fixture, "edit", { path: "memory/facts.md", old: "old line\n", new: "" });
+      expect(shrunk.status).toBe("done");
+      const regrown = await callTool(fixture, "edit", { path: "memory/facts.md", old: "end", new: "end plus" });
+      expect(regrown.status).toBe("failed");
+      const other = await callTool(fixture, "write", { path: "memory/superseded.md", content: "z".repeat(20_000) });
+      expect(other.status).toBe("done");
+    });
+  });
+
   it("runs a shell whether or not it is on the allowlist", async () => {
     const allowed = openFixture("guarded", ["touch"]);
     const ran = await callTool(allowed, "shell", { command: "touch ran" });

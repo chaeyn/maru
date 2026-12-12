@@ -135,8 +135,8 @@ Arguments and result fields stay as in spec 0052 §3, so connected agents keep w
 
 #### 4.4 `facts.md`: a hard cap and one snapshot per session
 
-- The Facts section is read from `facts.md` when an agent session starts and stays the same for that session. A change to the file shows from the next session (after compaction or a restart). Recall (spec 0062) still finds items that are not in the snapshot.
-- Maru's own `write` and `edit` tools refuse a write that would make `facts.md` longer than 12 000 characters (`FACTS_SOFT_CAP` becomes the hard cap) with: "facts.md would be N characters, over the 12 000 cap. Move items that are no longer needed to superseded.md or merge them, then write again."
+- The Facts section is read from `facts.md` when an agent session starts and stays the same for that session. A change to the file shows from the next session (after compaction or a restart). Recall (spec 0062) still finds items that are not in the snapshot. A session is one conversation between two compactions: the snapshot is taken on the first model request after the server starts or after a compaction, and recall's "already shown" list reads the same snapshot (`loop/facts-snapshot.ts`).
+- Maru's own `write` and `edit` tools refuse a write that would make `facts.md` longer than 12 000 characters (`FACTS_SOFT_CAP` becomes `FACTS_CAP`, the hard cap) with: "facts.md would be N characters, over the 12 000 cap. Move items that are no longer needed to superseded.md or merge them, then write again." A write that does not make an over-cap file longer is allowed, so an over-cap file can be shrunk in steps.
 - An engine that writes with its own file tools cannot be stopped. When the watcher sees the file over the cap, the next session's Facts section keeps the newest items as today (spec 0062) and adds one line: "facts.md is over its cap; consolidate it." The file is never cut by Maru.
 - Capture (spec 0062) that would cross the cap stores nothing and logs it. The next session carries the line above.
 

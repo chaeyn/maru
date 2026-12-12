@@ -2,7 +2,11 @@ import { selectFacts } from "../memory/items.js";
 
 export const TURN_BUDGET_CHARS = 20_000;
 export const PROFILE_SOFT_CAP = 4_000;
-export const FACTS_SOFT_CAP = 12_000;
+export const FACTS_CAP = 12_000;
+export const FACTS_OVER_CAP_LINE = "facts.md is over its cap; consolidate it.";
+export function factsOverCapMessage(length: number): string {
+  return `facts.md would be ${String(length)} characters, over the 12 000 cap. Move items that are no longer needed to superseded.md or merge them, then write again.`;
+}
 export const RECALL_ROOM = 600;
 
 export interface BudgetParts {
@@ -56,12 +60,13 @@ export function fitBudget(parts: BudgetParts): FittedBudget {
     notes.push("brief: removed");
   }
 
-  trim("facts", FACTS_SOFT_CAP);
+  trim("facts", FACTS_CAP);
   trim("profile", PROFILE_SOFT_CAP);
   trim("commands", null);
   trim("instructions", null);
 
-  if (notes.length > 0) return { ...kept, note: `[cut] ${notes.join("; ")}` };
+  const overCap = parts.facts.length > FACTS_CAP ? FACTS_OVER_CAP_LINE : "";
+  if (notes.length > 0) return { ...kept, note: [`[cut] ${notes.join("; ")}`, overCap].filter((line) => line.length > 0).join("\n") };
 
   const warnings: string[] = [];
   if (kept.profile.length > PROFILE_SOFT_CAP) {
@@ -69,16 +74,12 @@ export function fitBudget(parts: BudgetParts): FittedBudget {
       `profile is ${String(kept.profile.length)} characters, over the ${String(PROFILE_SOFT_CAP)} character soft cap`,
     );
   }
-  if (kept.facts.length > FACTS_SOFT_CAP) {
-    warnings.push(
-      `facts is ${String(kept.facts.length)} characters, over the ${String(FACTS_SOFT_CAP)} character soft cap`,
-    );
-  }
   if (total() * 5 >= TURN_BUDGET_CHARS * 4) {
     const percent = Math.round((total() * 100) / TURN_BUDGET_CHARS);
     warnings.push(`memory is at ${String(percent)}% of the ${String(TURN_BUDGET_CHARS)} character budget`);
   }
-  return { ...kept, note: warnings.length === 0 ? "" : `[budget] ${warnings.join("; ")}` };
+  const budget = warnings.length === 0 ? "" : `[budget] ${warnings.join("; ")}`;
+  return { ...kept, note: [budget, overCap].filter((line) => line.length > 0).join("\n") };
 
   function total(): number {
     return (
@@ -118,6 +119,7 @@ export function noteWithUnread(note: string, unread: readonly { readonly kind: s
   }
   if (extras.length === 0) return next;
   const clause = extras.join("; ");
-  if (next.startsWith("[cut] ")) return `${next}; ${clause}`;
-  return `[cut] ${clause}`;
+  if (!next.startsWith("[cut] ")) return next.includes(FACTS_OVER_CAP_LINE) ? `[cut] ${clause}\n${FACTS_OVER_CAP_LINE}` : `[cut] ${clause}`;
+  const split = next.indexOf("\n");
+  return split < 0 ? `${next}; ${clause}` : `${next.slice(0, split)}; ${clause}${next.slice(split)}`;
 }

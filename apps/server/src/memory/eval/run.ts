@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { FACTS_SOFT_CAP, TURN_BUDGET_CHARS } from "../../bots/budget.js";
+import { FACTS_CAP, TURN_BUDGET_CHARS } from "../../bots/budget.js";
 import { readMemoryText, readTurnSources } from "../../bots/files.js";
 import { listStoredMessages } from "../../conversations/messages.js";
 import { MARU_COMMANDS_TEXT, shownFacts, toContents } from "../../loop/context.js";
@@ -110,7 +110,7 @@ function oldFacts(world: World): string {
   const facts = readMemoryText(world.dataDir, BOT, "facts.md");
   const total = sources.instructions.length + sources.profile.length + facts.length + MARU_COMMANDS_TEXT.length;
   if (total <= TURN_BUDGET_CHARS) return facts;
-  let target = Math.min(facts.length, FACTS_SOFT_CAP);
+  let target = Math.min(facts.length, FACTS_CAP);
   const excess = total - TURN_BUDGET_CHARS;
   const removed = facts.length - target;
   if (excess > removed) target = Math.max(0, target - (excess - removed));

@@ -83,7 +83,10 @@ export async function proposeFromHistory(
   const shown = relatedItems(host.dataDir, botId, lines.text);
   const prompt = `Current SOUL:\n${soul.text.trim().length === 0 ? "(empty)" : soul.text.trim()}\n\n${memoryPrompt(shown)}\n\nHistory being dropped:\n${lines.text}`;
   const answer = await askFast(host, target, { kind: "soul", bot: botId, conversation: null }, COMPACT_SYSTEM, prompt);
-  storeMemories(host.dataDir, botId, parseMemories(answer), shown, host.now());
+  const stored = storeMemories(host.dataDir, botId, parseMemories(answer), shown, host.now());
+  if (stored.capped !== undefined) {
+    process.stderr.write(`memory capture stored nothing for ${botId}: facts.md would be ${String(stored.capped)} characters, over the cap\n`);
+  }
   return apply(host, botId, parseProposals(answer, SOUL_SECTIONS), "compaction");
 }
 
