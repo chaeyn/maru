@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { readyConversations, type ReadyConversation } from "./ingest.js";
 import { lintVault } from "./lint.js";
 import { endRun, lintDue, startRun, waitUntil, ZERO, type RunCounts, type RunKind } from "./runs.js";
 import { inFolder, inPrivateFolder, isLocalOnly } from "./rules.js";
@@ -15,6 +16,8 @@ export interface WorkNote extends NoteVersion {
 
 export interface TidyWork {
   readonly notes: readonly WorkNote[];
+  readonly raw: readonly WorkNote[];
+  readonly conversations: readonly ReadyConversation[];
 }
 
 export interface TidyRun {
@@ -47,20 +50,24 @@ export interface TidyOptions {
 
 export type TickResult = { readonly kind: RunKind; readonly outcome: "done" | "busy" | "waiting" };
 
-export function findWork(vault: Vault): TidyWork {
+export function findWork(vault: Vault, db: DatabaseSync, now: Date): TidyWork {
   const { rules } = vault;
-  const notes = vault.fts
+  const changed = vault.fts
     .untidied()
     .filter((note) => !inPrivateFolder(rules, note.path) && !inFolder(rules.folders.review, note.path))
     .map((note) => {
       const source = vault.index.get(note.path)?.props["source"];
       return { ...note, localOnly: typeof source === "string" && isLocalOnly(rules, source) };
     });
-  return { notes };
+  return {
+    notes: changed.filter((note) => !inFolder(rules.folders.raw, note.path)),
+    raw: changed.filter((note) => inFolder(rules.folders.raw, note.path)),
+    conversations: readyConversations(db, vault.root, now),
+  };
 }
 
-function hasWork(work: TidyWork): boolean {
-  return work.notes.length > 0;
+function workCount(work: TidyWork): number {
+  return work.notes.length + work.raw.length + work.conversations.length;
 }
 
 export async function tidyTick(options: TidyOptions): Promise<TickResult[]> {
@@ -77,9 +84,9 @@ export async function tidyTick(options: TidyOptions): Promise<TickResult[]> {
 }
 
 async function runSteps(options: TidyOptions, vault: Vault, writer: TidyWriter, now: Date): Promise<RunCounts> {
-  const work = findWork(vault);
-  let counts: RunCounts = { ...ZERO, seen: work.notes.length };
-  if (!hasWork(work)) return counts;
+  const work = findWork(vault, options.db, now);
+  let counts: RunCounts = { ...ZERO, seen: workCount(work) };
+  if (counts.seen === 0) return counts;
   for (const step of options.steps) {
     const result = await step.run({ vault, work, writer, now });
     vault.fts.markTidied(result.tidied);

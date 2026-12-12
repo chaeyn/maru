@@ -1956,6 +1956,18 @@ CREATE UNIQUE INDEX vault_runs_lock ON vault_runs (root) WHERE ended IS NULL;
 CREATE INDEX vault_runs_root ON vault_runs (root, kind, started);
 `,
   },
+  {
+    version: 75,
+    name: "vault_ingest",
+    sql: `
+CREATE TABLE vault_ingest (
+  root TEXT NOT NULL,
+  conversation_id TEXT NOT NULL,
+  through_seq INTEGER NOT NULL CHECK (through_seq > 0),
+  PRIMARY KEY (root, conversation_id)
+);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);
