@@ -2151,7 +2151,7 @@ function systemFor(host: LoopHost, botId: string, conversationId: string, quickI
   if (host.dataDir === undefined) return undefined;
   const composed = composeSystem({
     ...sessionSources(host.db, host.dataDir, botId, conversationId, personNameSetting(host.db)),
-    ...(quickId === undefined ? {} : { commands: QUICK_COMMANDS_TEXT }),
+    ...(quickId === undefined ? {} : { commands: QUICK_COMMANDS_TEXT, notes: false }),
     connections: connectionLines(host.db),
   });
   if (quickId === undefined) return composed.length === 0 ? undefined : composed;

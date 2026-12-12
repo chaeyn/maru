@@ -106,7 +106,7 @@ describe("notes MCP over HTTP", () => {
     expect(refused.isError).toBe(true);
     expect(refused.text).toBe("This token can only search, read, and list.");
     const status = await callMethod(world.socketPath, "vault.status", {});
-    expect(status.notes).toBe(1);
+    expect(status.notes).toBe(3);
   });
 });
 

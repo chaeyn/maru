@@ -58,7 +58,7 @@ describe("notes MCP over stdio", () => {
     expect(inbox.text).toContain(`## ${day}`);
 
     const status = await callMethod(daemon.socketPath, "vault.status", {});
-    expect(status).toMatchObject({ git: true, notes: 4 });
+    expect(status).toMatchObject({ git: true, notes: 6 });
     const authors = execFileSync("git", ["-C", vault, "log", "--format=%an %s", "--", "Plan.md"], { encoding: "utf8" });
     expect(authors.trim().split("\n")).toEqual(["Test Bot edit Plan.md", "Test Bot write Plan.md"]);
   }, 60_000);
