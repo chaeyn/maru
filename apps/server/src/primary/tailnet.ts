@@ -27,7 +27,7 @@ export async function readTailnet(run: CommandRunner): Promise<Tailnet | null> {
   return { host, serves: serve === null ? [] : parseServes(serve) };
 }
 
-export function parseServes(status: unknown): Served[] {
+function parseServes(status: unknown): Served[] {
   const web = field(status, "Web");
   if (web === null || typeof web !== "object") return [];
   return Object.entries(web).flatMap(([key, entry]) => {
@@ -41,11 +41,11 @@ export function parseServes(status: unknown): Served[] {
   });
 }
 
-export function servedUrl(host: string, port: number): string {
+function servedUrl(host: string, port: number): string {
   return port === 443 ? `wss://${host}` : `wss://${host}:${String(port)}`;
 }
 
-export function serveCommand(port: number, to: number): string {
+function serveCommand(port: number, to: number): string {
   return `tailscale serve --bg --https=${String(port)} http://127.0.0.1:${String(to)}`;
 }
 

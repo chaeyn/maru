@@ -28,7 +28,7 @@ interface FullCheckSource extends CheckSource {
   readonly tailnet: () => Promise<Tailnet | null>;
 }
 
-export interface CheckedMove {
+interface CheckedMove {
   readonly check: Result<"primary.check">;
   readonly apps: string | null;
 }
