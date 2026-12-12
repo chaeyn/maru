@@ -1,5 +1,3 @@
-import type * as Y from 'yjs'
-
 const CONTEXT = 48
 
 type Span = {
@@ -18,26 +16,6 @@ export function textAfterRevert(before: string, after: string | null, current: s
   const range = replacementRange(current, span)
   if (range === null) return before
   return current.slice(0, range.start) + span.oldMid + current.slice(range.end)
-}
-
-export function applyTextDiff(text: Y.Text, next: string): void {
-  const current = text.toString()
-  if (current === next) return
-  let start = 0
-  const startLimit = Math.min(current.length, next.length)
-  while (start < startLimit && current[start] === next[start]) start += 1
-  let end = 0
-  while (
-    end < current.length - start &&
-    end < next.length - start &&
-    current[current.length - 1 - end] === next[next.length - 1 - end]
-  ) {
-    end += 1
-  }
-  const remove = current.length - start - end
-  if (remove > 0) text.delete(start, remove)
-  const insert = next.slice(start, next.length - end)
-  if (insert.length > 0) text.insert(start, insert)
 }
 
 function changedSpan(before: string, after: string): Span {

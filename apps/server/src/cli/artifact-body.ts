@@ -4,7 +4,7 @@ import { decodeBase64Url, encodeBase64Url } from "../documents/bytes.js";
 import { replaceJsonArray } from "../documents/derive-props.js";
 import { aliasesOf, resolveWikiLinks } from "../documents/links.js";
 import { DOCUMENT_WRITE_AUTHOR } from "../documents/revisions.js";
-import { applyTextDiff } from "../documents/text-diff.js";
+import { applyTextDiff } from "@chaeyn/maru-protocol";
 import { callMethod } from "./client.js";
 
 export async function writeBody(

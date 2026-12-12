@@ -1,7 +1,11 @@
-import type * as Y from "yjs";
+export interface DiffableText {
+  toString(): string;
+  delete(index: number, length: number): void;
+  insert(index: number, text: string): void;
+}
 
-export function applyTextDiff(text: Y.Text, next: string): void {
-  const current = text.toJSON();
+export function applyTextDiff(text: DiffableText, next: string): void {
+  const current = text.toString();
   if (current === next) return;
   let start = 0;
   const startLimit = Math.min(current.length, next.length);

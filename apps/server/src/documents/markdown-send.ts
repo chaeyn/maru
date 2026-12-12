@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { DatabaseSync } from "node:sqlite";
-import { nfc, type Attachment } from "@chaeyn/maru-protocol";
+import { applyTextDiff, nfc, type Attachment } from "@chaeyn/maru-protocol";
 import * as Y from "yjs";
 import { text } from "../db/rows.js";
 import { mediaPath } from "../media/store.js";
@@ -11,7 +11,6 @@ import { MethodError } from "../protocol/errors.js";
 import { decodeBase64Url, encodeBase64Url } from "./bytes.js";
 import { BODY_LIMIT_BYTES } from "./limits.js";
 import { documentStore } from "./store.js";
-import { applyTextDiff } from "./text-diff.js";
 
 export async function linkBotMarkdown(input: {
   readonly db: DatabaseSync;

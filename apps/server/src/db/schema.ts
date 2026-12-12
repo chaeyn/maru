@@ -1,12 +1,13 @@
+import { PERMISSION_MODES, type PermissionMode } from "@chaeyn/maru-protocol";
+
+export { PERMISSION_MODES, type PermissionMode };
+
 const SHIPPED_MESSAGE_KINDS = ["user", "assistant", "step", "event", "card", "progress", "file"] as const;
 export const MESSAGE_KINDS = [...SHIPPED_MESSAGE_KINDS, "connect"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
 export const CONVERSATION_KINDS = ["main", "briefing", "team", "worker", "quick", "seat"] as const;
 export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
-
-export const PERMISSION_MODES = ["read-only", "guarded", "workspace", "full"] as const;
-export type PermissionMode = (typeof PERMISSION_MODES)[number];
 
 const SHIPPED_TURN_TRIGGERS = ["user", "worker", "bot", "routine", "retry"] as const;
 const CONNECT_TURN_TRIGGERS = [...SHIPPED_TURN_TRIGGERS, "connect"] as const;
