@@ -1737,6 +1737,20 @@ export const METHOD_SAMPLES: MethodSamples = {
         ],
         secrets: { carry: false, lost: ["account Work key", "hook GitHub pushes"] },
       },
+      {
+        blockers: [],
+        notes: [],
+        signIns: [],
+        secrets: { carry: true, lost: [] },
+        folders: [
+          { path: "/home/test/Maru Vault", kind: "vault", fix: "tar -C '/home/test/Maru Vault' -cf - . | ssh test-box \"mkdir -p '/home/test/Maru Vault' && tar -C '/home/test/Maru Vault' -xf -\"" },
+          { path: "/home/test/work", kind: "work", fix: "Copy it to the same path on test-box." },
+        ],
+        ssh: [
+          { device: "dev-gpu", name: "gpu", host: "gpu", reached: true, reason: null, fix: null },
+          { device: "dev-far", name: "far", host: "far", reached: false, reason: "Permission denied (publickey).", fix: "On test-box, run ssh-copy-id far." },
+        ],
+      },
     ],
   },
   "primary.move": {
