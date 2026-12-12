@@ -1,7 +1,7 @@
+import { PERMISSION_MODES } from "@chaeyn/maru-protocol";
+
 const SHIPPED_MESSAGE_KINDS = ["user", "assistant", "step", "event", "card", "progress", "file"] as const;
 const MESSAGE_KINDS = [...SHIPPED_MESSAGE_KINDS, "connect"] as const;
-
-const PERMISSION_MODES = ["read-only", "guarded", "workspace", "full"] as const;
 
 const SHIPPED_TURN_TRIGGERS = ["user", "worker", "bot", "routine", "retry"] as const;
 const CONNECT_TURN_TRIGGERS = [...SHIPPED_TURN_TRIGGERS, "connect"] as const;

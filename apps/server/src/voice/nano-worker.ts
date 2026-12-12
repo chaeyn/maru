@@ -1,5 +1,8 @@
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { cpus } from "node:os";
 import { join } from "node:path";
 
 interface OrtTensor {
@@ -10,6 +13,7 @@ type OrtFeeds = Record<string, OrtTensor>;
 interface OrtSession {
   readonly outputNames: readonly string[];
   run(feeds: OrtFeeds): Promise<Record<string, OrtTensor>>;
+  release(): Promise<void>;
 }
 interface Ort {
   Tensor: new (type: string, data: unknown, dims: readonly number[]) => OrtTensor;
@@ -26,10 +30,69 @@ const MAX_CHUNK = 35 * RATE;
 const EOT = 3;
 const PEAK = 10 ** (-3 / 20);
 const OPTIONS = { intraOpNumThreads: 4, interOpNumThreads: 1, executionProviders: ["cpu"], enableCpuMemArena: false, enableMemPattern: false };
+const GRAPHS = ["preprocessor", "encoder.int8", "decoder.int8"] as const;
+const MAPPED = "mapped";
+const SCRATCH = ".mapped-";
+const STAMP = "stamp.json";
 
-const [modelDir, runtimeDir] = process.argv.slice(2);
-if (modelDir === undefined || runtimeDir === undefined || process.send === undefined) process.exit(2);
-const ort = createRequire(join(runtimeDir, "node_modules", "maru.js"))("onnxruntime-node") as Ort;
+const [modelDir = "", runtimeDir = "", mode] = process.argv.slice(2);
+if (modelDir === "" || runtimeDir === "" || (mode !== "prepare" && process.send === undefined)) process.exit(2);
+const runtime = createRequire(join(runtimeDir, "node_modules", "maru.js"));
+const ort = runtime("onnxruntime-node") as Ort;
+const mapped = join(modelDir, MAPPED);
+
+function stamp(): string {
+  const { version } = runtime("onnxruntime-node/package.json") as { version: string };
+  const graphs = GRAPHS.map((graph) => {
+    const { size, mtimeMs } = statSync(join(modelDir, `${graph}.onnx`));
+    return [graph, size, mtimeMs];
+  });
+  return JSON.stringify({ cpu: `${process.platform}-${process.arch} ${cpus()[0]?.model ?? ""}`, onnxruntime: version, graphs });
+}
+
+async function prepare(): Promise<void> {
+  for (const name of await readdir(modelDir)) if (name.startsWith(SCRATCH)) await rm(join(modelDir, name), { recursive: true, force: true });
+  const scratch = await mkdtemp(join(modelDir, SCRATCH));
+  for (const graph of GRAPHS) {
+    const session = await ort.InferenceSession.create(join(modelDir, `${graph}.onnx`), {
+      ...OPTIONS,
+      optimizedModelFilePath: join(scratch, `${graph}.onnx`),
+      extra: {
+        session: {
+          optimized_model_external_initializers_file_name: `${graph}.data`,
+          optimized_model_external_initializers_min_size_in_bytes: "1024",
+          save_external_prepacked_constant_initializers: "1",
+        },
+      },
+    });
+    await session.release();
+  }
+  await writeFile(join(scratch, STAMP), stamp());
+  await rm(mapped, { recursive: true, force: true });
+  await rename(scratch, mapped);
+}
+
+function mappedFolder(): string {
+  const written = join(mapped, STAMP);
+  if (!existsSync(written) || readFileSync(written, "utf8") !== stamp()) {
+    const child = spawnSync(process.execPath, [process.argv[1] ?? "", modelDir, runtimeDir, "prepare"], { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" });
+    if (child.status !== 0) throw new Error(child.stderr.trim().split("\n").at(-1) ?? "the prepare step failed");
+  }
+  return mapped;
+}
+
+async function open(folder: string): Promise<OrtSession[]> {
+  return Promise.all(GRAPHS.map((graph) => ort.InferenceSession.create(join(folder, `${graph}.onnx`), OPTIONS)));
+}
+
+async function sessions(): Promise<OrtSession[]> {
+  try {
+    return await open(mappedFolder());
+  } catch (error) {
+    process.stderr.write(`loading the original model, the memory-mapped copy failed: ${error instanceof Error ? error.message : String(error)}\n`);
+    return open(modelDir);
+  }
+}
 
 function samples(pcm: Uint8Array): Float32Array {
   const view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength - (pcm.byteLength % 2));
@@ -71,11 +134,9 @@ function split(wav: Float32Array): Float32Array[] {
 }
 
 async function load(): Promise<{ readonly decode: (wav: Float32Array, language: string | null) => Promise<string> }> {
-  const [pre, enc, dec] = await Promise.all(
-    ["preprocessor.onnx", "encoder.int8.onnx", "decoder.int8.onnx"].map((file) => ort.InferenceSession.create(join(modelDir ?? "", file), OPTIONS)),
-  );
+  const [pre, enc, dec] = await sessions();
   if (pre === undefined || enc === undefined || dec === undefined) throw new Error("the model did not load");
-  const pieces = readFileSync(join(modelDir ?? "", "vocab.txt"), "utf8")
+  const pieces = readFileSync(join(modelDir, "vocab.txt"), "utf8")
     .split("\n")
     .filter((line) => line.length > 0)
     .map((line) => line.slice(0, line.lastIndexOf(" ")));
@@ -142,21 +203,30 @@ async function load(): Promise<{ readonly decode: (wav: Float32Array, language: 
   };
 }
 
-const model = load();
-model.catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-  process.exit(3);
-});
-
-let queue = Promise.resolve();
-process.on("message", (message: Request) => {
-  queue = queue.then(async () => {
-    try {
-      const text = await (await model).decode(samples(message.audio), message.language);
-      process.send?.({ id: message.id, text });
-    } catch (error) {
-      process.send?.({ id: message.id, error: error instanceof Error ? error.message : String(error) });
-    }
+function serve(): void {
+  const model = load();
+  model.catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(3);
   });
-});
-process.on("disconnect", () => process.exit(0));
+
+  let queue = Promise.resolve();
+  process.on("message", (message: Request) => {
+    queue = queue.then(async () => {
+      try {
+        const text = await (await model).decode(samples(message.audio), message.language);
+        process.send?.({ id: message.id, text });
+      } catch (error) {
+        process.send?.({ id: message.id, error: error instanceof Error ? error.message : String(error) });
+      }
+    });
+  });
+  process.on("disconnect", () => process.exit(0));
+}
+
+if (mode === "prepare") {
+  prepare().catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  });
+} else serve();

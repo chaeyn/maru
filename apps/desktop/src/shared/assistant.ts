@@ -1,5 +1,9 @@
 import type {
   Attachment,
+  ChoiceKey,
+  ChoiceOption,
+  RunOutcome,
+  SecretOutcome,
   HandoffMode,
   HandoffRoute,
   SoulEvent,
@@ -121,9 +125,7 @@ export type ConnectCard = {
   connected: boolean
 }
 
-export type ChoiceKey = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
-
-export type ChoiceOption = { key: ChoiceKey; label: string; description?: string }
+export type { ChoiceKey, ChoiceOption }
 
 export type ChoiceCard = {
   question: string
@@ -131,10 +133,7 @@ export type ChoiceCard = {
   answer: { by: 'option'; key: ChoiceKey } | { by: 'text' } | null
 }
 
-export type RunOutcome =
-  | { by: 'ran'; exitCode: number; output?: string; result?: string }
-  | { by: 'failed'; exitCode: number; output?: string; result?: string }
-  | { by: 'dismissed' }
+export type { RunOutcome, SecretOutcome }
 
 export type RunCard = {
   command: string
@@ -145,8 +144,6 @@ export type RunCard = {
   device: string | null
   exec: string | null
 }
-
-export type SecretOutcome = { by: 'saved'; last4: string } | { by: 'cancelled' } | { by: 'expired' }
 
 export type SecretCard = {
   label: string

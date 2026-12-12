@@ -1,9 +1,8 @@
+import { PERMISSION_MODES, type PermissionMode } from '@chaeyn/maru-protocol'
 import { modelIdName } from './chat-default'
 import { t, type MessageKey } from './i18n'
 
-export const PERMISSION_MODES = ['read-only', 'guarded', 'workspace', 'full'] as const
-
-export type PermissionMode = (typeof PERMISSION_MODES)[number]
+export { type PermissionMode }
 
 export function isPermissionMode(value: unknown): value is PermissionMode {
   return (PERMISSION_MODES as readonly unknown[]).includes(value)

@@ -1,10 +1,10 @@
-import type { TokenUsage } from '@chaeyn/maru-protocol'
+import type { TokenUsage, UsageAgentName } from '@chaeyn/maru-protocol'
 
 export const USAGE_CHANNEL = 'usage:list'
 export const USAGE_EVENT_CHANNEL = 'usage:changed'
 export const USAGE_TOKENS_CHANNEL = 'usage:tokens'
 
-export type UsageAgentName = 'claude' | 'codex' | 'grok' | 'antigravity'
+export type { UsageAgentName }
 
 export type UsageLimitView = {
   readonly name: string

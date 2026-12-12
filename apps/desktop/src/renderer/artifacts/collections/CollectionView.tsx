@@ -1,4 +1,4 @@
-import type { DocumentRecord } from '@chaeyn/maru-protocol'
+import { isRecord, type DocumentRecord } from '@chaeyn/maru-protocol'
 import * as Tabs from '@radix-ui/react-tabs'
 import {
   useCallback,
@@ -48,7 +48,7 @@ import {
   type PropertyType,
   type ViewDef,
 } from './model'
-import { isRecord, readArray, readMap } from './yjson'
+import { readArray, readMap } from './yjson'
 import { useT } from '../../i18n'
 import './collections.css'
 

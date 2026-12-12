@@ -163,6 +163,7 @@ The `voice.stt.partial` event (`{ session, text, engine }`), delivered only to t
 The engine `cohere-nano` is in the `builtin` backend. Its `check()` gives `not_installed` until the install finished.
 
 - The engine forks one worker process, `voice/nano-worker.js`, on the first utterance. The worker loads onnxruntime-node from `voice/runtime` with the CPU provider, 4 intra-op threads, 1 inter-op thread, and the memory arena and memory pattern off.
+- The worker loads the graphs from `cohere-nano/mapped/`, where each graph's weights, prepacked for this processor, sit in an external `<graph>.data` file that onnxruntime maps into memory. `mapped/stamp.json` names the platform, the processor model, the onnxruntime version, and the size and modification time of each source graph. When it is missing or differs, the worker first runs itself as a separate process with the argument `prepare`. That process deletes stale `.mapped-*` scratch folders, loads each pinned graph at the default optimization level with `session.save_external_prepacked_constant_initializers`, saves it with initializers of 1 KiB or more in `<graph>.data`, writes the stamp, and renames its scratch folder to `mapped/`. If the prepare step or loading `mapped/` fails, the worker loads the pinned graphs directly, as before. Measurements: [2026-12 speech-to-text memory](../perf/2026-12-voice-stt-memory.md).
 - Each utterance goes to the worker as 16 kHz PCM over IPC. The worker scales it so the peak is -3 dBFS, splits audio longer than 35 seconds at the quietest 100 ms between 20 and 35 seconds, and decodes each part greedily with the prompt `▁ <|startofcontext|> <|startoftranscript|> <|pnc|> <|verbatim|> <|xx|>`. `xx` is the session's language when the vocabulary has it, and `ko` otherwise.
 - Utterances go to the worker one at a time. Cancel drops the waiting reply.
 - Maru Server reads the worker's resident memory every 500 ms and ends it above 2 GB. It also ends a request after 120 seconds plus twice the length of the audio, and the worker after 5 minutes with no utterance. A crash, a kill, or an idle stop fails only the request in flight. The next utterance starts a new worker.
@@ -302,6 +303,7 @@ A server without `voice.status` shows the update notice of spec 0048 in place of
 - Protocol: schemas accept and refuse the params above. The methods are in the feature list.
 - Registry, with fake engines: pick order, a remote engine that is not chosen is skipped, the next engine answers when the first fails, every engine failing gives one error.
 - Sessions: the 5-minute limit, one session per connection, the idle drop, the drop when the connection ends, cancel, and that a closed session keeps no audio.
+- Speech-to-text worker, with a fake onnxruntime-node: the memory-mapped copy is made once and loaded on every start, is made again when a source graph changes, and the original graphs load when the copy cannot be made.
 - `cohere-nano` engine, with a stub worker: transcripts, error replies, the memory cap, the timeout, the idle stop, a crash and restart, cancel, and `not_installed`.
 - Install, with a fake HTTP server: progress, a checksum mismatch and a resumed install, archive members, a 404 and a short download, a changed pin, and `unsupported`.
 - Speakable text: code blocks, links, addresses, and Markdown marks; sentence splits; the 200-character split; text with nothing to speak.
@@ -314,7 +316,7 @@ A server without `voice.status` shows the update notice of spec 0048 in place of
 - Desktop: the speaker button's states, one reply at a time, stop, the notices, and the Settings > Voice section.
 - Composer: click to start and stop, hold to talk, Esc cancels, the transcript lands at the caret without sending, and each notice in the table.
 - `npm run ui:audit`: `composer-voice-recording` and `composer-voice-unavailable` replace `composer-voice-notice`. Slice 2 adds `reply-read-aloud` and `settings-voice`. Slice 7 adds `settings-voice-missing`, `-installing`, `-failed`, `-external`, and `-unsupported`. Slice 8 adds `settings-voice-minjun`.
-- By hand: a real install into an empty data folder, real Korean speech through the real worker with its peak memory, and 50 Korean sentences through the installed Canora Korean worker under a 2 GB memory scope, transcribed again by the built-in speech-to-text (`scripts/voice-tts-measure.mjs`).
+- By hand: a real install into an empty data folder, real Korean speech through the real worker with its peak memory, and 50 Korean sentences through the installed Canora Korean worker under a 2 GB memory scope, transcribed again by the built-in speech-to-text (`scripts/voice-tts-measure.mjs`). Speech-to-text peak memory, load time, RTF, and CER on FLEURS Korean through the real worker (`scripts/voice-stt-measure.mjs`).
 
 ## Open questions
 
@@ -323,4 +325,4 @@ A server without `voice.status` shows the update notice of spec 0048 in place of
 - The model conversion is a third-party upload. If it disappears, the pin must move to another source or model.
 - Canora Korean speaks only Korean and spells English letter by letter. A reply in English needs External until a second built-in model is chosen.
 - The Canora Korean model card does not name its training data. If it turns out to be non-commercial, the pin must move.
-- The worker has not been measured on macOS arm64.
+- The worker has not been measured on macOS arm64, including whether onnxruntime maps the external weights there and whether the prepacked copy loads.

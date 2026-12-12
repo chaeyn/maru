@@ -1,4 +1,4 @@
-import type { DocumentRecord } from '@chaeyn/maru-protocol'
+import { applyTextDiff, isRecord, type DocumentRecord } from '@chaeyn/maru-protocol'
 import * as Y from 'yjs'
 import type {
   DocumentIdInput,
@@ -14,9 +14,9 @@ import type {
 } from '../../shared/documents'
 import { firstLine, leavesCollection, makesCycle } from '../../shared/document-tree'
 import { backlinksIn, searchCached, type CachedDocument } from '../../shared/document-links'
-import { applyTextDiff, textAfterRevert } from '../../shared/text-revert'
+import { textAfterRevert } from '../../shared/text-revert'
 import { clearLiveTitles } from './catalog'
-import { isRecord, readArray, readMap, replaceArray, replaceMap } from './collections/yjson'
+import { readArray, readMap, replaceArray, replaceMap } from './collections/yjson'
 
 export type SeedDocument = {
   readonly id: string

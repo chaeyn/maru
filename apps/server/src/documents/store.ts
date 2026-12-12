@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { EventFrame, Params, Result } from "@chaeyn/maru-protocol";
+import { applyTextDiff, type EventFrame, type Params, type Result } from "@chaeyn/maru-protocol";
 import * as Y from "yjs";
 import { readBackupState } from "../backup/schedule.js";
 import { appendEvent, newestSeq, withTransaction } from "../db/database.js";
@@ -12,7 +12,6 @@ import { decodeBase64Url, encodeBase64Url } from "./bytes.js";
 import { compactDocument } from "./compact.js";
 import { readDataId } from "./data-id.js";
 import { applyCollectionPlan, applyDocPatch, planCollection } from "./collections.js";
-import { applyTextDiff } from "./text-diff.js";
 import { deriveDocument } from "./derive.js";
 import { replaceProps } from "./derive-props.js";
 import { recordDerivedRows } from "./links.js";

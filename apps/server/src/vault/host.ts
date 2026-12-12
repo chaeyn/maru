@@ -3,7 +3,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import type { Result } from "@chaeyn/maru-protocol";
+import type { VaultStatus } from "@chaeyn/maru-protocol";
 import type { FetchLike } from "../providers/types.js";
 import { MethodError } from "../protocol/errors.js";
 import { bringNotes, overlaps } from "./bring.js";
@@ -14,8 +14,6 @@ import { Vault } from "./vault.js";
 
 const VAULT_SETTING = "vault.path";
 const DEFAULT_VAULT_NAME = "Maru Vault";
-
-type VaultStatus = Result<"vault.status">;
 
 interface VaultHostOptions {
   readonly db: DatabaseSync;

@@ -1,10 +1,10 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import type { Params, Result } from "@chaeyn/maru-protocol";
+import { stableJson, type Params, type Result } from "@chaeyn/maru-protocol";
 import * as Y from "yjs";
 import { appendEvent } from "../db/database.js";
 import { text, textOrNull, type Row } from "../db/rows.js";
 import { MethodError } from "../protocol/errors.js";
-import { setProp, stableJson, yToJson } from "./derive-props.js";
+import { setProp, yToJson } from "./derive-props.js";
 import { readDocumentRow } from "./record.js";
 
 const PROPERTY_TYPES = [
