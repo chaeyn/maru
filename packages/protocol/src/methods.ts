@@ -1327,7 +1327,7 @@ export const METHODS = {
     result: vaultStatus,
   },
   "vault.use": {
-    params: object({ path: filePath, key }, { initGit: boolean }),
+    params: object({ path: filePath, key }, { initGit: boolean, bring: boolean }),
     result: vaultStatus,
   },
   "vault.embeddings": {

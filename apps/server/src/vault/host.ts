@@ -1,11 +1,12 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Result } from "@chaeyn/maru-protocol";
 import type { FetchLike } from "../providers/types.js";
 import { MethodError } from "../protocol/errors.js";
+import { bringNotes, overlaps } from "./bring.js";
 import { Embedder, readEmbeddings, writeEmbeddings } from "./embeddings.js";
 import { initRepository, insideRepository, MARU_AUTHOR, systemGit, type RunGit } from "./git.js";
 import { lastRun } from "./runs.js";
@@ -111,12 +112,17 @@ export class VaultHost {
     return vault.vectors === null ? 0 : vault.vectors.refresh(vault);
   }
 
-  async use(path: string, initGit: boolean): Promise<VaultStatus> {
+  async use(path: string, initGit: boolean, bring = false): Promise<VaultStatus> {
     if (!isAbsolute(path)) throw new MethodError("invalid_params", "the vault path must be absolute");
     const folder = resolve(path);
     const info = await stat(folder).catch(() => null);
     if (info === null) throw new MethodError("not_found", "the folder does not exist");
     if (!info.isDirectory()) throw new MethodError("invalid_params", "the vault path is not a folder");
+    const previous = this.vault ?? (await this.current().catch(() => null));
+    const bringFrom = bring && previous !== null && previous.root !== folder ? previous.root : null;
+    if (bringFrom !== null && overlaps(bringFrom, folder)) {
+      throw new MethodError("invalid_params", "the new vault folder and the current one must not contain each other");
+    }
     const usesGit = await this.gitAvailable();
     if (usesGit && !(await insideRepository(this.git, folder))) {
       if (!initGit) {
@@ -124,8 +130,13 @@ export class VaultHost {
       }
       if (!(await initRepository(this.git, folder))) throw new MethodError("internal", "git could not create a repository");
     }
-    const previous = this.vault ?? (await this.current().catch(() => null));
+    const brought = bringFrom === null ? null : await bringNotes(bringFrom, folder);
     const next = await this.openAt(folder, usesGit);
+    if (brought !== null && bringFrom !== null) {
+      const paths = [...brought.copied, ...brought.renamed];
+      await next.commit(paths, MARU_AUTHOR, `bring notes from ${basename(bringFrom)}`);
+      this.options.log?.(`vault bring: ${String(brought.copied.length)} copied, ${String(brought.renamed.length)} kept as a second copy, ${String(brought.unchanged)} already there`);
+    }
     writeVaultSetting(this.options.db, next.root);
     this.vault = next;
     await previous?.close();

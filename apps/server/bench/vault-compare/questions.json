@@ -1,0 +1,184 @@
+{
+  "questions": [
+    {
+      "question": "How do we maintain the lighthouse lamp?",
+      "expected": [
+        "Lighthouse lamp.md"
+      ]
+    },
+    {
+      "question": "When should marigold seeds be planted?",
+      "expected": [
+        "Marigold planting.md"
+      ]
+    },
+    {
+      "question": "What does the zeppelin model need?",
+      "expected": [
+        "Zeppelin model kit.md"
+      ]
+    },
+    {
+      "question": "How often is the sourdough starter fed?",
+      "expected": [
+        "Sourdough starter.md"
+      ]
+    },
+    {
+      "question": "How do I repair bicycle brake pads?",
+      "expected": [
+        "Bicycle brake repair.md"
+      ]
+    },
+    {
+      "question": "Where is the harbor tide table?",
+      "expected": [
+        "Tide table.md"
+      ]
+    },
+    {
+      "question": "How do I turn the compost bin?",
+      "expected": [
+        "Compost bin.md"
+      ]
+    },
+    {
+      "question": "Where do we align the telescope finder?",
+      "expected": [
+        "Telescope alignment.md"
+      ]
+    },
+    {
+      "question": "How do I change violin strings?",
+      "expected": [
+        "Violin string change.md"
+      ]
+    },
+    {
+      "question": "Where is the kayak storage cradle?",
+      "expected": [
+        "Kayak storage.md"
+      ]
+    },
+    {
+      "question": "Which chess opening drill do we practice?",
+      "expected": [
+        "Chess opening drill.md"
+      ]
+    },
+    {
+      "question": "When do we inspect the beehive frames?",
+      "expected": [
+        "Beekeeping inspection.md"
+      ]
+    },
+    {
+      "question": "What colors are in the watercolor palette?",
+      "expected": [
+        "Watercolor palette.md"
+      ]
+    },
+    {
+      "question": "What do we pack for the glacier hike?",
+      "expected": [
+        "Glacier hike packing.md"
+      ]
+    },
+    {
+      "question": "What is the pottery kiln schedule?",
+      "expected": [
+        "Pottery kiln schedule.md"
+      ]
+    },
+    {
+      "question": "등대 점검은 어떻게 해?",
+      "expected": [
+        "등대 점검.md"
+      ]
+    },
+    {
+      "question": "정원 퇴비는 어떻게 만들어?",
+      "expected": [
+        "정원 퇴비.md"
+      ]
+    },
+    {
+      "question": "서버 백업은 언제 실행해?",
+      "expected": [
+        "서버 백업 일정.md"
+      ]
+    },
+    {
+      "question": "여행 영수증은 어디에 첨부해?",
+      "expected": [
+        "여행 영수증.md"
+      ]
+    },
+    {
+      "question": "김치찌개 요리법을 알려줘",
+      "expected": [
+        "김치찌개 요리.md"
+      ]
+    },
+    {
+      "question": "자전거 체인 정비는 어떻게 해?",
+      "expected": [
+        "자전거 정비.md"
+      ]
+    },
+    {
+      "question": "독서 모임은 언제 열려?",
+      "expected": [
+        "독서 모임.md"
+      ]
+    },
+    {
+      "question": "텃밭 토마토 물주기는 어떻게 해?",
+      "expected": [
+        "텃밭 물주기.md"
+      ]
+    },
+    {
+      "question": "프로젝트 예산은 어떻게 나눠?",
+      "expected": [
+        "프로젝트 예산.md"
+      ]
+    },
+    {
+      "question": "보안 점검 목록에 뭐가 있어?",
+      "expected": [
+        "보안 점검 목록.md"
+      ]
+    },
+    {
+      "question": "피아노 연습 순서가 어떻게 돼?",
+      "expected": [
+        "피아노 연습.md"
+      ]
+    },
+    {
+      "question": "캠핑 장비에는 무엇이 있어?",
+      "expected": [
+        "캠핑 장비.md"
+      ]
+    },
+    {
+      "question": "고객 보고서는 언제 보내?",
+      "expected": [
+        "고객 보고서.md"
+      ]
+    },
+    {
+      "question": "도서관 대출 기한이 얼마야?",
+      "expected": [
+        "도서관 대출.md"
+      ]
+    },
+    {
+      "question": "배포 검토 회의에서는 뭘 확인해?",
+      "expected": [
+        "배포 검토 회의.md"
+      ]
+    }
+  ]
+}

@@ -1903,6 +1903,7 @@ export const METHOD_SAMPLES: MethodSamples = {
     params: [
       { path: "/vaults/test-box", key: "k-vault" },
       { path: "/vaults/test-box", key: "k-vault-git", initGit: true },
+      { path: "/vaults/test-box", key: "k-vault-bring", bring: true },
     ],
     result: [{ path: "/vaults/test-box", git: false, notes: 0 }],
   },
