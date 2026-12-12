@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fingerprint, Laptop, LogOut, Monitor, Pencil, RefreshCw, Server, Smartphone, Terminal, Trash2 } from 'lucide-react-native';
+import { ArrowRightLeft, Fingerprint, Laptop, Link, LogOut, Monitor, Pencil, RefreshCw, Server, Smartphone, Terminal, Trash2 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { useTheme } from '../../components/theme';
 import { localeTag, setLanguagePreference, useT, type LanguagePreference, type T } from '../../i18n';
 import { setThemePreference, useThemePreference, type ThemePreference } from '../../lib/prefs';
 import { call, key, useServer } from '../../lib/server';
-import { reconnect, renameThisDevice, unpair, useMaru } from '../../lib/store';
+import { changeAddress, reconnect, renameThisDevice, unpair, useMaru } from '../../lib/store';
 import { shortTime } from '../../lib/time';
 import type { Account, Device, PermissionMode, VoiceEngineState } from '../../protocol';
 import type { Section } from './index';
@@ -393,9 +393,28 @@ function Connection() {
   const { t: tr } = useT();
   const pairing = useMaru((s) => s.pairing);
   const kind = useMaru((s) => s.connection?.kind);
+  const moved = useMaru((s) => (s.connection?.kind === 'refused' ? s.connection.moved : null));
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dot = kind === 'connected' ? t.success : kind === 'refused' ? t.danger : t.warn;
   const host = pairing?.url.replace(/^wss?:\/\//, '').replace(/\/$/, '') ?? '-';
+  const switchTo = (url: string) =>
+    void changeAddress(url).then((failure) => {
+      if (failure !== null) setTimeout(() => setSheet({ title: tr('settings.connection.addressFailed', { message: failure }), actions: [] }), 320);
+    });
+  const editAddress = () =>
+    setSheet({
+      title: tr('settings.connection.changeAddress'),
+      input: {
+        initial: moved?.address ?? pairing?.url ?? 'wss://',
+        placeholder: 'wss://maru.example.com',
+        submit: tr('common.save'),
+        onSubmit: (value) => {
+          const address = value.trim().replace(/\/+$/, '');
+          switchTo(/^wss?:\/\//.test(address) ? address : `wss://${address}`);
+        },
+      },
+      actions: [],
+    });
   const confirmUnpair = () =>
     setSheet({
       title: tr('settings.connection.unpairTitle'),
@@ -419,7 +438,26 @@ function Connection() {
         <Row icon={Server} tint="#1884fc" label={tr('settings.connection.server')} value={host} />
         <Row icon={Fingerprint} tint="#8e8e93" label={tr('settings.connection.deviceId')} value={pairing?.device ? `${pairing.device.slice(0, 10)}…` : '-'} mono />
         <Row icon={RefreshCw} tint="#30c95c" label={tr('settings.connection.reconnect')} chevron={false} onPress={reconnect} />
+        <Row icon={Link} tint="#1884fc" label={tr('settings.connection.changeAddress')} onPress={editAddress} />
       </Card>
+      {moved ? (
+        <Card
+          footer={tr('settings.connection.movedFooter', {
+            name: moved.name,
+            date: new Date(moved.at).toLocaleDateString(localeTag(), { month: 'short', day: 'numeric' }),
+          })}
+        >
+          {moved.address ? (
+            <Row
+              icon={ArrowRightLeft}
+              tint="#30c95c"
+              label={tr('settings.connection.switchTo', { address: moved.address.replace(/^wss?:\/\//, '') })}
+              chevron={false}
+              onPress={() => switchTo(moved.address ?? '')}
+            />
+          ) : null}
+        </Card>
+      ) : null}
       <Card footer={tr('settings.connection.unpairFooter')}>
         <Row icon={LogOut} tint={t.danger} label={tr('settings.connection.unpair')} danger onPress={confirmUnpair} />
       </Card>
