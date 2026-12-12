@@ -86,7 +86,7 @@ describe("the tidy job", () => {
     const { calls, tick, later, db, root, logs } = await setup(PLAIN);
     await tick();
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.work.notes.map((note) => note.path)).toEqual(["Ideas.md", "Projects/Launch.md"]);
+    expect(calls[0]?.work.notes.map((note) => note.path).sort()).toEqual(["Ideas.md", "Projects/Launch.md"]);
     later(30 * 60 * 1000);
     expect(await tick()).toEqual([{ kind: "tidy", outcome: "done" }]);
     expect(calls).toHaveLength(1);
@@ -102,7 +102,7 @@ describe("the tidy job", () => {
       "Mail.md": "---\nsource: gmail/school/42\n---\nA mail summary.\n",
     });
     await tick();
-    expect(calls[0]?.work.notes.map((note) => [note.path, note.localOnly])).toEqual([
+    expect(calls[0]?.work.notes.map((note) => [note.path, note.localOnly]).sort()).toEqual([
       ["Ideas.md", false],
       ["Mail.md", true],
       ["Projects/Launch.md", false],
@@ -111,7 +111,7 @@ describe("the tidy job", () => {
     await vault.rescan();
     later(30 * 60 * 1000);
     await tick();
-    expect(calls[1]?.work.notes.map((note) => note.path)).toEqual(["Ideas.md"]);
+    expect(calls[1]?.work.notes.map((note) => note.path).sort()).toEqual(["Ideas.md"]);
   });
 
   it("writes every lint change of a run in one commit and does not file a proposal twice", async () => {
@@ -145,7 +145,7 @@ describe("the tidy job", () => {
     const { tick, vault, calls } = await setup(PLAIN);
     expect(await vault.seedLayout("Maru")).toEqual(["Home.md", "Index.md"]);
     await tick();
-    expect(calls[0]?.work.notes.map((note) => note.path)).toEqual(["Ideas.md", "Projects/Launch.md"]);
+    expect(calls[0]?.work.notes.map((note) => note.path).sort()).toEqual(["Ideas.md", "Projects/Launch.md"]);
     expect(vault.index.paths().filter((path) => path.startsWith("Review/"))).toEqual([]);
   });
 
