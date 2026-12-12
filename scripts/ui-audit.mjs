@@ -432,6 +432,11 @@ export const STATES = [
     enter: ["settings", tab],
   })),
   {
+    id: "settings-setup-check-semantic-down",
+    scenario: "semantic-down",
+    enter: ["settings", "Setup check"],
+  },
+  {
     id: "settings-search",
     scenario: "default",
     localizedEntry: true,
@@ -1606,6 +1611,7 @@ export const SCENARIOS = {
   "usage-ring": { messages: 0, query: { fakeServer: "1", fakeUsage: "seats" } },
   "install-running": { messages: 0, query: { fakeServerInstall: "running" } },
   "install-failed": { messages: 0, query: { fakeServerInstall: "fail" } },
+  "semantic-down": { messages: 0, query: { fakeSemantic: "down" } },
   long: { messages: 300 },
   older: { messages: 300, query: { fakeOlder: "1" } },
   "long-routines": { messages: 0, query: { fakeLongRoutines: "1" } },

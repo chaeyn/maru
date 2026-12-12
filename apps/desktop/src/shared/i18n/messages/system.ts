@@ -343,6 +343,8 @@ export const system = defineMessages(
     'system.setup.why.tmux': 'Runs and lasting terminals need a tmux session on the host.',
     'system.setup.background.installing': 'Installing {tool} in the background…',
     'system.setup.background.failed': 'The background install of {tool} failed. {reason}',
+    'system.setup.semanticDown':
+      'Notes semantic search: the embeddings server does not answer; keyword search is used.',
     'system.setup.copied': 'Copied.',
     'system.setup.copyFailed': 'Could not copy.',
     'system.setup.installedDone': 'Installed.',
@@ -840,6 +842,8 @@ export const system = defineMessages(
     'system.setup.why.tmux': '실행과 유지되는 터미널에는 호스트의 tmux 세션이 필요해요.',
     'system.setup.background.installing': '{tool}을(를) 백그라운드에서 설치하고 있어요…',
     'system.setup.background.failed': '{tool} 백그라운드 설치에 실패했어요. {reason}',
+    'system.setup.semanticDown':
+      '노트 의미 검색: 임베딩 서버가 응답하지 않아 키워드 검색을 사용해요.',
     'system.setup.copied': '복사했어요.',
     'system.setup.copyFailed': '복사하지 못했어요.',
     'system.setup.installedDone': '설치했어요.',

@@ -1995,6 +1995,19 @@ DROP TABLE model_usage;
 ALTER TABLE model_usage_v77 RENAME TO model_usage;
 ${MODEL_USAGE_INDEXES}`,
   },
+  {
+    version: 78,
+    name: "vault_vectors",
+    sql: `
+CREATE TABLE vault_vectors (
+  path TEXT NOT NULL,
+  chunk INTEGER NOT NULL CHECK (chunk >= 0),
+  version TEXT NOT NULL,
+  vector BLOB NOT NULL,
+  PRIMARY KEY (path, chunk)
+);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);

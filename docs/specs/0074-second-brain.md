@@ -212,6 +212,9 @@ Off unless the person sets an embeddings server. Nothing is downloaded and no se
 - Notes are split at headings into chunks of at most 1 500 characters. Vectors are stored in `vault_vectors (path, chunk, version, vector BLOB)` as float32 and refreshed in the background, 64 chunks per request, when a note's version changes.
 - A query is embedded with a 1.5 second timeout. Vectors are compared by cosine in memory (about 10 000 chunks of 768 numbers is 30 MB). The best 50 notes from vectors and the best 50 from FTS are merged by reciprocal rank fusion (`k = 60`), then the usage boost and filters of §4.2 apply.
 - When the server does not answer, search returns the FTS result alone and Setup check shows one line: "Notes semantic search: the embeddings server does not answer; keyword search is used." No toast, no notice in a chat.
+- The setting is `{ url, model? }` under `vault.embeddings`. Vectors are tied to the vault, URL, and model they came from: when one changes, they are deleted and the notes embedded again ([ADR 0043](../adr/0043-vault-vectors-in-the-database.md)). The refresh runs every minute and right after `maru vault embeddings`. No API key is sent.
+- Folder, tag, and private-folder filters drop notes from both lists before each is cut to 50, so a filter never empties the merged result.
+- `maru vault` prints the server, whether it is local, and the line above when it does not answer.
 - A vector store the person already runs is not used. Maru keeps its own vectors, so the old store and its ingest scripts can be stopped. The embeddings server alone is reused.
 
 ### 7. Moving an existing notes stack

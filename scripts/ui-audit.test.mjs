@@ -174,6 +174,7 @@ test("every state has a unique id and a known scenario", () => {
         "imported",
         "install-running",
         "install-failed",
+        "semantic-down",
         "signin-preparing",
         "signin-device-code",
         "signin-check-timeout",

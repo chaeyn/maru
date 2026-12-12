@@ -9,7 +9,12 @@ export const VAULT_CHANNELS = {
   search: 'vault:search',
 } as const
 
-export type VaultStatus = { path: string; git: boolean; notes: number }
+export type VaultStatus = {
+  path: string
+  git: boolean
+  notes: number
+  embeddings?: { url: string; local: boolean; answering: boolean; model?: string }
+}
 
 export type VaultEntry = { kind: 'folder' | 'note'; path: string; title: string }
 

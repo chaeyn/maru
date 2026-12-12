@@ -64,6 +64,7 @@ import {
   emoji,
   filePath,
   vaultStatus,
+  modelId,
   vaultTool,
   importSourceName,
   fullAccessConfirmation,
@@ -1327,6 +1328,10 @@ export const METHODS = {
   },
   "vault.use": {
     params: object({ path: filePath, key }, { initGit: boolean, bring: boolean }),
+    result: vaultStatus,
+  },
+  "vault.embeddings": {
+    params: object({ key, url: nullable(url) }, { model: modelId }),
     result: vaultStatus,
   },
   "vault.call": {
