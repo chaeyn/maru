@@ -262,5 +262,66 @@ describe('Make this the main device', () => {
     expect(await dialog.findByText('Home server did not answer.')).toBeTruthy()
     expect(dialog.getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(client.connection.stored()?.reach).toEqual({ kind: 'address', url: source.url })
+
+    source.moveCheck = {
+      ...source.moveCheck,
+      blockers: [{ on: 'target', text: 'Home server did not answer.' }],
+    }
+    await press(dialog.getByRole('button', { name: 'Try again' }))
+    expect(await dialog.findByRole('alert', { name: 'Blockers' })).toBeTruthy()
+    expect(dialog.getByText('How will Maru reach Home server?')).toBeTruthy()
+    expect(dialog.getByRole('button', { name: 'Move' })).toHaveProperty('disabled', true)
+  })
+
+  it('groups the check into blockers, warnings, outside folders, ssh devices, and sign-ins, each with its fix', async () => {
+    const { source } = await twoServers()
+    const vaultFix = `tar -C /home/test -cf - 'Maru Vault' | ssh home-server "mkdir -p /home/test && tar -C /home/test -xf -"`
+    source.moveCheck = {
+      blockers: [],
+      notes: ['The app on Work laptop does not follow by itself.'],
+      signIns: [],
+      secrets: { carry: true, lost: [] },
+      folders: [{ path: '/home/test/Maru Vault', kind: 'vault', fix: vaultFix }],
+      ssh: [
+        { device: 'dev-web', name: 'Web box', host: 'web', reached: true, reason: null, fix: null },
+        {
+          device: 'dev-gpu',
+          name: 'GPU box',
+          host: 'gpu',
+          reached: false,
+          reason: 'Permission denied (publickey).',
+          fix: 'On Home server, run ssh-copy-id gpu.',
+        },
+      ],
+    }
+    const client = await openClient(source)
+    const view = open(client)
+    await view.findByText('Home server')
+    await press(
+      within(rowNamed(view, 'Home server')).getByRole('button', {
+        name: 'Make this the main device…',
+      }),
+    )
+    const dialog = within(await screen.findByRole('dialog'))
+    await press(dialog.getByRole('button', { name: 'Check' }))
+
+    const warnings = within(await dialog.findByRole('region', { name: 'Warnings' }))
+    expect(warnings.getByText('The app on Work laptop does not follow by itself.')).toBeTruthy()
+    const folders = within(dialog.getByRole('region', { name: 'Folders outside the data folder' }))
+    expect(folders.getByText('/home/test/Maru Vault')).toBeTruthy()
+    expect(folders.getByText('Vault')).toBeTruthy()
+    expect(folders.getByText(vaultFix)).toBeTruthy()
+    const ssh = within(dialog.getByRole('region', { name: 'ssh devices from Home server' }))
+    expect(ssh.getByText('Reached')).toBeTruthy()
+    expect(ssh.getByText('Not reached: Permission denied (publickey).')).toBeTruthy()
+    expect(ssh.getByText('On Home server, run ssh-copy-id gpu.')).toBeTruthy()
+    expect(dialog.getByRole('button', { name: 'Move' })).toHaveProperty('disabled', false)
+
+    await press(dialog.getByRole('button', { name: 'Move' }))
+    const stay = dialog.getByRole('list', { name: 'Folders that stay' })
+    expect(within(stay).getByText('/home/test/Maru Vault')).toBeTruthy()
+    const unreached = dialog.getByRole('list', { name: 'Not reached from Home server' })
+    expect(within(unreached).getByText('GPU box')).toBeTruthy()
+    expect(within(unreached).queryByText('Web box')).toBeNull()
   })
 })

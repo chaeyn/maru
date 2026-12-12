@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PROTOCOL_VERSION } from "@chaeyn/maru-protocol";
 import { SCHEMA_VERSION } from "../db/schema.js";
-import { factBlockers } from "./target-check.js";
+import { factBlockers, sshFix } from "./target-check.js";
 import type { TargetFacts } from "./target.js";
 
 const GIB = 1024 ** 3;
@@ -57,5 +57,29 @@ describe("the target section of primary.check", () => {
         text: "test-box runs as a joined device. Moving to a joined device is not built yet.",
       },
     ]);
+  });
+});
+
+describe("the fix for an ssh device the target cannot reach", () => {
+  it.each([
+    [
+      "ssh: Could not resolve hostname gpu: Name or service not known",
+      "Add the Host gpu entry of ~/.ssh/config on this computer to ~/.ssh/config on test-box.",
+    ],
+    [
+      "Host key verification failed.",
+      "Run ssh gpu once on test-box and accept its host key.",
+    ],
+    [
+      "test@gpu: Permission denied (publickey).",
+      "On test-box, run ssh-copy-id gpu, or copy the key this computer uses for gpu to test-box.",
+    ],
+    [
+      "ssh: connect to host gpu port 22: Connection timed out",
+      "test-box cannot reach gpu on the network. Check its address and firewall from test-box.",
+    ],
+    ["exit 1", "Run ssh gpu on test-box to see why it fails."],
+  ])("answers %s", (reason, fix) => {
+    expect(sshFix("test-box", "gpu", reason)).toBe(fix);
   });
 });

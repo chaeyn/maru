@@ -153,7 +153,9 @@ The source daemon runs every step. The app or the CLI only starts the move and w
 - Blockers on the target: it is not an online `joined` device or an `ssh` device, it is not Linux or macOS, Node is older than 24, tmux is older than 3.2, free disk is under twice the size of the source's data directory plus 1 GB, a joined target runs another Maru version, or an ssh target already holds a main device with its own data. That data is never overwritten.
 - Blocker on the reach: an `ssh` reach that does not connect from the source with a key.
 - **Sign-in table.** One line per agent CLI, with the version and the sign-in state on the source and on the target, side by side. A CLI that is signed in on the source and not on the target is marked "Sign in on `<target>` after the move". An agent CLI's sign-in never moves, because Maru does not read a CLI's credentials (spec 0029).
-- Notes: the joined devices and apps that will not follow by themselves (below), and that each ssh device is reached from the target after the move.
+- Notes: the joined devices and apps that will not follow by themselves (below).
+- **Folders outside the data folder** (`folders`). The vault (`vault.path`), the folder of each Worker that ran on the main device, each connector's working folder, and the target of each symlink in the data directory, when it resolves outside the data directory. A folder inside another listed folder is left out. They do not move with the data. Each comes with the exact command that copies it to the same path on the target over ssh (`tar ... | ssh <alias> "mkdir -p ... && tar ... -xf -"`).
+- **ssh devices from the target** (`ssh`). The source runs `ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=yes <alias> true` on the target for each other ssh device and reports whether it answered, ssh's last line, and one fix for the failure class: a missing `Host` entry, an unknown host key, a missing key, or the network. An unreached device is a warning, not a blocker.
 
 **Lock.** `primary.move { id, target, reach, withoutSecrets? }` runs the check again and writes the record with `locked`. From then on one gate refuses every method that is not on the list of read methods in `packages/protocol`, with `unavailable` and "The main device is moving to `<target>`." A method that is added later is refused by default. The scheduler fires no routine and no wake. `POST /hooks/<id>` answers 503 with `Retry-After`. `POST /pair` answers 503 too. Reads, `primary.status`, and the `move` events keep working.
 
@@ -173,6 +175,12 @@ As built in #684:
 - Over ssh the source runs `maru` from `~/.local/bin` with the forward options above. When the target has no `maru`, the source sends `<server install directory>/install.sh`, which `install.sh --server` now keeps, pinned to the release in `<server install directory>/version`.
 - The bundle is written to `<data directory>.move.bundle` and removed after the pull. The source's future joined key waits in `<data directory>.move.key` (mode 0600) for the hand-over.
 - `maru primary move` asks on a terminal, or takes `--yes`, and polls `primary.status` until the move leaves `locked`.
+
+As built in #1737:
+
+- `folders` and `ssh` are optional fields of the `primary.check` result, so an older server still answers a newer app. The old note "`<device>` is reached over ssh from `<target>` after the move" is gone, because nothing tested it.
+- The folders are listed but not carried. `maru primary check` and the app print each with its copy command.
+- A carry that fails at any step ends `cancelled` with the reason and releases the lock, so the source takes writes again. The app shows the reason and **Try again**, which reruns Check.
 
 **Carry.**
 

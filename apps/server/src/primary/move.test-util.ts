@@ -105,6 +105,8 @@ export interface Bend {
   token?: (token: string) => string;
   move?: (move: string) => string;
   bundle?: (bytes: Buffer) => Buffer;
+  prepare?: () => Promise<never>;
+  trySsh?: (host: string) => Promise<string | null>;
 }
 
 export function targetSide(port = 0): TargetSide {
@@ -182,7 +184,8 @@ export function localTarget(target: TargetSide, bend: Bend): CarryTarget {
       ...(await probeTarget(probe)),
       freeBytes: 10 * 1024 ** 3,
     }),
-    prepare: () => prepareArrival(probe),
+    prepare: () => bend.prepare?.() ?? prepareArrival(probe),
+    trySsh: (host) => bend.trySsh?.(host) ?? Promise.resolve(null),
     receive: async ({ move, port, path, token }) => {
       await receiveBundle({
         dataDir: target.dataDir,

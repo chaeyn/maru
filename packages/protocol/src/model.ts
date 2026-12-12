@@ -1688,6 +1688,14 @@ const agentSide = nullable(object({ version: string({ min: 1, max: 80 }), signed
 export const moveSignIn = object({ name: slug, source: agentSide, target: agentSide, signInAfter: boolean });
 export type MoveSignIn = Infer<typeof moveSignIn>;
 
+export const MOVE_FOLDER_KINDS = ["vault", "work", "link"] as const;
+
+export const moveFolder = object({ path: filePath, kind: oneOf(MOVE_FOLDER_KINDS), fix: text });
+export type MoveFolder = Infer<typeof moveFolder>;
+
+export const moveSsh = object({ device: id, name: label, host: sshHost, reached: boolean, reason: nullable(text), fix: nullable(text) });
+export type MoveSsh = Infer<typeof moveSsh>;
+
 export const yjsUpdate = string({
   min: 0,
   max: 2_000_000,
