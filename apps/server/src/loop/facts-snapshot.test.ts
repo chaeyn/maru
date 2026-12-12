@@ -1,11 +1,19 @@
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeMemoryText } from "../bots/files.js";
 import { removeTempDirs } from "../db/temp-database.test-util.js";
 import { BOT, openWorld, writeFacts, type World } from "../memory/world.test-util.js";
-import { composeSystem } from "./context.js";
+import { composeSystem, VAULT_READ_RULES } from "./context.js";
 import { sessionSources } from "./facts-snapshot.js";
 
-afterEach(removeTempDirs);
+const homes: string[] = [];
+
+afterEach(() => {
+  removeTempDirs();
+  for (const folder of homes.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
 
 function system(world: World): string {
   return composeSystem(sessionSources(world.db, world.dataDir, BOT, world.main));
@@ -50,5 +58,83 @@ describe("sessionSources", () => {
     expect(first).toContain("facts.md is over its cap; consolidate it.");
     writeFacts(world, "Short (as of 2026-12-01)\n");
     expect(system(world)).toBe(first);
+  });
+});
+
+describe("the Vault section", () => {
+  function withNotes(world: World): void {
+    world.db.prepare("INSERT INTO connectors (id, title, transport, url, auth) VALUES ('documents', 'Documents', 'http', 'http://example.com/mcp', 'none')").run();
+    world.db.prepare("INSERT INTO connections (id, connector_id, label, state, created_at) VALUES ('documents-main', 'documents', 'main', 'connected', '2026-12-01T09:00:00.000Z')").run();
+  }
+
+  function homeAt(world: World, text: string | null): void {
+    withNotes(world);
+    const root = mkdtempSync(join(tmpdir(), "maru-home-"));
+    homes.push(root);
+    if (text !== null) writeFileSync(join(root, "Home.md"), text);
+    world.db.prepare("INSERT INTO settings (key, value) VALUES ('vault.path', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(root));
+  }
+
+  function editHome(world: World, text: string): void {
+    const row = world.db.prepare("SELECT value FROM settings WHERE key = 'vault.path'").get() as { value: string };
+    writeFileSync(join(JSON.parse(row.value) as string, "Home.md"), text);
+  }
+
+  it("holds Home.md and the read rules, and stays the same for the session after Home.md changes", async () => {
+    const world = await openWorld();
+    homeAt(world, "# Home\nActive: Launch plan\n");
+    const first = system(world);
+    expect(first).toContain("# Vault\n# Home\nActive: Launch plan");
+    expect(first).toContain(VAULT_READ_RULES);
+    editHome(world, "# Home\nActive: Garden\n");
+    expect(system(world)).toBe(first);
+  });
+
+  it("shows the new Home.md after compaction moves the session on", async () => {
+    const world = await openWorld();
+    homeAt(world, "Active: Launch plan\n");
+    system(world);
+    editHome(world, "Active: Garden\n");
+    world.db.prepare("UPDATE conversations SET summarized_through_seq = 4 WHERE id = ?").run(world.main);
+    expect(system(world)).toContain("Active: Garden");
+  });
+
+  it("cuts Home.md at 2 000 characters", async () => {
+    const world = await openWorld();
+    homeAt(world, `${"a".repeat(2_000)} ${"ZQX".repeat(40)}`);
+    const text = system(world);
+    expect(text).toContain("a".repeat(2_000));
+    expect(text).not.toContain("ZQX");
+  });
+
+  it("keeps the rules but omits an empty Home.md", async () => {
+    const world = await openWorld();
+    homeAt(world, "");
+    const text = system(world);
+    expect(text).toContain(VAULT_READ_RULES);
+    expect(text).not.toContain("# Vault");
+  });
+
+  it("gives a bot with no notes connector neither the section nor the rules", async () => {
+    const world = await openWorld();
+    const root = mkdtempSync(join(tmpdir(), "maru-home-"));
+    homes.push(root);
+    writeFileSync(join(root, "Home.md"), "Active: Launch plan\n");
+    world.db.prepare("INSERT INTO settings (key, value) VALUES ('vault.path', ?)").run(JSON.stringify(root));
+    const text = system(world);
+    expect(text).not.toContain("# Vault");
+    expect(text).not.toContain(VAULT_READ_RULES);
+  });
+
+  it("never reads a Home.md that is a link to another file", async () => {
+    const world = await openWorld();
+    const root = mkdtempSync(join(tmpdir(), "maru-home-"));
+    homes.push(root);
+    const outside = join(root, "outside.txt");
+    writeFileSync(outside, "outside secret");
+    mkdirSync(join(root, "vault"));
+    symlinkSync(outside, join(root, "vault", "Home.md"));
+    world.db.prepare("INSERT INTO settings (key, value) VALUES ('vault.path', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(join(root, "vault")));
+    expect(system(world)).not.toContain("outside secret");
   });
 });

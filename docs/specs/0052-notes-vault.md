@@ -75,6 +75,8 @@ The index is built from the files when the vault opens. A recursive file watcher
 
 Search ranks notes with BM25 over the `vault_fts` table in the server database (spec 0074 §4.1, §4.2, [ADR 0039](../adr/0039-vault-search-index-in-the-database.md)). Title, aliases, and tags weigh more than the body, and a note needs at least half of the query's terms. A `#tag` word matches only notes with that tag or a child tag. Each result has a snippet of the body around the first hit.
 
+A `read_document` by a bot adds 1 to `uses` and sets `last_used` in `vault_notes`; a read by the person (no bot id), a search hit, and a list do not count, and neither does a read of a note the bot cannot see. Search multiplies the score by `1 + 0.1 × ln(1 + uses)`. The first time a vault is opened, the server writes an empty `Home.md` and `Index.md` that do not exist yet, in one commit by `Maru`, and never again for that vault, so a file the person deletes stays deleted. A bot with the notes connector gets a Vault section with the first 2 000 characters of `Home.md` and the read rules of [spec 0074 §4.3](0074-second-brain.md#43-home-and-the-read-rules); both are taken once per session with the Facts snapshot, so editing `Home.md` shows from the next session.
+
 ### 3. The tools
 
 The endpoint `/mcp` and `maru mcp` serve the vault (spec 0040 §6.1 and §6.2 are unchanged: bearer tokens over HTTP, the Unix socket for `maru mcp`). The plugin keeps its id `documents`, so existing connections keep working. Its title becomes **Notes**.

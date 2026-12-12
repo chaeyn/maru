@@ -17,6 +17,8 @@ import { VaultSearch, type SearchHit } from "./search.js";
 
 export const MEMORY_FOLDER = "Maru";
 export const TRASH_FOLDER = ".trash";
+export const HOME_NOTE = "Home.md";
+export const INDEX_NOTE = "Index.md";
 
 const NOTE_READ_LIMIT = 8 * 1024 * 1024;
 const WATCH_DELAY_MS = 150;
@@ -137,6 +139,31 @@ export class Vault {
 
   search(query: string, limit: number, folder?: string, index: NoteIndex = this.index): SearchHit[] {
     return this.fts.search(index, query, limit, folder, index === this.index);
+  }
+
+  seedLayout(author: string): Promise<string[]> {
+    return this.serial(async () => {
+      if (this.fts.layoutSeeded()) return [];
+      const taken = new Set(this.index.paths().map((path) => path.toLowerCase()));
+      const written: string[] = [];
+      for (const path of [HOME_NOTE, INDEX_NOTE]) {
+        if (taken.has(path.toLowerCase()) || (await exists(this.absolute(path)))) continue;
+        await this.put(path, "");
+        const note = await this.load(path);
+        if (note !== null) {
+          this.store(note);
+          this.fts.markTidied([note]);
+        }
+        written.push(path);
+      }
+      if (written.length > 0) await this.commit(written, author, `add ${written.join(" and ")}`);
+      this.fts.markLayoutSeeded();
+      return written;
+    });
+  }
+
+  recordUse(path: string, at: string): void {
+    this.fts.recordUse(path, at);
   }
 
   async read(path: string): Promise<Note | null> {

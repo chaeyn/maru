@@ -141,6 +141,14 @@ describe("the tidy job", () => {
     expect(vault.index.paths().filter((path) => path.startsWith("Review/"))).toHaveLength(3);
   });
 
+  it("leaves the seeded Home and Index notes out of the work and the empty-note lint", async () => {
+    const { tick, vault, calls } = await setup(PLAIN);
+    expect(await vault.seedLayout("Maru")).toEqual(["Home.md", "Index.md"]);
+    await tick();
+    expect(calls[0]?.work.notes.map((note) => note.path)).toEqual(["Ideas.md", "Projects/Launch.md"]);
+    expect(vault.index.paths().filter((path) => path.startsWith("Review/"))).toEqual([]);
+  });
+
   it("fixes a broken link in a note the job owns when exactly one note matches", async () => {
     const { tick, vault, root } = await setup({ ...PLAIN, "Second-Brain.md": "How the vault works.\n" });
     const writer = new TidyWriter(vault, new Date());

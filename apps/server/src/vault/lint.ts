@@ -1,13 +1,14 @@
 import { joinFrontMatter, type Note } from "./note.js";
 import { inFolder, inPrivateFolder } from "./rules.js";
 import { jobOwns, type TidyWriter } from "./tidy-writer.js";
-import type { Vault } from "./vault.js";
+import { HOME_NOTE, INDEX_NOTE, type Vault } from "./vault.js";
 
 export const STALE_TASKS_NOTE = "Stale tasks.md";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EMPTY_AFTER_MS = DAY_MS;
 const STALE_AFTER_MS = 30 * DAY_MS;
+const LAYOUT: ReadonlySet<string> = new Set([HOME_NOTE, INDEX_NOTE]);
 const ATTACHMENT = /\.(?!md$)[a-z0-9]{1,8}$/iu;
 
 export interface LintCounts {
@@ -28,7 +29,7 @@ export async function lintVault(vault: Vault, writer: TidyWriter, now: Date): Pr
         body: `[[${linkName(note.path)}]] links to notes that do not exist:\n\n${broken.map((target) => `- \`${target}\``).join("\n")}\n\nCreate the notes, fix the links, or remove them.`,
       });
     }
-    if (note.body.trim().length === 0 && now.getTime() - Date.parse(note.updated) > EMPTY_AFTER_MS) {
+    if (note.body.trim().length === 0 && !LAYOUT.has(note.path) && now.getTime() - Date.parse(note.updated) > EMPTY_AFTER_MS) {
       await writer.propose({
         kind: "empty",
         targets: [note.path],

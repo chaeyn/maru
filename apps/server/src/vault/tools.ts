@@ -64,9 +64,15 @@ async function readTool(vault: Vault, args: Args, context: VaultCallContext): Pr
     const resolved = visible(vault, context).resolve(path.slice(0, -3));
     const found = resolved === null ? null : await vault.read(resolved);
     if (found === null) throw new MethodError("not_found", `no note ${path}`);
+    countUse(vault, found, context);
     return view(vault, found, context);
   }
+  countUse(vault, note, context);
   return view(vault, note, context);
+}
+
+function countUse(vault: Vault, note: Note, context: VaultCallContext): void {
+  if (context.bot !== null) vault.recordUse(note.path, context.now().toISOString());
 }
 
 function list(vault: Vault, args: Args, context: VaultCallContext): unknown {
