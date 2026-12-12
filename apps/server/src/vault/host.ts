@@ -3,18 +3,16 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import type { Result } from "@chaeyn/maru-protocol";
 import { MethodError } from "../protocol/errors.js";
 import { initRepository, insideRepository, systemGit, type RunGit } from "./git.js";
+import { lastRun } from "./runs.js";
 import { Vault } from "./vault.js";
 
 export const VAULT_SETTING = "vault.path";
 export const DEFAULT_VAULT_NAME = "Maru Vault";
 
-export interface VaultStatus {
-  readonly path: string;
-  readonly git: boolean;
-  readonly notes: number;
-}
+export type VaultStatus = Result<"vault.status">;
 
 export interface VaultHostOptions {
   readonly db: DatabaseSync;
@@ -91,8 +89,7 @@ export class VaultHost {
   }
 
   async status(): Promise<VaultStatus> {
-    const vault = await this.current();
-    return { path: vault.root, git: vault.git, notes: vault.index.size };
+    return this.statusOf(await this.current());
   }
 
   async use(path: string, initGit: boolean): Promise<VaultStatus> {
@@ -114,7 +111,14 @@ export class VaultHost {
     this.vault = next;
     await previous?.close();
     await this.options.onSwitch?.(previous, next);
-    return { path: next.root, git: next.git, notes: next.index.size };
+    return this.statusOf(next);
+  }
+
+  private statusOf(vault: Vault): VaultStatus {
+    const run = lastRun(this.options.db, vault.root);
+    if (run === null) return { path: vault.root, git: vault.git, notes: vault.index.size };
+    const { error, ...rest } = run;
+    return { path: vault.root, git: vault.git, notes: vault.index.size, lastRun: error === null ? rest : { ...rest, error: error.slice(0, 2000) } };
   }
 
   async close(): Promise<void> {

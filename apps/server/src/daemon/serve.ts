@@ -45,6 +45,7 @@ import { ensureDesktopConnection, seedDesktopPlugin } from "../desktop/seed.js";
 import { seedDocumentsPlugin } from "../vault/mcp/seed.js";
 import { VaultHost } from "../vault/host.js";
 import { linkAllBotMemory } from "../vault/service.js";
+import { startTidyJob } from "../vault/tidy.js";
 import { migrateGoogleSplit } from "../plugins/migrate-google.js";
 import { closeDocumentStore } from "../documents/store.js";
 import { engineGuardActive, settleEngineLookups } from "../engines/resolve.js";
@@ -564,6 +565,16 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
     const reflector = createSkillReflector(skills);
     const stopHooks = startHooks(services);
     const stopDaily = startDailyJob(services);
+    const tidy = startTidyJob({
+      db,
+      vault: () => vault.current(),
+      now: services.now,
+      steps: [],
+      paused: () => move.refusal() !== null,
+      log: (message) => {
+        logger.write("info", "vault tidy", { message });
+      },
+    });
     const stopBackup = startBackupSchedule({
       ...services,
       logger: {
@@ -609,6 +620,7 @@ async function openListeners(options: ServeOptions, paths: DataPaths, host: stri
         stopScheduler();
         stopHooks();
         stopDaily();
+        tidy.stop();
         stopBackup();
         stopCapacity();
         stopUsage();

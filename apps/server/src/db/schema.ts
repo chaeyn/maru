@@ -1934,6 +1934,28 @@ CREATE VIRTUAL TABLE vault_fts USING fts5 (
 );
 `,
   },
+  {
+    version: 74,
+    name: "vault_runs",
+    sql: `
+CREATE TABLE vault_runs (
+  id INTEGER PRIMARY KEY,
+  root TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('tidy', 'lint')),
+  pid INTEGER NOT NULL,
+  started TEXT NOT NULL,
+  ended TEXT,
+  seen INTEGER NOT NULL DEFAULT 0,
+  written INTEGER NOT NULL DEFAULT 0,
+  proposals INTEGER NOT NULL DEFAULT 0,
+  input_tokens INTEGER NOT NULL DEFAULT 0,
+  output_tokens INTEGER NOT NULL DEFAULT 0,
+  error TEXT
+);
+CREATE UNIQUE INDEX vault_runs_lock ON vault_runs (root) WHERE ended IS NULL;
+CREATE INDEX vault_runs_root ON vault_runs (root, kind, started);
+`,
+  },
 ];
 
 const latestMigration = MIGRATIONS.at(-1);

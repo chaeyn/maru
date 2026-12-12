@@ -1037,7 +1037,22 @@ export const VAULT_TOOLS = [
 export const vaultTool = oneOf(VAULT_TOOLS);
 export type VaultTool = Infer<typeof vaultTool>;
 
-export const vaultStatus = object({ path: filePath, git: boolean, notes: count });
+export const vaultRun = object(
+  {
+    kind: oneOf(["tidy", "lint"] as const),
+    started: timestamp,
+    ended: timestamp,
+    seen: count,
+    written: count,
+    proposals: count,
+    inputTokens: count,
+    outputTokens: count,
+  },
+  { error: string({ min: 1, max: 2000 }) },
+);
+export type VaultRun = Infer<typeof vaultRun>;
+
+export const vaultStatus = object({ path: filePath, git: boolean, notes: count }, { lastRun: vaultRun });
 export type VaultStatus = Infer<typeof vaultStatus>;
 
 export const PLUGIN_SOURCES = ["catalog", "folder"] as const;
