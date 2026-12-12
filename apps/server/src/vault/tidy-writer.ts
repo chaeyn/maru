@@ -91,8 +91,8 @@ function targetsOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-function shortTitle(title: string): string {
+export function shortTitle(title: string, fallback = "Proposal"): string {
   const clean = title.replace(UNSAFE_NAME, " ").replace(/\s+/gu, " ").trim().replace(/^\.+/u, "");
   const cut = clean.length > TITLE_MAX ? clean.slice(0, TITLE_MAX).trimEnd() : clean;
-  return cut.length === 0 ? "Proposal" : cut;
+  return cut.length === 0 ? fallback : cut;
 }

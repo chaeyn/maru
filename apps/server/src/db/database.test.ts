@@ -188,8 +188,9 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
+        { version: 75, name: "vault_ingest" },
       ]);
-      expect(SCHEMA_VERSION).toBe(74);
+      expect(SCHEMA_VERSION).toBe(75);
       expect(tableNames(db).has("summary_chunks")).toBe(true);
       expect(tableNames(db).has("vault_notes")).toBe(true);
       expect(tableNames(db).has("vault_runs")).toBe(true);
@@ -447,6 +448,7 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
+        { version: 75, name: "vault_ingest" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -720,6 +722,7 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
+        { version: 75, name: "vault_ingest" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

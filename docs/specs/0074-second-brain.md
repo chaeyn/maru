@@ -167,6 +167,11 @@ One server job per vault. It is not a routine: it has no conversation, no run ca
 - **Conversations.** A conversation with at least 10 new rows from the person and the bot, idle for 6 hours, gets a summary note in `Notes/Conversations/<bot name>/` with the date, the conversation id in `conversation:` front matter, and the date range of the rows it covers. The same rows that capture (spec 0062) reads, and no others: no Worker transcripts, quick chats, or hidden hand-off rows.
 - Text sent to the model and text written to the vault pass the same redaction as stored tool output (`apps/server/src/tools/redact.ts`). The prompt forbids secrets and other people's data beyond what a task needs, as in spec 0004.
 - At most 20 items per run, oldest first.
+- The step is `ingestStep` in `apps/server/src/vault/ingest.ts`. Raw files are tracked by `tidied_version` and conversations by a cursor in `vault_ingest` ([ADR 0041](../adr/0041-vault-ingest-cursors.md)). Only Markdown files under `raw/` are read for now, because the index holds only notes.
+- A raw file in a private folder is never work. A raw file from a local-only source, or one with no body, is marked handled without a model call, since its title and path alone make no summary.
+- A changed raw file rewrites its summary in place while the job owns it. Once someone edited the summary, the new text becomes an `edit` proposal.
+- Conversations of kind `main`, `briefing`, and `team` are read. A part sent to the model is at most 12 000 characters; the rest waits for the next run.
+- An answer that does not parse, or a failed model call, fails the run, so the backoff of §5.1 applies. Each call is metered with the usage kind `catch-up` until a vault usage kind exists.
 
 #### 5.3 Integrate
 
