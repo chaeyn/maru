@@ -47,7 +47,7 @@ The setting `vault.path` in the `settings` table holds the absolute path of the 
 - `vault.status` returns `{ path, git, notes, lastRun? }`: the folder, whether changes are committed, how many notes the index holds, and the last tidy or lint run once one has ended (spec 0074 §5.6).
 - When the vault is in a git repository, Maru adds `.trash/` to that repository's `info/exclude`, so trashed notes are never committed.
 
-`maru vault` prints the status with the last tidy run (spec 0074 §5.6), and `maru vault use <folder> [--init-git]` switches.
+`maru vault` prints the status with the last tidy run (spec 0074 §5.6), and `maru vault use <folder> [--init-git] [--bring]` switches. `--bring` is spec 0074 §1 (`vault.use` takes `bring?`).
 
 ### 2. Files and the index
 
@@ -169,7 +169,7 @@ Every bot gets the skills from [`obsidianmd/obsidian-skills`](https://github.com
 | Method | Params | Result |
 | --- | --- | --- |
 | `vault.status` | none | `{ path, git, notes, lastRun? }` |
-| `vault.use` | `{ path, key }`, `initGit?` | `{ path, git, notes }` |
+| `vault.use` | `{ path, key }`, `initGit?`, `bring?` | `{ path, git, notes }` |
 | `vault.call` | `{ tool, arguments }`, `author?` | `{ result }` |
 
 `vault.call` runs one notes tool in the daemon. `maru mcp` uses it, and passes the bot's name from the MCP request as `author`. A bot's turn token cannot call `vault.*`; a bot reaches the vault through `connector_call`, where move and delete ask first (§4).

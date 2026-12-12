@@ -4,10 +4,11 @@ import type { VaultStatus } from "@chaeyn/maru-protocol";
 import { UsageError } from "../daemon/errors.js";
 import { callMethod } from "./client.js";
 
-export type VaultArgs = { readonly action: "status" } | { readonly action: "use"; readonly path: string; readonly initGit: boolean };
+export type VaultArgs = { readonly action: "status" } | { readonly action: "use"; readonly path: string; readonly initGit: boolean; readonly bring: boolean };
 
 export const VAULT_USAGE = `  vault                                print the notes vault folder
-  vault use <folder> [--init-git]      use an existing folder as the notes vault
+  vault use <folder> [--init-git] [--bring]
+                                       use an existing folder as the notes vault; --bring copies the current notes into it
 `;
 
 export function parseVaultArgs(argv: readonly string[], cwd: string = process.cwd()): VaultArgs {
@@ -16,20 +17,25 @@ export function parseVaultArgs(argv: readonly string[], cwd: string = process.cw
     if (rest.length > 0) throw new UsageError("maru vault takes no arguments");
     return { action: "status" };
   }
-  if (action !== "use") throw new UsageError("usage: maru vault | maru vault use <folder> [--init-git]");
+  if (action !== "use") throw new UsageError("usage: maru vault | maru vault use <folder> [--init-git] [--bring]");
   let path: string | undefined;
   let initGit = false;
+  let bring = false;
   for (const token of rest) {
     if (token === "--init-git") {
       initGit = true;
+      continue;
+    }
+    if (token === "--bring") {
+      bring = true;
       continue;
     }
     if (token.startsWith("-")) throw new UsageError(`unknown option ${token}`);
     if (path !== undefined) throw new UsageError("give one folder");
     path = token;
   }
-  if (path === undefined || path.length === 0) throw new UsageError("usage: maru vault use <folder> [--init-git]");
-  return { action: "use", path: isAbsolute(path) ? path : resolve(cwd, path), initGit };
+  if (path === undefined || path.length === 0) throw new UsageError("usage: maru vault use <folder> [--init-git] [--bring]");
+  return { action: "use", path: isAbsolute(path) ? path : resolve(cwd, path), initGit, bring };
 }
 
 export async function runVault(args: VaultArgs, socketPath: string, env?: NodeJS.ProcessEnv): Promise<string> {
@@ -37,7 +43,7 @@ export async function runVault(args: VaultArgs, socketPath: string, env?: NodeJS
   const status = await callMethod(
     socketPath,
     "vault.use",
-    { path: args.path, key: randomUUID(), ...(args.initGit ? { initGit: true } : {}) },
+    { path: args.path, key: randomUUID(), ...(args.initGit ? { initGit: true } : {}), ...(args.bring ? { bring: true } : {}) },
     undefined,
     env,
   );

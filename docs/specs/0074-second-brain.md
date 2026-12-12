@@ -39,7 +39,7 @@ The vault of spec 0052 becomes the person's second brain. Every bot finds a note
 
 There is still one vault per server (spec 0052 §1). The person points Maru at the vault they already keep with `maru vault use <folder>`.
 
-- `maru vault use <folder> --bring` also copies the notes of the current vault into the new one. Each bot's memory follows the switch as in spec 0052 §6. Every other note is copied to the same path. When that path exists with different content, the copy is written as `<name> (from <old vault folder name>).md`. A note with the same bytes at the same path is skipped, so the step can run again. The old vault is left as it is. The copy is one commit with the author `Maru`.
+- `maru vault use <folder> --bring` also copies the notes of the current vault into the new one. Each bot's memory follows the switch as in spec 0052 §6. Every other note is copied to the same path. When that path exists with different content, the copy is written as `<name> (from <old vault folder name>).md`. A note with the same bytes at the same path is skipped, so the step can run again. The old vault is left as it is. The copy is one commit with the author `Maru`. Only Markdown notes are copied, plus each memory folder's `.maru-bot` marker so the bot keeps its folder. A folder that contains the current vault, or sits inside it, is refused before anything changes. When the renamed copy exists with other bytes, the next free `<name> (from <old vault folder name> 2).md` is used.
 - Maru never deletes a note on its own. Tidying (§5) changes what it reads, never what is stored. A note leaves the vault only through `delete_document` with approval, which moves it to `.trash/`.
 - The vault stays plain Markdown with front matter. Task notes keep their front matter (`status`, `date`).
 
@@ -221,7 +221,7 @@ For a person who runs a separate notes stack with its own search command, vector
 1. `maru vault use <their vault> --bring` (§1). The default vault's notes and each bot's memory move in.
 2. The index builds on open (§4.1). `maru vault` shows the note count, which must equal the stack's count.
 3. If semantic search stays: `maru vault embeddings <url>` with the existing embeddings server.
-4. Compare: `scripts/vault-compare.mjs <file>` reads questions and the note paths the old stack returned for each (recorded before it is turned off), runs `search_documents`, and prints hits in the top 5 for each. Maru must find at least what the old stack found. The file is private and lives outside the repository. The repository holds a synthetic set of 30 English and Korean questions that the same script runs in `npm run check`.
+4. Compare: `node scripts/vault-compare.mjs <file> --vault <folder>` (needs `npm run build` first) reads a JSON file `{ "questions": [{ "question", "expected": ["path.md"] }] }`: questions and the note paths the old stack returned for each (recorded before it is turned off), runs `search_documents`, and prints hits in the top 5 for each. Maru must find at least what the old stack found. The file is private and lives outside the repository. The repository holds a synthetic set of 30 English and Korean questions with 30 invented notes in `apps/server/bench/vault-compare/`. A test runs the same script on it in `npm run check`. The script exits 1 when any expected path is missing from the top 5.
 5. Remove the old search command from bot instructions and skills.
 6. Stop the cron batches, then the old MCP server. Keep the embeddings server only if step 3 was done. The old vector store can stop.
 

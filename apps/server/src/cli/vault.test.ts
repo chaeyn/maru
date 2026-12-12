@@ -9,8 +9,10 @@ describe("maru vault", () => {
       action: "use",
       path: "/home/test-box/notes",
       initGit: true,
+      bring: false,
     });
-    expect(parseVaultArgs(["use", "/vaults/test-box"])).toEqual({ action: "use", path: "/vaults/test-box", initGit: false });
+    expect(parseVaultArgs(["use", "/vaults/test-box"])).toEqual({ action: "use", path: "/vaults/test-box", initGit: false, bring: false });
+    expect(parseVaultArgs(["use", "/vaults/test-box", "--bring"])).toEqual({ action: "use", path: "/vaults/test-box", initGit: false, bring: true });
   });
 
   it("refuses a missing folder and unknown options", () => {

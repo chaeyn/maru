@@ -704,7 +704,7 @@ const HANDLERS: { readonly [M in MethodName]?: Handler<M> } = {
     return {};
   },
   "vault.status": (services) => vaultHost(services).status(),
-  "vault.use": (services, _caller, params) => vaultHost(services).use(params.path, params.initGit === true),
+  "vault.use": (services, _caller, params) => vaultHost(services).use(params.path, params.initGit === true, params.bring === true),
   "vault.call": (services, _caller, params) => vaultCall(services, params),
   "document.import": ({ db, now, hub, dataDir }, _caller, params) => documentImport(db, dataDir, now, hub, params),
   "app.version": () => ({
