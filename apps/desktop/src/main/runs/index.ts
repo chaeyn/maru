@@ -21,7 +21,7 @@ import { registerCandidatesIpc, spawnSsh } from './candidates-ipc'
 import { registerRunsIpc } from './ipc'
 import { TERMINAL_UPLOAD_TIMEOUT_MS } from './terminalDrop'
 
-export interface RunsHost {
+interface RunsHost {
   readonly settings?: WorkspacesStore
   readonly log?: Pick<MainLog, 'warn' | 'info'>
 }

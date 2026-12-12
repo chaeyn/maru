@@ -24,10 +24,7 @@ const PUSH_LIMIT = 1_048_576
 const SYNC_BATCH = 100
 const SYNC_PASSES = 5
 
-export type DocumentsCaller = <M extends MethodName>(
-  method: M,
-  params: Params<M>,
-) => Promise<Result<M>>
+type DocumentsCaller = <M extends MethodName>(method: M, params: Params<M>) => Promise<Result<M>>
 
 export type DocumentsUpload = (file: {
   name: string
@@ -35,7 +32,7 @@ export type DocumentsUpload = (file: {
   data: Uint8Array
 }) => Promise<void>
 
-export type DocumentsSyncOptions = {
+type DocumentsSyncOptions = {
   root: string
   call: DocumentsCaller
   upload?: DocumentsUpload

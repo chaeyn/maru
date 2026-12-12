@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog'
 import * as RadioGroup from '@radix-ui/react-radio-group'
 import { useId, useState } from 'react'
 import type { Routine } from '../../shared/assistant'
@@ -11,7 +10,7 @@ import {
   type RoutineEditor,
   type RoutineScheduleDraft,
 } from '../../shared/routine-schedule'
-import { useAssistant, usePortalContainer } from './context'
+import { useAssistant } from './context'
 import { Icon } from './icons'
 import { useT, type MessageKey } from '../i18n'
 
@@ -333,107 +332,6 @@ export function ScheduleFields({
     case 'readonly':
       return <p className="schedule-editor-note">{editor.reason}</p>
   }
-}
-
-const DIALOG_HINT: Record<RoutineEditor['kind'], MessageKey> = {
-  weekly: 'work.schedule.hint.weekly',
-  interval: 'work.schedule.hint.interval',
-  once: 'work.schedule.hint.once',
-  readonly: 'work.schedule.hint.readonly',
-}
-
-type DialogProps = {
-  routine: Routine
-  open: boolean
-  onOpenChange(open: boolean): void
-  onSaved?(scheduleLabel: string): void
-  onError?(error: string): void
-}
-
-export function ScheduleEditorDialog({
-  routine,
-  open,
-  onOpenChange,
-  onSaved,
-  onError,
-}: DialogProps) {
-  const t = useT()
-  const { store } = useAssistant()
-  const container = usePortalContainer()
-  const editor = routineEditorFor(routine)
-  const [draft, setDraft] = useState(() => initialDraft(routine, editor))
-  const [saving, setSaving] = useState(false)
-  const [localError, setLocalError] = useState<string | null>(null)
-
-  const setOpen = (next: boolean) => {
-    if (next) {
-      setDraft(initialDraft(routine, editor))
-      setLocalError(null)
-    }
-    onOpenChange(next)
-  }
-
-  const save = () => {
-    const built = buildScheduleInput(editor, draft, Date.now())
-    if (!built.ok) {
-      setLocalError(built.error)
-      return
-    }
-    setSaving(true)
-    setLocalError(null)
-    onSaved?.(built.schedule)
-    void store.updateRoutineSchedule(routine.id, built.input).then((result) => {
-      setSaving(false)
-      if (!result.ok) {
-        onError?.(result.error)
-        setLocalError(result.error)
-        return
-      }
-      onOpenChange(false)
-    })
-  }
-
-  return (
-    <Dialog.Root open={open} onOpenChange={(next) => !saving && setOpen(next)}>
-      <Dialog.Portal container={container}>
-        <Dialog.Overlay className="scrim" data-align="center" />
-        <Dialog.Content className="schedule-editor-dialog">
-          <Dialog.Title className="schedule-editor-dialog-title">
-            {t('work.schedule.editTitle', { name: routine.name })}
-          </Dialog.Title>
-          <Dialog.Description className="schedule-editor-dialog-description">
-            {editor.kind === 'weekly'
-              ? t('work.schedule.hint.weeklyIn', { tz: draft.weekly.tz })
-              : t(DIALOG_HINT[editor.kind])}
-          </Dialog.Description>
-          <ScheduleFields editor={editor} draft={draft} disabled={saving} onChange={setDraft} />
-          {localError && (
-            <p className="schedule-editor-error" role="alert">
-              {localError}
-            </p>
-          )}
-          <div className="schedule-editor-dialog-actions">
-            <Dialog.Close asChild>
-              <button type="button" className="text-button" disabled={saving}>
-                {editor.kind === 'readonly' ? t('common.close') : t('common.cancel')}
-              </button>
-            </Dialog.Close>
-            {editor.kind !== 'readonly' && (
-              <button
-                type="button"
-                className="text-button"
-                data-variant="primary"
-                disabled={saving}
-                onClick={save}
-              >
-                {saving ? t('common.saving') : t('common.save')}
-              </button>
-            )}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
 }
 
 export function ScheduleEditorInline({

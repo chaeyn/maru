@@ -11,7 +11,7 @@ function hasAppModifier(event: KeyFields, platform: string): boolean {
   return isMac(platform) ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
 }
 
-export type GlobalAppShortcut =
+type GlobalAppShortcut =
   | { readonly type: 'palette' }
   | { readonly type: 'quick-chat' }
   | { readonly type: 'settings' }

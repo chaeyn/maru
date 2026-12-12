@@ -7,7 +7,7 @@ import type { AgentArgs } from "./agent-args.js";
 import { callMethod } from "./client.js";
 import { deviceIdFor } from "./device-ref.js";
 
-export { AGENT_USAGE, parseAgentArgs, type AgentArgs } from "./agent-args.js";
+export {  parseAgentArgs,  } from "./agent-args.js";
 
 const DETECT_TIMEOUT_MS = 30_000;
 const INSTALL_TIMEOUT_MS = 5 * 60 * 1000;

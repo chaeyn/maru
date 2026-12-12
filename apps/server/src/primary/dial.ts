@@ -41,7 +41,7 @@ export async function dialReach(reach: Reach, ssh?: string): Promise<Dialed> {
   });
 }
 
-export interface DeviceIdentity {
+interface DeviceIdentity {
   readonly device: string;
   readonly privateKey: KeyObject;
 }
@@ -99,6 +99,6 @@ export async function checkReach(
   }
 }
 
-export function movedText(moved: MovedTo): string {
+function movedText(moved: MovedTo): string {
   return `the main device moved to ${moved.name} on ${moved.at.slice(0, 10)}`;
 }

@@ -7,7 +7,7 @@ const USER_LIMIT = 20;
 const USER_CHARS = 2_000;
 const REASON_CHARS = 200;
 
-export interface ReviewHistoryItem {
+interface ReviewHistoryItem {
   readonly kind: string;
   readonly text: string;
 }

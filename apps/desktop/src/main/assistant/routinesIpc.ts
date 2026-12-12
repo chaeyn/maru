@@ -41,7 +41,7 @@ function text(value: unknown, max: number): string | null {
   return trimmed !== '' && trimmed.length <= max ? trimmed : null
 }
 
-export function parseRoutineDraft(raw: unknown): RoutineDraftInput | null {
+function parseRoutineDraft(raw: unknown): RoutineDraftInput | null {
   if (typeof raw !== 'object' || raw === null) return null
   const value = raw as Record<string, unknown>
   const agentId = text(value.agentId, 200)
@@ -52,7 +52,7 @@ export function parseRoutineDraft(raw: unknown): RoutineDraftInput | null {
   return { agentId, name, prompt, schedule }
 }
 
-export function parseRoutineEdit(raw: unknown): RoutineEditInput | null {
+function parseRoutineEdit(raw: unknown): RoutineEditInput | null {
   if (typeof raw !== 'object' || raw === null) return null
   const value = raw as Record<string, unknown>
   const id = text(value.id, 200)

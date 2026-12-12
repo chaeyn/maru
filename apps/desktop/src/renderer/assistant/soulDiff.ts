@@ -9,18 +9,18 @@ export interface DiffRow {
   readonly segments?: readonly DiffSegment[]
 }
 
-export type DiffBlock =
+type DiffBlock =
   | { readonly kind: 'row'; readonly row: DiffRow }
   | { readonly kind: 'collapsed'; readonly rows: readonly DiffRow[] }
 
-export interface TextDiff {
+interface TextDiff {
   readonly rows: readonly DiffRow[]
   readonly blocks: readonly DiffBlock[]
   readonly added: number
   readonly removed: number
 }
 
-export interface DiffOptions {
+interface DiffOptions {
   readonly context?: number
   readonly minCollapse?: number
 }

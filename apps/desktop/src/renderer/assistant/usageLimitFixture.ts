@@ -1,7 +1,7 @@
 import type { Agent, Message, RunAttempt, Session } from '../../shared/assistant'
 import { mainSessionKey } from '../../shared/assistant'
 
-export type UsageLimitFixture = {
+type UsageLimitFixture = {
   agents: Agent[]
   sessions: Session[]
   transcripts: Record<string, Message[]>

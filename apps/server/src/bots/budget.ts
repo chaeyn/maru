@@ -3,13 +3,13 @@ import { selectFacts } from "../memory/items.js";
 export const TURN_BUDGET_CHARS = 20_000;
 export const PROFILE_SOFT_CAP = 4_000;
 export const FACTS_CAP = 12_000;
-export const FACTS_OVER_CAP_LINE = "facts.md is over its cap; consolidate it.";
+const FACTS_OVER_CAP_LINE = "facts.md is over its cap; consolidate it.";
 export function factsOverCapMessage(length: number): string {
   return `facts.md would be ${String(length)} characters, over the 12 000 cap. Move items that are no longer needed to superseded.md or merge them, then write again.`;
 }
 export const RECALL_ROOM = 600;
 
-export interface BudgetParts {
+interface BudgetParts {
   readonly instructions: string;
   readonly profile: string;
   readonly facts: string;
@@ -18,7 +18,7 @@ export interface BudgetParts {
   readonly commands: string;
 }
 
-export interface FittedBudget {
+interface FittedBudget {
   readonly instructions: string;
   readonly profile: string;
   readonly facts: string;

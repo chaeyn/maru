@@ -24,7 +24,7 @@ export const IMPORT_UPLOAD_LIMIT_BYTES = 2 * 1024 * 1024 * 1024;
 
 export const IMPORT_UPLOAD_TTL_MS = 10 * 60 * 1000;
 
-export const UPLOAD_DEVICE_PREFIX = "upload:";
+const UPLOAD_DEVICE_PREFIX = "upload:";
 
 export const UPLOAD_BUNDLE_NAME = "bundle.zip";
 
@@ -178,7 +178,7 @@ export interface ImportRouteContext {
   readonly limit?: number;
 }
 
-export class UploadLimitError extends Error {
+class UploadLimitError extends Error {
   constructor() {
     super("upload is over the limit");
     this.name = "UploadLimitError";

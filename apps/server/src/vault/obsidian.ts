@@ -6,25 +6,25 @@ import { formatDate } from "./moment.js";
 export const LINK_FORMATS = ["shortest", "relative", "absolute"] as const;
 export type LinkFormat = (typeof LINK_FORMATS)[number];
 
-export interface DailyNoteSettings {
+interface DailyNoteSettings {
   readonly folder: string;
   readonly format: string;
   readonly template: string;
 }
 
-export interface TemplateSettings {
+interface TemplateSettings {
   readonly folder: string;
   readonly dateFormat: string;
   readonly timeFormat: string;
 }
 
-export interface ObsidianSettings {
+interface ObsidianSettings {
   readonly linkFormat: LinkFormat;
   readonly daily: DailyNoteSettings;
   readonly templates: TemplateSettings;
 }
 
-export interface TemplateValues {
+interface TemplateValues {
   readonly title: string;
   readonly date: Date;
   readonly dateFormat: string;

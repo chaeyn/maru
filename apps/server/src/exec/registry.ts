@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 
 export type ExecCancel = { readonly by: "reply"; readonly text: string } | { readonly by: "skip" };
 
-export interface LiveExec {
+interface LiveExec {
   readonly id: string;
   readonly device: string;
   readonly joined: boolean;
@@ -27,7 +27,7 @@ function registry(db: DatabaseSync): Map<string, LiveExec> {
   return created;
 }
 
-export type ExecEntry = Pick<LiveExec, "id" | "device" | "joined" | "sshAlias"> &
+type ExecEntry = Pick<LiveExec, "id" | "device" | "joined" | "sshAlias"> &
   Partial<Pick<LiveExec, "conversation" | "turn">>;
 
 export function openExec(db: DatabaseSync, entry: ExecEntry): LiveExec {
@@ -68,7 +68,7 @@ export function cancelExec(db: DatabaseSync, id: string, cancel: ExecCancel): bo
   return true;
 }
 
-export function waitingExecs(db: DatabaseSync, conversation: string): LiveExec[] {
+function waitingExecs(db: DatabaseSync, conversation: string): LiveExec[] {
   return [...registry(db).values()].filter((live) => live.conversation === conversation && live.cancel === null);
 }
 

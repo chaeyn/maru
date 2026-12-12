@@ -10,7 +10,7 @@ import {
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type UsageIpcDeps = {
+type UsageIpcDeps = {
   ipc: IpcMainLike
   getWindow: () => {
     isDestroyed(): boolean
@@ -23,7 +23,7 @@ export type UsageIpcDeps = {
 
 const REASON_MAX = 200
 
-export function usageReason(error: unknown): string {
+function usageReason(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
   const cleaned = message
     .replace(/(?:^|\s)(?:[A-Za-z]:)?[/\\][^\s]+/g, ' ')

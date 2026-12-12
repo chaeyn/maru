@@ -18,7 +18,7 @@ const PARTICLES = [
 const HANGUL = /^[가-힣]+$/;
 const CJK = /[぀-ヿ㐀-鿿가-힣]/;
 
-export function words(text: string): string[] {
+function words(text: string): string[] {
   const raw = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const kept = informative(raw);
   return kept.length > 0 ? kept : raw;

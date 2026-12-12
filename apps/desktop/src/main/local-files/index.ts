@@ -3,7 +3,7 @@ import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { registerLocalFilesIpc, type MediaResult } from './ipc'
 import { placeOpenCopy } from './cache'
 
-export type RegisterLocalFilesDeps = {
+type RegisterLocalFilesDeps = {
   getWindow: () => BrowserWindow | null
   serverMedia?: (ref: string) => Promise<MediaResult>
   cacheDir?: string
@@ -61,6 +61,4 @@ export function registerLocalFiles(deps: RegisterLocalFilesDeps): () => void {
   })
 }
 
-export { registerLocalFilesIpc } from './ipc'
-export { resolveLocalFile, resolveLocalPath } from './paths'
 export { readLocalImageBytes } from './image-bytes'

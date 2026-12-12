@@ -11,13 +11,13 @@ import { MethodError } from "../protocol/errors.js";
 import type { Caller } from "../protocol/dispatch.js";
 import { CHECK_IN_PROMPT, followUpPrompt, greetingPrompt, skillNoticePrompt } from "./prompts.js";
 
-export const WAITING_LIMIT = 10;
-export const MINUTE_MS = 60_000;
-export const MAX_AHEAD_MS = 30 * 24 * 60 * MINUTE_MS;
+const WAITING_LIMIT = 10;
+const MINUTE_MS = 60_000;
+const MAX_AHEAD_MS = 30 * 24 * 60 * MINUTE_MS;
 const KEPT_MS = 30 * 24 * 60 * MINUTE_MS;
 const SKIPPED_KEPT_MS = 400 * 24 * 60 * MINUTE_MS;
 const LIST_LIMIT = 1000;
-export const CHECK_IN_QUIET_MAX_MS = 24 * 60 * MINUTE_MS;
+const CHECK_IN_QUIET_MAX_MS = 24 * 60 * MINUTE_MS;
 
 const COLUMNS = "id, bot_id, conversation_id, kind, due_at, note, state, turn_id, created_at";
 

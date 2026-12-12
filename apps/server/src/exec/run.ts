@@ -5,8 +5,8 @@ import type { ExecHost, ShellRun } from "./host.js";
 import { tailOf } from "./output.js";
 import { NO_FOLDER_EXIT, NO_FOLDER_MARK, NOT_FOUND_EXIT, NOT_FOUND_MARK, STDIN_FAILED_MARK, STDIN_LARGE_MARK, execScript, pipedScript } from "./script.js";
 
-export const EXEC_SESSION = "maru-exec";
-export const PANE_TAIL_LINES = 200;
+const EXEC_SESSION = "maru-exec";
+const PANE_TAIL_LINES = 200;
 
 const PANE_TIMEOUT_HINT = ". The person did not answer in the terminal. Ask them in chat instead of opening the terminal again.";
 const POLL_MS = 500;
@@ -21,7 +21,7 @@ export interface ExecRequest {
   readonly signal?: AbortSignal;
 }
 
-export interface PaneOptions {
+interface PaneOptions {
   readonly onTarget: (tmux: string) => void;
   readonly pollMs?: number;
   readonly wait?: (ms: number) => Promise<void>;

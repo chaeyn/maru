@@ -8,7 +8,7 @@ import type { AgentConversation } from "./pool.js";
 
 const TURN_SESSION_SUFFIX = "6d6172757475";
 
-export type SdkTurn = {
+type SdkTurn = {
   readonly key: string;
   readonly account: string;
   readonly cwd: string;
@@ -108,7 +108,7 @@ async function keepSession(turn: SdkTurn, id: string, sent: readonly string[], c
   if (replaced !== undefined && replaced.id !== id) await dropSession(replaced.id);
 }
 
-export function dropSession(id: string): Promise<void> {
+function dropSession(id: string): Promise<void> {
   return removeFiles((name) => name === id || name === `${id}.jsonl`);
 }
 

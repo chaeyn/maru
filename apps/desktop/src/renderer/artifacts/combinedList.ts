@@ -30,7 +30,7 @@ export type ArtifactChoice =
       readonly documentId: string
     }
 
-export type ArtifactChoiceScope = 'account' | { readonly conversationId: string | null }
+type ArtifactChoiceScope = 'account' | { readonly conversationId: string | null }
 
 export function artifactChoices(input: {
   readonly files: readonly ListedArtifact[]

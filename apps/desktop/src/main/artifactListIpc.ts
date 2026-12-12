@@ -9,7 +9,7 @@ import { createArtifactList, type ArtifactListDeps } from './artifactList'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ArtifactListIpcDeps = ArtifactListDeps & {
+type ArtifactListIpcDeps = ArtifactListDeps & {
   ipc: IpcMainLike
   getWindow: () => { isDestroyed(): boolean; webContents: unknown } | null
 }

@@ -4,7 +4,7 @@ import type { UpdaterService } from './service'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type UpdaterIpcDeps = {
+type UpdaterIpcDeps = {
   ipc: IpcMainLike
   updater: UpdaterService
   getWindow: () => BrowserWindow | null

@@ -9,9 +9,9 @@ import { t } from '../../i18n'
 
 const FENCE = /^---[ \t]*$/
 
-export type FrontMatterRow = { readonly key: string; readonly value: string }
+type FrontMatterRow = { readonly key: string; readonly value: string }
 
-export type FrontMatterValue =
+type FrontMatterValue =
   | { readonly ok: true; readonly rows: readonly FrontMatterRow[] }
   | { readonly ok: false; readonly message: string }
 

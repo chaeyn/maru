@@ -7,7 +7,7 @@ import { workerEngineName } from "../engines/followers.js";
 import { MethodError } from "../protocol/errors.js";
 import { claudeLimitFromUsage, claudeUsageLeft } from "../providers/agent/usage.js";
 
-export type ClaudeAccount = Extract<Account, { kind: "subscription" }> & { readonly engine: "claude" };
+type ClaudeAccount = Extract<Account, { kind: "subscription" }> & { readonly engine: "claude" };
 
 export const ACCOUNT_ON_PRIMARY = "A Worker with an account runs on the main device for now, where the account folders are.";
 

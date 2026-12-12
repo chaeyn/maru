@@ -31,7 +31,7 @@ import { CLAUDE_RATE_LIMIT_META, claudeLimitFromRateLimit, claudeLimitMessage, c
 
 const SOCKET_MODE = 0o600;
 
-export const STATUS_TIMEOUT_MS = 15_000;
+const STATUS_TIMEOUT_MS = 15_000;
 
 let statusTimeoutMs: number | null = null;
 
@@ -39,13 +39,13 @@ export function setAgentStatusTimeoutMs(next: number | null): void {
   statusTimeoutMs = next;
 }
 
-export function statusTimeoutText(ms: number): string {
+function statusTimeoutText(ms: number): string {
   const amount =
     ms >= 1_000 ? `${String(Math.round(ms / 1_000))}s` : `${String(ms)}ms`;
   return `the engine did not answer the status check in ${amount}`;
 }
-export const WRITING_BEAT_MS = 20_000;
-export const WRITING_MAX_MS = 15 * 60_000;
+const WRITING_BEAT_MS = 20_000;
+const WRITING_MAX_MS = 15 * 60_000;
 
 let writingBeatMs: number | null = null;
 
@@ -65,7 +65,7 @@ const STDERR_SETTLE_MS = 100;
 const KILL_AFTER_MS = 1_000;
 const QUIET_MS = 50;
 
-export type AgentLogFields = Readonly<Record<string, string | number>>;
+type AgentLogFields = Readonly<Record<string, string | number>>;
 type AgentLog = (level: "info" | "error", event: string, fields: AgentLogFields) => void;
 
 const quiet: AgentLog = () => undefined;
@@ -79,7 +79,7 @@ export function agentLog(level: "info" | "error", event: string, fields: AgentLo
   log(level, event, fields);
 }
 
-export type AgentTurn = {
+type AgentTurn = {
   readonly stopReason: string;
   readonly text: string;
   readonly usage: Usage | null;
@@ -193,7 +193,7 @@ function nextUse(): number {
   return useCount;
 }
 
-export function enqueue<T>(
+function enqueue<T>(
   key: string,
   body: () => Promise<T>,
 ): Promise<T> {

@@ -3,7 +3,7 @@ import { isAbsolute } from "node:path";
 
 export type PathCapture = (env: NodeJS.ProcessEnv) => Promise<string | undefined>;
 
-export const CAPTURE_TIMEOUT_MS = 5_000;
+const CAPTURE_TIMEOUT_MS = 5_000;
 export const SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
 
 const FALLBACK_SHELL = "/bin/sh";

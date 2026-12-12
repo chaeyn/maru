@@ -80,4 +80,4 @@ Marks live in `apps/desktop/src/renderer/assistant/marks/vendor/provider/`. `pro
 
 ## Sidebar
 
-`SubscriptionsRail` is not mounted. The sidebar footer keeps the account chip. Opening Models uses the existing settings section id `account`, labeled Models.
+The sidebar footer keeps the account chip. Opening Models uses the existing settings section id `account`, labeled Models.

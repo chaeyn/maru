@@ -4,9 +4,9 @@ import { findPane } from './splitTree'
 import type { ZoomStep } from './workspaceKeys'
 import { getPaneZoom, getWorkspaceState, setPaneZoom } from './workspaceStore'
 
-export { matchZoomKey, type ZoomStep } from './workspaceKeys'
+export { matchZoomKey } from './workspaceKeys'
 
-export type ZoomTarget =
+type ZoomTarget =
   | { readonly kind: 'pane'; readonly paneId: string }
   | { readonly kind: 'window' }
   | { readonly kind: 'browser' }

@@ -7,9 +7,9 @@ import {
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ImageFileBytes = { ok: true; bytes: Buffer } | { ok: false; error: string }
+type ImageFileBytes = { ok: true; bytes: Buffer } | { ok: false; error: string }
 
-export type ClipboardIpcDeps = {
+type ClipboardIpcDeps = {
   readonly ipc: IpcMainLike
   readonly clipboard: Pick<Clipboard, 'writeText' | 'readText'>
   readonly getWindow: () => BrowserWindow | null

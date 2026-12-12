@@ -2,9 +2,7 @@ import type { ModelContent, ModelRequest } from "../types.js";
 import { newTurnFrom } from "../turn-input.js";
 import { fileLines, imageBlocks, imageNameLines, type PromptBlock } from "./image-part.js";
 
-export type TextBlock = { readonly type: "text"; readonly text: string };
-
-export type { PromptBlock } from "./image-part.js";
+;
 
 export function promptBlocks(request: ModelRequest, images: boolean, from = 0): PromptBlock[] {
   const blocks: PromptBlock[] = [];

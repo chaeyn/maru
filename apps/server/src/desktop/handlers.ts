@@ -7,7 +7,7 @@ import { remoteDesktop, remoteDeviceOf, startRemoteDesktop } from "./remote.js";
 import { spawnRunner, type CommandRunner } from "./runner.js";
 import type { DesktopContext } from "./session.js";
 
-export function desktopContext(
+function desktopContext(
   services: Pick<Services, "dataDir" | "now" | "db"> & { readonly desktopRun?: CommandRunner; readonly platform?: NodeJS.Platform },
 ): DesktopContext {
   return {

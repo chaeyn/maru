@@ -36,7 +36,7 @@ export function setRefreshInFlight(db: DatabaseSync, id: string, live: boolean):
   else ids.delete(id);
 }
 
-export type StoredModel = {
+type StoredModel = {
   readonly id: string;
   readonly label: string | null;
   readonly efforts: readonly string[];

@@ -74,7 +74,7 @@ export type OpenAccess = {
   readonly accessHash: string;
 };
 
-export type IssuedTokens = {
+type IssuedTokens = {
   readonly accessToken: string;
   readonly refreshToken: string;
   readonly expiresIn: number;

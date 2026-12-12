@@ -9,7 +9,7 @@ export function runOf(value: unknown): RunCard | null {
   return parsed.ok ? parsed.value : null;
 }
 
-export interface StoredRunCard {
+interface StoredRunCard {
   readonly messageId: string;
   readonly command: string;
   readonly binding: string;

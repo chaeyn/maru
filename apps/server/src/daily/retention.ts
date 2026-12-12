@@ -9,7 +9,7 @@ import { purgeTrashedDocuments } from "../documents/tree.js";
 
 export const WORKER_RETENTION_DAYS = 30;
 export const MEDIA_GRACE_HOURS = 24;
-export const DOCUMENT_RETENTION_DAYS = 30;
+const DOCUMENT_RETENTION_DAYS = 30;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;

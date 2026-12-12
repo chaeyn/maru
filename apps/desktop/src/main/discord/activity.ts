@@ -1,14 +1,14 @@
-export const DISCORD_DETAILS = 'Working with Maru Bots'
-export const DISCORD_STATE_IDLE = 'Idle'
-export const DISCORD_STATE_WORKING = 'Working'
-export const DISCORD_LARGE_IMAGE = 'maru'
-export const DISCORD_LARGE_TEXT = 'Maru'
-export const DISCORD_BUTTON_LABEL = 'Maru on GitHub'
-export const DISCORD_BUTTON_URL = 'https://github.com/chaeyn/maru'
+const DISCORD_DETAILS = 'Working with Maru Bots'
+const DISCORD_STATE_IDLE = 'Idle'
+const DISCORD_STATE_WORKING = 'Working'
+const DISCORD_LARGE_IMAGE = 'maru'
+const DISCORD_LARGE_TEXT = 'Maru'
+const DISCORD_BUTTON_LABEL = 'Maru on GitHub'
+const DISCORD_BUTTON_URL = 'https://github.com/chaeyn/maru'
 
 export const DISCORD_UPDATE_INTERVAL_MS = 15_000
 
-export type DiscordActivity = {
+type DiscordActivity = {
   details: typeof DISCORD_DETAILS
   state: typeof DISCORD_STATE_IDLE | typeof DISCORD_STATE_WORKING
   timestamps: { start: number }

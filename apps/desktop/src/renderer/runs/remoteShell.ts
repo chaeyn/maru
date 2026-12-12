@@ -5,7 +5,7 @@ import type { SessionKey } from '../../shared/runs'
 const OSC_MAX_CHARS = 4096
 export const HINT_GRACE_MS = 5000
 
-export interface OscEvent {
+interface OscEvent {
   readonly code: string
   readonly payload: string
 }
@@ -15,12 +15,12 @@ interface Hint<T> {
   readonly at: number
 }
 
-export interface RemoteHints {
+interface RemoteHints {
   readonly osc7: Hint<Osc7> | null
   readonly title: Hint<string> | null
 }
 
-export interface RemoteState {
+interface RemoteState {
   readonly shell: RemoteShell
   readonly since: number
 }

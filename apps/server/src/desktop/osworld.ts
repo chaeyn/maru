@@ -2,7 +2,7 @@ import type { TaskRecord } from "./session.js";
 
 export const OSWORLD_SUBSET = ["libreoffice_writer_save", "file_manager_open", "chromium_navigate"] as const;
 
-export type TaskSummary = {
+type TaskSummary = {
   readonly tasks: number;
   readonly successes: number;
   readonly rate: number;

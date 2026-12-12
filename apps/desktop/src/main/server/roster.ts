@@ -127,7 +127,7 @@ export function serverUnreadTotal(roster: ServerRoster): number {
   return serverSessions(roster).reduce((sum, session) => sum + session.unreadCount, 0)
 }
 
-export type ServerIndex = {
+type ServerIndex = {
   index: AssistantIndex
   unread: number
 }

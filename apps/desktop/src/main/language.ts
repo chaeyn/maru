@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { isLanguagePreference, resolveLanguage, type LanguagePreference } from '../shared/i18n/core'
 import { setCurrentLanguage } from '../shared/i18n'
 
-export type LanguageService = {
+type LanguageService = {
   preference(): LanguagePreference
   set(preference: LanguagePreference): boolean
 }

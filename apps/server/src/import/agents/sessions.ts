@@ -35,7 +35,7 @@ export interface ImportSessionPlan {
   readonly rows: readonly ImportSessionRow[];
 }
 
-export interface WriteSessionsInput {
+interface WriteSessionsInput {
   readonly db: DatabaseSync;
   readonly botId: string;
   readonly deviceId: string;

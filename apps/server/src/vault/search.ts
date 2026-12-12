@@ -4,7 +4,7 @@ import { terms } from "../memory/rank.js";
 import type { NoteIndex } from "./note-index.js";
 import type { Note } from "./note.js";
 
-export const INDEX_ROOT_SETTING = "vault.index.root";
+const INDEX_ROOT_SETTING = "vault.index.root";
 const LAYOUT_SETTING = "vault.layout.root";
 
 export interface SearchHit {

@@ -41,7 +41,7 @@ if [ "$os" = Linux ] && command -v loginctl >/dev/null 2>&1; then echo "linger $
 exit 0
 `
 
-export interface PlaceProbe {
+interface PlaceProbe {
   readonly os: string
   readonly node: string | null
   readonly npm: boolean
@@ -146,7 +146,7 @@ async function probeHost(host: PlaceHost, run: HostRun): Promise<PlaceProbe | st
   return run.probe
 }
 
-export function macHostRefusal(host: string): string {
+function macHostRefusal(host: string): string {
   return `${host} is a Mac. Install the Maru app there; it runs Maru Server.`
 }
 

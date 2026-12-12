@@ -10,12 +10,12 @@ import { cancelWorkerStream, hasWorkerDraft, streamWorkerDraft } from "./stream.
 import { transcriptTurnEnded } from "./transcript.js";
 import { readWorker } from "./workers.js";
 
-export const PANE_STREAM_MS = 250;
+const PANE_STREAM_MS = 250;
 const HISTORY_LINES = 400;
 const SCREEN_LINES = 40;
 const STORED_CHECK = 3;
 
-export interface PaneRun {
+interface PaneRun {
   readonly source: Pick<RunsSource, "tmux">;
   readonly target: TmuxTarget;
 }

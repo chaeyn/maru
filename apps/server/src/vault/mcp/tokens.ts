@@ -7,9 +7,9 @@ import { MethodError } from "../../protocol/errors.js";
 const TOKEN_PREFIX = "maru_mcp_";
 const TOKEN_PATTERN = /^maru_mcp_[A-Za-z0-9_-]{43}$/;
 
-export type McpScope = "read" | "write";
+type McpScope = "read" | "write";
 
-export interface McpTokenRecord {
+interface McpTokenRecord {
   readonly id: string;
   readonly name: string;
   readonly scope: McpScope;
@@ -18,7 +18,7 @@ export interface McpTokenRecord {
   readonly revoked: string | null;
 }
 
-export interface McpTokenAuth {
+interface McpTokenAuth {
   readonly id: string;
   readonly name: string;
   readonly scope: McpScope;

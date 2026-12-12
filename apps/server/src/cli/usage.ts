@@ -5,7 +5,7 @@ import { READ_TIMEOUT_MS } from "../usage/read.js";
 import { callMethod } from "./client.js";
 
 export const USAGE_CALL_TIMEOUT_MS = READ_TIMEOUT_MS + 15_000;
-export const USAGE_POLL_MS = 1_000;
+const USAGE_POLL_MS = 1_000;
 
 export const USAGE_COMMAND_USAGE =
   "  usage [--refresh]                    print each agent's plan usage, one line per device or account\n" +

@@ -38,7 +38,7 @@ export type BrowserDownloadRow = Pick<
   'id' | 'fileName' | 'savePath' | 'receivedBytes' | 'totalBytes' | 'state'
 >
 
-export type BrowserViewProps = {
+type BrowserViewProps = {
   paneId: string
   src?: string
   zoom?: number

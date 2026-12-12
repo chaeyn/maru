@@ -21,7 +21,7 @@ export type VoiceInputApi = Pick<
 
 export type VoiceInputDeps = { readonly api: VoiceInputApi; readonly capture: VoiceCapture }
 
-export type VoiceInput = {
+type VoiceInput = {
   getState(): VoiceInputState
   subscribe(listener: () => void): () => void
   onTranscript(listener: (text: string) => void): () => void

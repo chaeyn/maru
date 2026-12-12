@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 
 const OUTPUT_LIMIT = 1_048_576;
 
-export interface RunOptions {
+interface RunOptions {
   readonly input?: readonly Uint8Array[];
   readonly env: NodeJS.ProcessEnv;
   readonly timeoutMs: number;

@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MaruBridge } from '../../shared/bridge'
 import type { ConnectionApi } from '../../shared/connection'
 import type { WorkersApi } from '../../shared/jobs'
@@ -87,10 +79,6 @@ export const AGENT_SHORTCUT_COUNT = 9
 
 function isMac(platform: string): boolean {
   return platform === 'darwin'
-}
-
-export function hasModifier(event: KeyboardEvent | ReactKeyboardEvent, platform: string): boolean {
-  return isMac(platform) ? event.metaKey : event.ctrlKey
 }
 
 export function shortcutLabel(platform: string, key: string): string {

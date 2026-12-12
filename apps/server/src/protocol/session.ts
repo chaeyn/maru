@@ -20,7 +20,7 @@ export const SLOW_SOCKET_BYTES = 4 * 1024 * 1024;
 
 const DRAIN_CHECK_MS = 1_000;
 
-export interface Transport {
+interface Transport {
   send(text: string): void;
   close(code: number, reason: string): void;
   buffered(): number;

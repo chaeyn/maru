@@ -8,7 +8,7 @@ import { DIRECTORY_MODE } from "../../daemon/paths.js";
 import { AgentError, lastOutputLine } from "./error.js";
 
 export const ADAPTERS_DIRNAME = "engines";
-export const ADAPTER_INSTALL_TIMEOUT_MS = 5 * 60 * 1000;
+const ADAPTER_INSTALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 const INSTALL_PREFIX = ".install-";
 const OUTPUT_TAIL = 4096;

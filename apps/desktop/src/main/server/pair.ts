@@ -9,9 +9,9 @@ export type PairInput = {
   fetch: (url: string, init: RequestInit) => Promise<Response>
 }
 
-export type PairOutcome = { ok: true; device: string } | { ok: false; error: string }
+type PairOutcome = { ok: true; device: string } | { ok: false; error: string }
 
-export function pairUrl(url: string): string {
+function pairUrl(url: string): string {
   const parsed = new URL(url)
   parsed.protocol = parsed.protocol === 'wss:' ? 'https:' : 'http:'
   parsed.pathname = '/pair'

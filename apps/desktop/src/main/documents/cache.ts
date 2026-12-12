@@ -35,7 +35,7 @@ type DiskIndex = {
   applied: Record<string, number>
 }
 
-export type DocumentsCacheOptions = {
+type DocumentsCacheOptions = {
   mediaLimitBytes?: number
   now?: () => string
 }

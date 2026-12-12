@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 
-export type FakeProviderOptions = {
+type FakeProviderOptions = {
   registration?: boolean
   metadataDocument?: boolean
   scopes?: readonly string[]

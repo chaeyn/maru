@@ -11,7 +11,7 @@ async function writeAll(handle: FileHandle, bytes: Uint8Array): Promise<void> {
   }
 }
 
-export function decodePendingLog(bytes: Uint8Array): Uint8Array[] {
+function decodePendingLog(bytes: Uint8Array): Uint8Array[] {
   const view = Buffer.from(bytes)
   const updates: Uint8Array[] = []
   let offset = 0

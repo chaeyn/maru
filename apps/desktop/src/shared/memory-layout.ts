@@ -13,10 +13,10 @@ export type MemoryType =
   | 'shared'
 
 export const MEMORY_TURN_BUDGET_CHARS = 20_000
-export const MEMORY_PROFILE_SOFT_CAP_CHARS = 4_000
+const MEMORY_PROFILE_SOFT_CAP_CHARS = 4_000
 export const MEMORY_FACTS_SOFT_CAP_CHARS = 12_000
 export const MEMORY_RECALL_ROOM_CHARS = 600
-export const MEMORY_BUDGET_WARN_RATIO = 0.8
+const MEMORY_BUDGET_WARN_RATIO = 0.8
 
 export const MEMORY_CANONICAL = {
   profile: 'USER.md',
@@ -47,7 +47,7 @@ const ARTIFACT_LOGS = /^artifacts\/logs\/(.+)$/
 const ARTIFACT_CACHE = /^artifacts\/cache\/(.+)$/
 const SHARED_PATH = /^shared\/(.+)$/
 
-export type MemoryPathKind =
+type MemoryPathKind =
   | { readonly type: 'profile'; readonly canonical: true }
   | { readonly type: 'profile'; readonly canonical: false }
   | { readonly type: 'facts'; readonly canonical: true }
@@ -109,49 +109,7 @@ export function memoryTypeOfPath(name: string): MemoryType | null {
   return classifyMemoryPath(name)?.type ?? null
 }
 
-export function canonicalPathForType(type: MemoryType, detail?: string): string | null {
-  switch (type) {
-    case 'profile':
-      return MEMORY_CANONICAL.profile
-    case 'facts':
-      return MEMORY_CANONICAL.facts
-    case 'episodic':
-      return detail ? `memory/${detail}.md` : null
-    case 'history':
-      return MEMORY_CANONICAL.history
-    case 'site':
-      return detail ? `${MEMORY_TARGET.sitesDir}/${detail}.md` : null
-    case 'work':
-      return detail ?? null
-    case 'artifacts-code':
-      return detail ? `${MEMORY_TARGET.artifactsCode}/${detail}` : null
-    case 'artifacts-logs':
-      return detail ? `${MEMORY_TARGET.artifactsLogs}/${detail}` : null
-    case 'artifacts-cache':
-      return detail ? `${MEMORY_TARGET.artifactsCache}/${detail}` : null
-    case 'shared':
-      return detail ? `${MEMORY_TARGET.sharedDir}/${detail}` : null
-    default:
-      return null
-  }
-}
-
-export function targetPathForType(type: MemoryType, detail?: string): string | null {
-  switch (type) {
-    case 'profile':
-      return MEMORY_TARGET.profile
-    case 'facts':
-      return MEMORY_TARGET.facts
-    case 'episodic':
-      return detail ? `${MEMORY_TARGET.episodicDir}/${detail}.md` : null
-    case 'history':
-      return MEMORY_TARGET.history
-    default:
-      return canonicalPathForType(type, detail)
-  }
-}
-
-export type TurnLoadingPart = {
+type TurnLoadingPart = {
   readonly name: string
   readonly content: string
 }
@@ -234,7 +192,7 @@ export function assessTurnLoading(parts: {
   }
 }
 
-export type MigrationPlanItem = {
+type MigrationPlanItem = {
   readonly type: 'profile' | 'facts' | 'episodic'
   readonly from: string
   readonly to: string
@@ -282,9 +240,4 @@ export type MemoryGap = 'allowlist' | 'no-delete' | 'no-tree-list' | 'history-lo
 
 export function typeReachableViaAgentsFiles(type: MemoryType): boolean {
   return type === 'profile' || type === 'facts' || type === 'episodic'
-}
-
-export function gapForUnreachableType(type: MemoryType): MemoryGap {
-  if (type === 'history') return 'history-local-only'
-  return 'allowlist'
 }

@@ -8,7 +8,7 @@ export type WorkspaceSize = {
   readonly height: number
 }
 
-export type PaneMinimums = {
+type PaneMinimums = {
   readonly width: number
   readonly height: number
 }

@@ -44,11 +44,11 @@ const MEDIA_ID = /^[0-9a-f]{64}$/
 const OCTET_STREAM = 'application/octet-stream'
 const NOT_CONNECTED = 'Not connected to a Maru Server.'
 
-export type ServerMediaTarget = { url: string; device: string }
+type ServerMediaTarget = { url: string; device: string }
 
 export type MediaFetch = (url: string, init: RequestInit & { duplex?: 'half' }) => Promise<Response>
 
-export type ServerMediaDeps = {
+type ServerMediaDeps = {
   cacheDir: string
   target(): ServerMediaTarget | null
   sign(text: string): string

@@ -11,16 +11,16 @@ export type ModelCall = {
   readonly turn?: string;
 };
 
-export type ModelUsage = Usage & { readonly costUsd?: number };
+type ModelUsage = Usage & { readonly costUsd?: number };
 
-export type UsageReport = ModelCall & {
+type UsageReport = ModelCall & {
   readonly account: string;
   readonly model: string;
   readonly wire: string;
   readonly at: string;
 };
 
-export type UsageMeter = ModelCall & {
+type UsageMeter = ModelCall & {
   readonly db: DatabaseSync;
   readonly now: () => Date;
 };

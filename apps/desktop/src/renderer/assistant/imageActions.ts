@@ -6,7 +6,7 @@ import { t } from '../i18n'
 import { openFile } from './openFile'
 import { localPathOf, type PreviewImage } from './attachmentModel'
 
-export type ImageCopyResult = 'image' | 'link'
+type ImageCopyResult = 'image' | 'link'
 
 async function bytesOf(src: string): Promise<Uint8Array> {
   const response = await fetch(src)
@@ -72,7 +72,7 @@ export function saveImageAs(image: PreviewImage): void {
   anchor.remove()
 }
 
-export type ImageOpenTarget = { kind: 'local'; path: string } | { kind: 'http'; url: string } | null
+type ImageOpenTarget = { kind: 'local'; path: string } | { kind: 'http'; url: string } | null
 
 export function imageOpenTarget(attachment: AttachmentInfo): ImageOpenTarget {
   const localPath = localPathOf(attachment)

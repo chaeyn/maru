@@ -1,6 +1,6 @@
 import type { DocumentRecord } from '@chaeyn/maru-protocol'
 
-export type SchemaField = {
+type SchemaField = {
   readonly key: string
   readonly label: string
 }

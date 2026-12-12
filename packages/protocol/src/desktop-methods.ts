@@ -12,10 +12,10 @@ import { id, idempotencyKey as key, timestamp } from "./model.js";
 
 const empty = object({});
 
-export const DESKTOP_STATES = ["running", "stopped"] as const;
-export const DESKTOP_NETWORKS = ["open", "restricted"] as const;
+const DESKTOP_STATES = ["running", "stopped"] as const;
+const DESKTOP_NETWORKS = ["open", "restricted"] as const;
 
-export const desktopSession = object({
+const desktopSession = object({
   bot: id,
   device: nullable(id),
   state: oneOf(DESKTOP_STATES),

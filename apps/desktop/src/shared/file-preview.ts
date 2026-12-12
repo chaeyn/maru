@@ -9,13 +9,13 @@ export const FILE_PREVIEW_TEXT_MAX_BYTES = 5 * 1024 * 1024
 
 export const FILE_PREVIEW_OFFICE_MAX_BYTES = 32 * 1024 * 1024
 
-export const FILE_PREVIEW_IMAGE_MAX_BYTES = 64 * 1024 * 1024
+const FILE_PREVIEW_IMAGE_MAX_BYTES = 64 * 1024 * 1024
 
 export const FILE_PREVIEW_MEDIA_MAX_BYTES = 256 * 1024 * 1024
 
 export const FILE_PREVIEW_READ_MAX_BYTES = FILE_PREVIEW_MEDIA_MAX_BYTES
 
-export const FILE_PREVIEW_REF_PREFIX = 'attachment:'
+const FILE_PREVIEW_REF_PREFIX = 'attachment:'
 
 export type FilePreviewTarget = {
   readonly mediaId: string

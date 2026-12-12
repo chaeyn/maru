@@ -17,7 +17,7 @@ import { missingFromInventory, notionCounts, readNotionDatabases, type NotionBui
 import { downloadFile, loadHostedFile, type HostedFileLink } from "./files.js";
 import { packPieces, type TextPiece } from "./split.js";
 
-export interface LoadNotionOptions {
+interface LoadNotionOptions {
   readonly label: string;
   readonly dataDir: string;
   readonly secret?: string;

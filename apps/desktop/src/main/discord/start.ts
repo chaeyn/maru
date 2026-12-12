@@ -8,7 +8,7 @@ import { createDiscordPresence, type TurnSignal } from './presence'
 import { createDiscordPresenceSettingsStore } from './settings'
 import { connectIpcSocket } from './transport'
 
-export type DiscordPresenceService = {
+type DiscordPresenceService = {
   noteRun(run: TurnSignal): void
   stop(): void
 }

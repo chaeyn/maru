@@ -1,6 +1,6 @@
 import type { RunsListing, SessionKey, SessionRef } from '../../shared/runs'
 
-export type RestoreSessionStatus =
+type RestoreSessionStatus =
   | { readonly kind: 'waiting' }
   | { readonly kind: 'ready' }
   | {

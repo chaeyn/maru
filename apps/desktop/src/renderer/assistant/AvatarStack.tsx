@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { AgentAvatar, type AvatarSize } from './Avatar'
 
-export type StackMember = { id: string; name: string }
+type StackMember = { id: string; name: string }
 
 type Departing = { member: StackMember; index: number }
 

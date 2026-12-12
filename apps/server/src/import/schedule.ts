@@ -4,7 +4,7 @@ const WEEKDAY_NAMES: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, 
 
 const MAX_TIMES = 24;
 
-export type RoutineSchedule =
+type RoutineSchedule =
   | { readonly ok: true; readonly schedule: Schedule }
   | { readonly ok: false; readonly expression: string | null };
 

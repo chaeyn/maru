@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '../../i18n'
 
-export interface FindBarProps {
+interface FindBarProps {
   readonly query: string
   readonly status: string
   readonly onQueryChange: (query: string) => void

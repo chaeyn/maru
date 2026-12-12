@@ -3,7 +3,7 @@ import { AVATAR_IDS, type AvatarId } from '../../shared/bot-appearance'
 type Ellipse = { cx: number; cy: number; rx: number; ry: number; transform?: string }
 type Circle = { cx: number; cy: number; r: number }
 
-export type AvatarShape = { body: string; eyes: Ellipse[]; highlights: Circle[] }
+type AvatarShape = { body: string; eyes: Ellipse[]; highlights: Circle[] }
 
 const SOURCES = import.meta.glob<string>('./bot-avatars/avatar-*.svg', {
   eager: true,

@@ -88,7 +88,7 @@ export type ChatGptSignIn = (input: {
   result?: Promise<CallbackResult>
 }) => Promise<ChatGptCredential>
 
-export type ServerAccountsServiceDeps = {
+type ServerAccountsServiceDeps = {
   sources: readonly ServerAccountSource[]
   platform?: string
   newId?: () => string
@@ -103,10 +103,10 @@ export type ServerAccountsServiceDeps = {
   now?: () => number
 }
 
-export const CLAUDE_SIGN_IN_MS = 15 * 60 * 1000
-export const ACCOUNT_TEST_MS = 15 * 1000
-export const CODEX_WAIT_MS = 35 * 1000
-export const CODEX_KEY_MS = 35 * 1000
+const CLAUDE_SIGN_IN_MS = 15 * 60 * 1000
+const ACCOUNT_TEST_MS = 15 * 1000
+const CODEX_WAIT_MS = 35 * 1000
+const CODEX_KEY_MS = 35 * 1000
 
 export function signInPhaseOf(result: Result<'account.signIn'>): SignInPhase {
   if (result.userCode !== undefined) {
@@ -127,7 +127,7 @@ function currentAgents(agents: readonly Agent[]): Agent[] {
   ]
 }
 
-export function deriveServerDeviceName(url: string | null, platform: string): string {
+function deriveServerDeviceName(url: string | null, platform: string): string {
   if (!url) return platform === 'darwin' ? 'This Mac' : 'This computer'
   if (isLoopbackUrl(url)) return platform === 'darwin' ? 'This Mac' : 'This computer'
   try {

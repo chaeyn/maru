@@ -6,12 +6,12 @@ import { inPrivateFolder, isLocalOnly, type VaultRules } from "./rules.js";
 import { FUSION_DEPTH } from "./search.js";
 
 export const BATCH_CHUNKS = 64;
-export const VECTORS_EVERY_MS = 60_000;
+const VECTORS_EVERY_MS = 60_000;
 const VECTORS_FIRST_MS = 10_000;
 const BATCH_TIMEOUT_MS = 60_000;
 const SOURCE_SETTING = "vault.vectors.source";
 
-export interface VectorNotes {
+interface VectorNotes {
   readonly index: { all(): readonly Note[]; get(path: string): Note | undefined };
   readonly rules: VaultRules;
 }
@@ -28,7 +28,7 @@ interface Stored {
   readonly vector: Float32Array;
 }
 
-export function mayEmbed(server: EmbeddingsServer, rules: VaultRules, note: Pick<Note, "path" | "props">): boolean {
+function mayEmbed(server: EmbeddingsServer, rules: VaultRules, note: Pick<Note, "path" | "props">): boolean {
   if (server.local) return true;
   const source = note.props["source"];
   return !inPrivateFolder(rules, note.path) && !(typeof source === "string" && isLocalOnly(rules, source));

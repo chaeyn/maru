@@ -37,7 +37,7 @@ export type SshRun = (
   stdin: string,
 ) => Promise<SshResult>;
 
-export interface SshCarryOptions {
+interface SshCarryOptions {
   readonly host: string;
   readonly serverDir: string;
   readonly run?: SshRun;

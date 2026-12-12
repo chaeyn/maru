@@ -15,14 +15,14 @@ import type { SecretStore } from "../secrets/store.js";
 import { PROVIDERS, type SearchCredential } from "./providers.js";
 import { checkProvider } from "./check.js";
 
-export interface StoredProvider {
+interface StoredProvider {
   readonly provider: WebSearchProviderName;
   readonly baseUrl: string | null;
   readonly account: string | null;
   readonly last4: string | null;
 }
 
-export interface WebSearchServices {
+interface WebSearchServices {
   readonly db: DatabaseSync;
   readonly secrets: SecretStore;
   readonly fetch: FetchLike;
@@ -33,7 +33,7 @@ export function webSearchSecretId(provider: WebSearchProviderName): string {
   return `websearch:${provider}`;
 }
 
-export function isWebSearchProvider(value: string): value is WebSearchProviderName {
+function isWebSearchProvider(value: string): value is WebSearchProviderName {
   return (WEB_SEARCH_PROVIDERS as readonly string[]).includes(value);
 }
 

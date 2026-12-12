@@ -8,14 +8,14 @@ import { rememberClosedTab, takeClosedTab, type ClosedTab } from './closedTabs'
 import { createPane, findPane } from './splitTree'
 import { closeWorkspacePane, getWorkspaceState, placeRestoredTab } from './workspaceStore'
 
-export type TerminalLife = 'alive' | 'ended' | 'unknown'
+type TerminalLife = 'alive' | 'ended' | 'unknown'
 
-export type ReopenTerminalPlace = {
+type ReopenTerminalPlace = {
   readonly location: string
   readonly folder: string
 }
 
-export type ReopenClosedTabOptions = {
+type ReopenClosedTabOptions = {
   terminalAlive?: (ref: string) => TerminalLife | Promise<TerminalLife>
   openTerminal?: (place: ReopenTerminalPlace, intoPaneId: string) => Promise<boolean>
 }

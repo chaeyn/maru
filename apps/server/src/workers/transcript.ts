@@ -34,7 +34,7 @@ const MISS_LIMIT = 150;
 const NEWLINE = 0x0a;
 const SUFFIX = ".jsonl";
 
-export interface TranscriptHost extends LoopHost {
+interface TranscriptHost extends LoopHost {
   readonly runEnv: NodeJS.ProcessEnv;
   readonly dataDir: string;
 }
@@ -221,7 +221,7 @@ export function transcriptOffset(db: DatabaseSync, workerId: string): number {
   return follows.get(db)?.get(workerId)?.offset ?? 0;
 }
 
-export type TranscriptFollow = Follow;
+type TranscriptFollow = Follow;
 
 export function knownTranscript(db: DatabaseSync, workerId: string, run: string): TranscriptFollow | null {
   const current = follows.get(db)?.get(workerId);

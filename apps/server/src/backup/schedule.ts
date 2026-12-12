@@ -9,8 +9,8 @@ import { MethodError } from "../protocol/errors.js";
 import { backupData } from "./backup.js";
 
 export const SAME_DISK_WARNING = "Backups are on the same disk as the data";
-export const DEFAULT_BACKUP_AT = "03:00";
-export const DEFAULT_BACKUP_KEEP = 14;
+const DEFAULT_BACKUP_AT = "03:00";
+const DEFAULT_BACKUP_KEEP = 14;
 
 const SCHEDULE_KEY = "backup.schedule";
 const SAME_DISK_KEY = "backup.sameDisk";
@@ -42,7 +42,7 @@ interface Timer {
   cancel(): void;
 }
 
-export type Later = (ms: number, run: () => void) => Timer;
+type Later = (ms: number, run: () => void) => Timer;
 
 interface StoredSchedule {
   readonly folder: string;
@@ -189,7 +189,7 @@ export function startBackupSchedule(host: BackupHost, later: Later = defaultLate
   };
 }
 
-export async function deviceNumber(path: string): Promise<number | null> {
+async function deviceNumber(path: string): Promise<number | null> {
   let current = resolve(path);
   for (;;) {
     try {

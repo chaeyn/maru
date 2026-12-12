@@ -61,7 +61,7 @@ export class BundleOffer {
   }
 }
 
-export interface CarrySource {
+interface CarrySource {
   readonly db: DatabaseSync;
   readonly dataDir: string;
   readonly secrets: SecretStore;

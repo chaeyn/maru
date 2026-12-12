@@ -1,6 +1,6 @@
 import { t } from '../i18n'
 
-export type ExportMessage = {
+type ExportMessage = {
   readonly role: string
   readonly text: string
 }

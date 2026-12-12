@@ -16,7 +16,7 @@ import type { ServerDevicesService } from './devices'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ServerDevicesIpcDeps = {
+type ServerDevicesIpcDeps = {
   ipc: IpcMainLike
   service: ServerDevicesService
   getWindow: () => BrowserWindow | null

@@ -3,7 +3,7 @@ import { inFolder, inPrivateFolder } from "./rules.js";
 import { jobOwns, type TidyWriter } from "./tidy-writer.js";
 import { HOME_NOTE, INDEX_NOTE, type Vault } from "./vault.js";
 
-export const STALE_TASKS_NOTE = "Stale tasks.md";
+const STALE_TASKS_NOTE = "Stale tasks.md";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EMPTY_AFTER_MS = DAY_MS;
@@ -11,7 +11,7 @@ const STALE_AFTER_MS = 30 * DAY_MS;
 const LAYOUT: ReadonlySet<string> = new Set([HOME_NOTE, INDEX_NOTE]);
 const ATTACHMENT = /\.(?!md$)[a-z0-9]{1,8}$/iu;
 
-export interface LintCounts {
+interface LintCounts {
   readonly seen: number;
 }
 

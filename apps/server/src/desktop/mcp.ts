@@ -25,7 +25,7 @@ const TOOLS: readonly { readonly name: string; readonly call: string; readonly t
   { name: "desktop_fallback", call: "fallback", title: "Desktop fallback counts", description: "How often each app used the coordinate fallback.", fields: ["bot"] },
 ];
 
-export function desktopMcpServer(socketPath: string, env?: NodeJS.ProcessEnv): McpServer {
+function desktopMcpServer(socketPath: string, env?: NodeJS.ProcessEnv): McpServer {
   const server = new McpServer({ name: "maru-desktop", version: "1.0.0" });
   for (const tool of TOOLS) {
     register(server, socketPath, env, tool.name, tool.call, tool.title, tool.description, schema(tool.fields));
@@ -91,7 +91,7 @@ function register(
   );
 }
 
-export function desktopCallWaitMs(name: string): number {
+function desktopCallWaitMs(name: string): number {
   return name === "task" ? 630_000 : 90_000;
 }
 

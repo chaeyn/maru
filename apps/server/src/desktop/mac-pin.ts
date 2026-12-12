@@ -18,7 +18,7 @@ export const CUA_DRIVER_INSTALLER = {
   ],
 } as const satisfies { readonly version: string; readonly baseUrl: string; readonly files: readonly InstallerFile[] };
 
-export type PinCheck = {
+type PinCheck = {
   readonly release: string | null;
   readonly pinned: boolean;
 };

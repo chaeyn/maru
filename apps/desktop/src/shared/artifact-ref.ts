@@ -52,7 +52,7 @@ export function paneKeepsGuest(
   return pane.kind === 'browser' || fileUrlFromRef(pane.ref) !== null
 }
 
-export type ArtifactPaneBranch = 'file' | 'attachment' | 'document' | 'list' | 'notes' | 'missing'
+type ArtifactPaneBranch = 'file' | 'attachment' | 'document' | 'list' | 'notes' | 'missing'
 
 export function artifactPaneBranch(pane: { kind: string; ref: string | null }): ArtifactPaneBranch {
   if (pane.kind !== 'artifact') return 'missing'

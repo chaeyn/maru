@@ -1,6 +1,6 @@
 import { handoffBrief, handoffLink, parse, type HandoffBrief, type HandoffLink } from "@chaeyn/maru-protocol";
 
-export type { HandoffBrief, HandoffLink };
+;
 
 const REASON_LIMIT = 300;
 

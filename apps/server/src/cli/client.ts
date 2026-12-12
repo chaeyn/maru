@@ -38,7 +38,7 @@ const statusSchema = object({
   startedAt: string({ min: 1, max: 40 }),
 }, { join: joinSchema });
 
-export interface DaemonResponse {
+interface DaemonResponse {
   readonly statusCode: number;
   readonly body: unknown;
 }

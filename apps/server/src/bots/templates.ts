@@ -102,7 +102,7 @@ State the change in one sentence, then the files touched, the checks run with th
   },
 ];
 
-export function readBotTemplate(id: string): BotTemplate | null {
+function readBotTemplate(id: string): BotTemplate | null {
   return BOT_TEMPLATES.find((template) => template.id === id) ?? null;
 }
 
@@ -111,7 +111,7 @@ export function namedInstructions(text: string, name: string): string {
   return text.replaceAll(NAME, safeName);
 }
 
-export interface BotStart {
+interface BotStart {
   readonly params: Params<"bot.create">;
   readonly instructions: string | undefined;
 }

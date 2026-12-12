@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { exchange, parse, type Exchange } from "@chaeyn/maru-protocol";
 import { text } from "../db/rows.js";
 
-export type { Exchange };
+;
 
 export function readExchange(value: unknown): Exchange | null {
   if (value === undefined || value === null) return null;

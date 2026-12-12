@@ -3,7 +3,7 @@ import { REPORT_INTERVAL_MS } from "../devices/capacity.js";
 
 export type ReportTimer = (run: () => void, intervalMs: number) => () => void;
 
-export interface ReporterOptions {
+interface ReporterOptions {
   readonly read: () => Params<"device.report">;
   readonly send: (report: Params<"device.report">) => Promise<void>;
   readonly connected: () => boolean;
@@ -11,7 +11,7 @@ export interface ReporterOptions {
   readonly timer?: ReportTimer;
 }
 
-export interface CapacityReporter {
+interface CapacityReporter {
   readonly report: () => void;
   readonly stop: () => void;
 }

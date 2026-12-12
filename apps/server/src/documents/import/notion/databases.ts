@@ -36,7 +36,7 @@ export interface RenderedBody {
   readonly skipped: ReadonlyMap<string, number>;
 }
 
-export interface DatabaseRead {
+interface DatabaseRead {
   readonly built: NotionBuilt[];
   readonly failures: readonly AttachmentFailure[];
   readonly externalFiles: readonly ExternalFile[];
@@ -46,7 +46,7 @@ export interface DatabaseRead {
   readonly archived: number;
 }
 
-export interface ReadDatabasesOptions {
+interface ReadDatabasesOptions {
   readonly client: NotionClient;
   readonly titles: Map<string, string>;
   readonly renderBody: (id: string) => Promise<RenderedBody>;

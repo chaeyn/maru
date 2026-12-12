@@ -34,7 +34,7 @@ function pick<T extends object>(table: T, key: string | null): keyof T | null {
   return key !== null && Object.hasOwn(table, key) ? (key as keyof T) : null
 }
 
-export function fakeMacServerMode(query: URLSearchParams): FakeMacServerMode | null {
+function fakeMacServerMode(query: URLSearchParams): FakeMacServerMode | null {
   return pick(STATUSES, query.get('fakeMacServer'))
 }
 

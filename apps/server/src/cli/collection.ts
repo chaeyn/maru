@@ -118,7 +118,7 @@ export async function runCollection(args: CollectionArgs, socketPath: string, en
   return formatCollection(result);
 }
 
-export function formatCollection(result: {
+function formatCollection(result: {
   readonly rows: readonly { readonly id: string; readonly title: string }[];
   readonly groups: readonly { readonly name: string; readonly rows: readonly string[] }[] | null;
   readonly nextCursor: string | null;

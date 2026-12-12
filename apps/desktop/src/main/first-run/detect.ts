@@ -9,7 +9,7 @@ import {
 } from '../../shared/first-run'
 import { computerRoot } from '../import/roots'
 
-export const PROBE_TIMEOUT_MS = 1500
+const PROBE_TIMEOUT_MS = 1500
 
 export type DetectDeps = {
   fetch: typeof fetch

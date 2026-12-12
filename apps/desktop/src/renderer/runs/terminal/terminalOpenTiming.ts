@@ -1,4 +1,4 @@
-export const TERMINAL_OPEN_MARKS = [
+const TERMINAL_OPEN_MARKS = [
   'keyPress',
   'ipcStart',
   'shellDone',

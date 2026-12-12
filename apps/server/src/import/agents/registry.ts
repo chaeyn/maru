@@ -16,7 +16,7 @@ import { readClaudeCode } from "./claude-code.js";
 import { readCodex } from "./codex.js";
 import type { ImportSessionPlan } from "./sessions.js";
 
-export const RECORD_KINDS = [
+const RECORD_KINDS = [
   "bot",
   "conversation",
   "message",

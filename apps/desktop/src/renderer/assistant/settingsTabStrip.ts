@@ -1,4 +1,4 @@
-export type StripBox = {
+type StripBox = {
   left: number
   top: number
   right: number
@@ -19,7 +19,7 @@ export function scrollDeltaToReveal(
   return { x, y }
 }
 
-export type TabEdge = {
+type TabEdge = {
   left: number
   right: number
 }

@@ -14,7 +14,7 @@ type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
 export type MediaResult = { ok: true; path: string } | { ok: false; error: string }
 
-export type LocalFilesIpcDeps = {
+type LocalFilesIpcDeps = {
   ipc: IpcMainLike
   getWindow: () => BrowserWindow | null
   openPath: (path: string) => Promise<string>

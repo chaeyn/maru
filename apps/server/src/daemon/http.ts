@@ -27,7 +27,7 @@ const unlockBody = object({
 
 export type Listener = "tcp" | "unix";
 
-export type UnlockOutcome =
+type UnlockOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly code: string; readonly message: string };
 

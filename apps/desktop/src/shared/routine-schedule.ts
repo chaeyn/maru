@@ -34,7 +34,7 @@ function parseDowToken(token: string): number | null {
   return value >= 0 && value <= 7 ? value % 7 : null
 }
 
-export function expandDow(field: string): number[] | null {
+function expandDow(field: string): number[] | null {
   if (field === '*') return [0, 1, 2, 3, 4, 5, 6]
   const days = new Set<number>()
   for (const part of field.split(',')) {
@@ -135,7 +135,7 @@ export function parseCronToDraft(
   return { days, times: uniqueTimes(times), tz: tz && tz !== '' ? tz : DEFAULT_ROUTINE_TZ }
 }
 
-export type BuildCronResult =
+type BuildCronResult =
   { ok: true; expr: string; tz: string; schedule: string } | { ok: false; error: string }
 
 function formatClock(hour: number, minute: number): string {
@@ -235,19 +235,6 @@ export function draftFromRoutine(cronExpr: string | null, tz: string | null): Ro
   }
 }
 
-export function timeInputValue(time: ClockTime): string {
-  return `${String(time.hour).padStart(2, '0')}:${String(time.minute).padStart(2, '0')}`
-}
-
-export function parseTimeInput(value: string): ClockTime | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim())
-  if (!match) return null
-  const hour = Number(match[1])
-  const minute = Number(match[2])
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
-  return { hour, minute }
-}
-
 export function buildWeeklyDraft(
   draft: RoutineScheduleDraft,
 ): { ok: true; schedule: string } | { ok: false; error: string } {
@@ -273,7 +260,7 @@ const HOUR_MS = 60 * MINUTE_MS
 
 export type IntervalUnit = 'minutes' | 'hours'
 
-export const INTERVAL_UNIT_MS: Record<IntervalUnit, number> = {
+const INTERVAL_UNIT_MS: Record<IntervalUnit, number> = {
   minutes: MINUTE_MS,
   hours: HOUR_MS,
 }
@@ -284,7 +271,7 @@ export type RoutineEditor =
   | { kind: 'once'; atMs: number | null }
   | { kind: 'readonly'; reason: string }
 
-export type RoutineEditorInput = {
+type RoutineEditorInput = {
   name: string
   cronExpr: string | null
   scheduleKind?: RoutineScheduleKind
@@ -354,7 +341,7 @@ export function describeOnce(atMs: number): string {
 
 const INTERVAL_MAX_MS = 7 * 24 * HOUR_MS
 
-export type BuildScheduleResult<T> =
+type BuildScheduleResult<T> =
   { ok: true; value: T; schedule: string } | { ok: false; error: string }
 
 export function buildInterval(amount: number, unit: IntervalUnit): BuildScheduleResult<number> {

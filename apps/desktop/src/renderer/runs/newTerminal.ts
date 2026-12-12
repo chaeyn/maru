@@ -13,7 +13,7 @@ import { t } from '../i18n'
 
 export type TerminalPlace = { readonly location: LocationId; readonly folder: string }
 
-export const LAST_TERMINAL_KEY = 'maru.last-terminal'
+const LAST_TERMINAL_KEY = 'maru.last-terminal'
 
 const HOME: TerminalPlace = { location: LOCAL_LOCATION, folder: '~' }
 
@@ -30,13 +30,13 @@ export function lastTerminalPlace(): TerminalPlace {
   }
 }
 
-export function rememberTerminalPlace(place: TerminalPlace): void {
+function rememberTerminalPlace(place: TerminalPlace): void {
   try {
     window.localStorage.setItem(LAST_TERMINAL_KEY, JSON.stringify(place))
   } catch {} // oxlint-disable-line no-empty
 }
 
-export type NewTerminalResult =
+type NewTerminalResult =
   { readonly ok: true; readonly key: SessionKey } | { readonly ok: false; readonly reason: string }
 
 export async function openNewTerminal(

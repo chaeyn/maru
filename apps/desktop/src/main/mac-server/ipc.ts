@@ -3,7 +3,7 @@ import { MAC_SERVER_CHANNELS, type MacServerResult } from '../../shared/mac-serv
 import { broadcastToWindows } from '../broadcast'
 import type { MacServerManager } from './service'
 
-export type MacServerIpcDeps = {
+type MacServerIpcDeps = {
   ipc: Pick<IpcMain, 'handle' | 'removeHandler'>
   manager: MacServerManager
   getWindow: () => BrowserWindow | null

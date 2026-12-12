@@ -4,14 +4,14 @@ export type PromptBlock =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "image"; readonly mimeType: string; readonly data: string };
 
-export type PromptImage = {
+type PromptImage = {
   readonly mediaType: string;
   readonly data: string;
   readonly name?: string;
   readonly path?: string;
 };
 
-export type PromptFile = {
+type PromptFile = {
   readonly name: string;
   readonly type: string;
   readonly size: number;

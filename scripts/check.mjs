@@ -57,6 +57,7 @@ const steps = [
   { group: "static", title: "notices:check", command: "npm", args: ["run", "notices:check"] },
   { group: "static", title: "check:case-collisions", command: "npm", args: ["run", "check:case-collisions"] },
   { group: "static", title: "check:repo-rules", command: "npm", args: ["run", "check:repo-rules"] },
+  { group: "static", title: "knip (unused files and exports)", command: "npm", args: ["run", "knip"] },
   { group: "static", title: "build:deps", command: "npm", args: ["run", "build:deps"] },
   { group: "static", title: "lint", command: "npm", args: ["run", "lint"] },
   { group: "static", title: "typecheck", command: "npm", args: ["run", "typecheck"] },

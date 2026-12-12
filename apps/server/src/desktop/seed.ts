@@ -26,7 +26,7 @@ export function seedDesktopPlugin(db: DatabaseSync, dataDir: string, now: string
   writeFlag(db);
 }
 
-export function shippedDesktopPlugin(from: string = import.meta.url): string | null {
+function shippedDesktopPlugin(from: string = import.meta.url): string | null {
   let dir = dirname(fileURLToPath(from));
   for (let depth = 0; depth < 8; depth += 1) {
     const folder = join(dir, "plugins", "desktop");

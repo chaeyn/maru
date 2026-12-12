@@ -7,7 +7,7 @@ import { DaemonError } from "../daemon/errors.js";
 import { DIRECTORY_MODE } from "../daemon/paths.js";
 import type { CommandRunner } from "../secrets/command.js";
 
-export const HELPER_BUNDLE_ID = "com.chaeyn.maru.server";
+const HELPER_BUNDLE_ID = "com.chaeyn.maru.server";
 export const DESKTOP_BUNDLE_ID = "com.chaeyn.maru";
 export const HELPER_NAME = "Maru Server";
 
@@ -22,18 +22,18 @@ const DEVELOPER_ID_REQUIREMENT = [
   "certificate leaf[field.1.2.840.113635.100.6.1.13]",
 ].join(" and ");
 
-export interface HelperApp {
+interface HelperApp {
   readonly bundlePath: string;
   readonly executable: string;
   readonly kind: "shipped" | "ad hoc";
   readonly replacedAdHoc: boolean;
 }
 
-export function helperAppPath(home: string): string {
+function helperAppPath(home: string): string {
   return join(home, "Library", "Application Support", "Maru", `${HELPER_NAME}.app`);
 }
 
-export function shippedHelperCandidates(home: string): readonly string[] {
+function shippedHelperCandidates(home: string): readonly string[] {
   return ["/Applications", join(home, "Applications")].map((dir) => join(dir, "Maru.app", "Contents", "Resources", `${HELPER_NAME}.app`));
 }
 

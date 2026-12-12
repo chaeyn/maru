@@ -1,12 +1,12 @@
 export const MAX_LIGHTBOX_ZOOM = 8
 export const FIT_EPSILON = 0.001
-export const KEYBOARD_ZOOM_FACTOR = 1.25
-export const PINCH_ZOOM_SENSITIVITY = 0.01
-export const MOUSE_WHEEL_ZOOM_SENSITIVITY = 0.002
-export const MOUSE_WHEEL_MIN_DELTA = 50
-export const TRACKPAD_GESTURE_HOLD_MS = 250
-export const LINE_DELTA_PX = 33
-export const PAGE_DELTA_PX = 120
+const KEYBOARD_ZOOM_FACTOR = 1.25
+const PINCH_ZOOM_SENSITIVITY = 0.01
+const MOUSE_WHEEL_ZOOM_SENSITIVITY = 0.002
+const MOUSE_WHEEL_MIN_DELTA = 50
+const TRACKPAD_GESTURE_HOLD_MS = 250
+const LINE_DELTA_PX = 33
+const PAGE_DELTA_PX = 120
 
 export type Size = {
   readonly width: number
@@ -18,20 +18,20 @@ export type Point = {
   readonly y: number
 }
 
-export type WheelInput = {
+type WheelInput = {
   readonly deltaX: number
   readonly deltaY: number
   readonly deltaMode: number
   readonly ctrlKey: boolean
 }
 
-export type WheelContext = {
+type WheelContext = {
   readonly zoomed: boolean
   readonly lastTrackpadAt?: number | null
   readonly now?: number
 }
 
-export type WheelClassification =
+type WheelClassification =
   | { readonly kind: 'zoom'; readonly factor: number; readonly source: 'pinch' | 'wheel' }
   | { readonly kind: 'pan'; readonly dx: number; readonly dy: number; readonly isTrackpad: true }
   | { readonly kind: 'ignore'; readonly isTrackpad: boolean }
@@ -157,7 +157,7 @@ export function classifyWheelEvent(event: WheelInput, context: WheelContext): Wh
   }
 }
 
-export type LightboxZoomKey = 'in' | 'out' | 'reset'
+type LightboxZoomKey = 'in' | 'out' | 'reset'
 
 type KeyInput = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey'>
 

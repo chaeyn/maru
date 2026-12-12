@@ -12,7 +12,7 @@ import {
 } from '../shared/window-material'
 import { applyWindowMaterial } from './window'
 
-export interface WindowLookStore {
+interface WindowLookStore {
   load(): WindowLook
   save(look: WindowLook): void
 }
@@ -45,7 +45,7 @@ type LookWindow = {
   readonly webContents: unknown
 }
 
-export type WindowMaterialDeps = {
+type WindowMaterialDeps = {
   readonly ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   readonly platform: NodeJS.Platform
   readonly store: WindowLookStore

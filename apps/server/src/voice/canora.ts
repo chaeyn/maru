@@ -6,12 +6,12 @@ import { CANORA_DIR, RUNTIME_DIR } from "./pinned.js";
 import type { TtsEngine } from "./registry.js";
 import { resident, workerScript } from "./resident.js";
 
-export const CANORA_RATE = 24_000;
-export const CANORA_MEMORY_CAP_BYTES = 1024 ** 3;
+const CANORA_RATE = 24_000;
+const CANORA_MEMORY_CAP_BYTES = 1024 ** 3;
 export const CANORA_MAX_PHONEMES = 500;
 const TIMEOUT_MS = 60_000;
 
-export interface CanoraOptions {
+interface CanoraOptions {
   readonly dataDir: string;
   readonly installed: () => Promise<boolean>;
   readonly voice: () => VoiceTtsVoice;

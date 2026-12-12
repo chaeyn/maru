@@ -1,7 +1,7 @@
 import type { Agent, Message, Run, RunStep, Session } from '../../shared/assistant'
 import { mainSessionKey } from '../../shared/assistant'
 
-export type WorkStepsFixture = {
+type WorkStepsFixture = {
   agents: Agent[]
   sessions: Session[]
   transcripts: Record<string, Message[]>

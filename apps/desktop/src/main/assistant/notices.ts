@@ -39,7 +39,7 @@ const QUIET_BODY: Record<NoticeKind, MessageKey> = {
   backup: 'workspace.osNotice.backup',
 }
 
-export type NoticeContext = {
+type NoticeContext = {
   settings: NotificationSettings
   focused: boolean
   openKey: string | null

@@ -3,7 +3,7 @@ import type { DraftCard, DraftPreview, Message } from '../../shared/assistant'
 
 export type DraftApproval = Extract<Approval, { kind: 'draft' }>
 
-export function draftMessageId(approval: string): string {
+function draftMessageId(approval: string): string {
   return `draft:${approval}`
 }
 

@@ -10,7 +10,7 @@ import type { BotAppearanceStore } from './store'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type BotAppearanceIpcDeps = {
+type BotAppearanceIpcDeps = {
   ipc: IpcMainLike
   store: BotAppearanceStore
   getWindow: () => BrowserWindow | null

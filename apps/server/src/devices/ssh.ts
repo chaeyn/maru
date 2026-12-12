@@ -6,7 +6,7 @@ import { describeSshFailure, discoveryScript, sshOptions, sshProblemOf } from "@
 const PROBE_TIMEOUT_MS = 15_000;
 const DIRECTORY_MODE = 0o700;
 
-export type SshProbe = { readonly ok: true } | { readonly ok: false; readonly problem: string };
+type SshProbe = { readonly ok: true } | { readonly ok: false; readonly problem: string };
 
 export type SshScriptResult =
   | { readonly ok: true; readonly stdout: string; readonly stderr: string }

@@ -183,7 +183,7 @@ export async function runSkill(args: SkillArgs, socketPath: string, env?: NodeJS
   }
 }
 
-export function formatLoop(loop: SkillLoop): string {
+function formatLoop(loop: SkillLoop): string {
   return [
     `loop: ${loop.enabled ? "on" : "off"}`,
     `judge: ${String(loop.judge)}%`,

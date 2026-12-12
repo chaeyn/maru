@@ -15,7 +15,7 @@ import { assertSecretTarget, parseSecretTarget, writeSecret } from "./secret-tar
 
 const saving = new Set<string>();
 
-export function secretText(card: Pick<SecretCard, "label" | "reason" | "target">): string {
+function secretText(card: Pick<SecretCard, "label" | "reason" | "target">): string {
   return [card.label, "", card.reason, "", `Stored in ${card.target}`].join("\n");
 }
 

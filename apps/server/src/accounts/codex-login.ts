@@ -2,17 +2,11 @@ import { spawn } from "node:child_process";
 import { ENGINES } from "../engines/worker.js";
 import { MethodError } from "../protocol/errors.js";
 import {
-  cancelDeviceCodeLogin,
   confirmSignedIn,
   failedWith,
   recipeKey,
   signInFailed,
-  startDeviceCodeLogin,
-  waitDeviceCodeLogin,
-  type DeviceCodeHost,
   type DeviceCodeRecipe,
-  type DeviceCodeStart,
-  type DeviceWaitOutcome,
 } from "./device-code-login.js";
 import {
   lastOutputLine,
@@ -30,16 +24,12 @@ import {
 
 export { deviceCodeIn } from "./device-code-login.js";
 
-export const CODEX_KEY_TIMEOUT_MS = 30_000;
+const CODEX_KEY_TIMEOUT_MS = 30_000;
 
 export const CODEX_DEVICE_CODE: DeviceCodeRecipe = { engine: ENGINES.codex, args: ["login", "--device-auth"] };
 
 const KEY_ARGS = ["login", "--with-api-key"] as const;
 const REDACTED = "[redacted]";
-
-export type CodexWaitOutcome = DeviceWaitOutcome;
-
-export type CodexHost = DeviceCodeHost;
 
 function scrubbed(text: string, secret: string): string {
   return text.split(secret).join(REDACTED);
@@ -68,14 +58,6 @@ function keyStarter(codex: EngineCommand, apiKey: string): LoginStarter {
       },
     };
   };
-}
-
-export function startCodexLogin(host: CodexHost, deviceId: string): Promise<DeviceCodeStart> {
-  return startDeviceCodeLogin(host, CODEX_DEVICE_CODE, deviceId);
-}
-
-export function waitCodexLogin(deviceId: string, waitMs?: number): Promise<CodexWaitOutcome> {
-  return waitDeviceCodeLogin(CODEX_DEVICE_CODE, deviceId, waitMs);
 }
 
 export async function signInCodexWithKey(
@@ -110,8 +92,4 @@ export async function signInCodexWithKey(
     return failedWith(progress, detail.length > 0 ? detail : "Codex did not accept the key");
   }
   return confirmSignedIn(ENGINES.codex, runEnv, progress, signedIn);
-}
-
-export function cancelCodexLogin(deviceId: string): void {
-  cancelDeviceCodeLogin(CODEX_DEVICE_CODE, deviceId);
 }

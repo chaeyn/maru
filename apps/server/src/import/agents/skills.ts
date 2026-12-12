@@ -13,7 +13,7 @@ const SKILL_MAX_BYTES = 2 * 1024 * 1024;
 const SKILL_MAX_FILES = 200;
 const DESCRIPTION_MAX = 200;
 
-export interface SkillFile {
+interface SkillFile {
   readonly path: string;
   readonly bytes: Buffer;
 }

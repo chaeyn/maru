@@ -41,7 +41,7 @@ export function parseDesktopView(raw: string | undefined): DesktopViewTarget | n
   return { bot, token, rest };
 }
 
-export function sameToken(left: string, right: string): boolean {
+function sameToken(left: string, right: string): boolean {
   const a = Buffer.from(left);
   const b = Buffer.from(right);
   if (a.length === 0 || a.length !== b.length) return false;

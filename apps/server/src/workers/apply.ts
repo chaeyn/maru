@@ -5,7 +5,7 @@ import { readWorker, settleWorker } from "./workers.js";
 
 export const ENDED_CAPABILITIES: Worker["capabilities"] = ["rerun"];
 
-export interface RunFactView {
+interface RunFactView {
   readonly run: RunFact;
   readonly turnEnded: boolean;
   readonly stalled?: boolean;

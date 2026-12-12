@@ -11,8 +11,8 @@ import { noteSchedule } from "./scheduler.js";
 import { canonicalize, nextRun } from "./schedule.js";
 
 const KEY_LIMIT = 256;
-export const MIN_EVERY_MINUTES = 5;
-export const MAX_ROUTINES_PER_BOT = 20;
+const MIN_EVERY_MINUTES = 5;
+const MAX_ROUTINES_PER_BOT = 20;
 const updateKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 const deleteKeys = new WeakMap<DatabaseSync, Map<string, string>>();
 

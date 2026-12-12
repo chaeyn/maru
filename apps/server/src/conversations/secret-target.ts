@@ -18,7 +18,7 @@ import { TYPESAFE_SECRET } from "./typesafe.js";
 
 type HttpProvider = (typeof HTTP_PROVIDERS)[number];
 
-export type SecretTarget =
+type SecretTarget =
   | { readonly kind: "account"; readonly id: string; readonly provider: HttpProvider | null }
   | { readonly kind: "search"; readonly provider: WebSearchKeyProvider }
   | { readonly kind: "typesafe" }

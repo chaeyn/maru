@@ -5,7 +5,7 @@ import { UpdateNeeded } from '../update/UpdateNeeded'
 import { Group, Row } from './ui'
 import { useLocalAccountName, usePersonName, type PersonName } from './usePersonName'
 
-export function PersonNameForm({
+function PersonNameForm({
   person,
   initial,
   label,

@@ -19,14 +19,14 @@ import { artifactSourcePage } from './artifactSource'
 import { BROWSER_CHANNELS, isHttpUrl } from '../shared/browser'
 import { artifactLoadErrorPage, markdownPage, svgPage } from './artifact-pages'
 
-export type ArtifactDeps = {
+type ArtifactDeps = {
   session: Pick<typeof import('electron').session, 'fromPartition'>
   resolve(mediaId: string): Promise<string | null | { error: string }>
   sendToHost(host: WebContents, channel: string, payload: unknown): void
   read?: (path: string) => Promise<Uint8Array>
 }
 
-export type ArtifactController = {
+type ArtifactController = {
   session: Session
   onWebContentsCreated(event: Event, contents: WebContents): void
   dispose(): void

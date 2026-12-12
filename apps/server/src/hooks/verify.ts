@@ -5,9 +5,9 @@ export type HookKind = Hook["kind"];
 
 export type HookHeaders = Readonly<Record<string, string | readonly string[] | undefined>>;
 
-export const SLACK_TOLERANCE_SECONDS = 300;
+const SLACK_TOLERANCE_SECONDS = 300;
 
-export interface SignedRequest {
+interface SignedRequest {
   readonly kind: HookKind;
   readonly secret: string;
   readonly headers: HookHeaders;

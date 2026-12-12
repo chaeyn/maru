@@ -7,7 +7,7 @@ const SELECTOR = { type: ["string", "object"], description: SELECTOR_HELP } as c
 const POINT = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 } as const;
 const NONE = { type: "object", properties: {}, additionalProperties: false } as const;
 
-export interface IphoneTool extends McpToolList {
+interface IphoneTool extends McpToolList {
   readonly iph: string;
   readonly effect: ToolEffect;
   readonly fields: readonly string[];

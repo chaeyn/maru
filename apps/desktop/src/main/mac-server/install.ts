@@ -31,7 +31,7 @@ export type MacServerHost = {
 export type StepResult = { readonly ok: true } | { readonly ok: false; readonly reason: string }
 
 export const HEALTH_WAIT_MS = 90_000
-export const HEALTH_POLL_MS = 1000
+const HEALTH_POLL_MS = 1000
 export const LAUNCHER_MARK = '# maru-server-launcher'
 const SWAP_RECORD = '.maru-swap.json'
 const OK: StepResult = { ok: true }
@@ -48,7 +48,7 @@ export function serverLayout(dir: string) {
   }
 }
 
-export function launcherText(dir: string, node: string): string {
+function launcherText(dir: string, node: string): string {
   return [
     '#!/bin/sh',
     LAUNCHER_MARK,

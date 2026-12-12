@@ -1,5 +1,4 @@
 import { shellQuote } from "@chaeyn/maru-runner";
-import type { UsageAgentName } from "@chaeyn/maru-protocol";
 import { remoteAgentPathPrelude } from "../engines/acp-transport.js";
 import type { SshScript } from "../agents/ssh.js";
 import { ANTIGRAVITY_QUOTA_URL, type UsageDeps } from "./read.js";
@@ -23,7 +22,7 @@ const GROK_CUSTOM_ENV = [
   "GROK_CONFIG_PATH",
 ] as const;
 
-export type UsageFrame =
+type UsageFrame =
   | { readonly kind: "json"; readonly value: unknown }
   | { readonly kind: "signed-out" }
   | { readonly kind: "privacy" }
@@ -48,7 +47,7 @@ export function usageLocateScript(bin: string): string {
   return `${remoteAgentPathPrelude()}\ncommand -v ${shellQuote(bin)} || true\n`;
 }
 
-export function usageExecScript(path: string, args: readonly string[]): string {
+function usageExecScript(path: string, args: readonly string[]): string {
   return `${remoteAgentPathPrelude()}\n${[path, ...args].map(shellQuote).join(" ")}\n`;
 }
 
@@ -109,11 +108,6 @@ export function usageNodeSource(script: string): string | null {
   const end = script.lastIndexOf(`\n${MARK}\n`);
   if (start < 0 || end < start) return null;
   return script.slice(start + `node <<'${MARK}'\n`.length, end);
-}
-
-export function remoteAgentBin(agent: UsageAgentName): string {
-  if (agent === "antigravity") return "agy";
-  return agent;
 }
 
 function nodeProgram(source: string, prefix = ""): string {

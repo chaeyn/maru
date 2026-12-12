@@ -12,7 +12,7 @@ import type { ServerPrefsService } from './prefs'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type ClientPrefsIpcDeps = {
+type ClientPrefsIpcDeps = {
   ipc: IpcMainLike
   service: ServerPrefsService
   handover?: Pick<ServerHandover, 'offerLocal'>

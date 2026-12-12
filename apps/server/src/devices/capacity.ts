@@ -13,7 +13,7 @@ import { MethodError } from "../protocol/errors.js";
 import { runSshScript } from "./ssh.js";
 import type { CapacityReading } from "./capacity-reading.js";
 
-export { describeCapacity, readLocalCapacity, type CapacityReading } from "./capacity-reading.js";
+export {  readLocalCapacity, type CapacityReading } from "./capacity-reading.js";
 
 export const REPORT_INTERVAL_MS = 30_000;
 export const REPORT_STALE_MS = 90_000;
@@ -38,12 +38,12 @@ export const CAPACITY_SCRIPT = [
 export type SshReading = Omit<CapacityReading, "workers">;
 export type CapacityProbe = (host: string) => Promise<SshReading | null>;
 
-export interface DeviceStatus {
+interface DeviceStatus {
   readonly state?: DeviceState;
   readonly capacity?: DeviceCapacity;
 }
 
-export interface SweepHost {
+interface SweepHost {
   readonly db: DatabaseSync;
   readonly hub: { connected(device: string): boolean; flush(): void };
   readonly now: () => Date;

@@ -8,7 +8,7 @@ import type { Services } from "../protocol/dispatch.js";
 import { createMacComputer } from "./device.js";
 import { computerStatusOf, grantComputer, type MacRoute } from "./route.js";
 
-export function computerRoute(services: Pick<Services, "db" | "desktopRun" | "platform">): MacRoute {
+function computerRoute(services: Pick<Services, "db" | "desktopRun" | "platform">): MacRoute {
   const platform = services.platform ?? process.platform;
   return {
     db: () => services.db,

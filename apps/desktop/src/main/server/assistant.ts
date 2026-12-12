@@ -50,8 +50,6 @@ import { workerTranscriptKey } from '../../shared/worker-transcript'
 import { MaruServerCallError, type ServerRoster } from './client'
 import { conversationSessionKey as rosterSessionKey } from './roster'
 import { toDraftMessage, type DraftApproval } from './drafts'
-
-export const PAGE_SIZE = 50
 const CHECK_LIMIT = 500
 
 function lostAnswer(error: unknown): boolean {

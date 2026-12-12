@@ -14,7 +14,7 @@ export const POPOUT_DRAG_TYPE = 'application/x-maru-pane-window'
 const DRAG_THRESHOLD = 4
 const EDGE_FRACTION = 0.25
 
-export type TabDragSource =
+type TabDragSource =
   | {
       readonly kind: 'tab' | 'pane'
       readonly paneId: string
@@ -33,7 +33,7 @@ export type TabDropTarget =
     }
   | { readonly kind: 'window' }
 
-export type TabDragState = {
+type TabDragState = {
   readonly source: TabDragSource
   readonly x: number
   readonly y: number
@@ -57,7 +57,7 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-export function getTabDrag(): TabDragState | null {
+function getTabDrag(): TabDragState | null {
   return drag
 }
 
@@ -117,7 +117,7 @@ function outsideWindow(x: number, y: number): boolean {
   return x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight
 }
 
-export function dropTargetAt(source: TabDragSource, x: number, y: number): TabDropTarget | null {
+function dropTargetAt(source: TabDragSource, x: number, y: number): TabDropTarget | null {
   if (source.kind === 'tab' && outsideWindow(x, y)) return { kind: 'window' }
   for (const strip of document.querySelectorAll<HTMLElement>(
     '.workspace-tab-strip[data-tabs-id]',

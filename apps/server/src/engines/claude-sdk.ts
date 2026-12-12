@@ -12,8 +12,8 @@ import { engineGuardActive } from "./resolve.js";
 import type { TranscriptRow } from "./transcript.js";
 
 export const API_KEY_ENV = "ANTHROPIC_API_KEY";
-export const SDK_PACKAGE = "@anthropic-ai/claude-agent-sdk";
-export const SDK_UNAVAILABLE = "The Claude Agent SDK is not installed on this device";
+const SDK_PACKAGE = "@anthropic-ai/claude-agent-sdk";
+const SDK_UNAVAILABLE = "The Claude Agent SDK is not installed on this device";
 export const NO_APPROVER = "This Worker has no bot conversation to ask for approval, so this call is not allowed.";
 export const WORKER_ENDED = "the worker's Claude session has ended";
 
@@ -21,7 +21,7 @@ const DETAIL_MAX = 2000;
 const STOP_WAIT_MS = 5_000;
 const STRIPPED_ENV = ["ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"] as const;
 
-export type SdkPermissionResult =
+type SdkPermissionResult =
   | { readonly behavior: "allow"; readonly updatedInput?: Record<string, unknown> }
   | { readonly behavior: "deny"; readonly message: string };
 
@@ -90,7 +90,7 @@ export function setSdkLoader(next: (() => Promise<SdkApi>) | null): void {
   loader = next;
 }
 
-export function sdkEntry(): string | null {
+function sdkEntry(): string | null {
   const dir = claudeAdapterDir();
   if (dir === null) return null;
   const entry = join(dir, "node_modules", ...SDK_PACKAGE.split("/"), "sdk.mjs");
@@ -156,7 +156,7 @@ export type AskTool = (request: {
   readonly signal: AbortSignal;
 }) => Promise<"allow" | "deny" | "expire">;
 
-export function approvalGate(ask: AskTool | undefined, secrets: readonly string[]): SdkCanUseTool {
+function approvalGate(ask: AskTool | undefined, secrets: readonly string[]): SdkCanUseTool {
   return async (tool, input, options) => {
     if (ask === undefined) return { behavior: "deny", message: NO_APPROVER };
     const detail = scrubSecrets(JSON.stringify(input), secrets).slice(0, DETAIL_MAX);
@@ -166,7 +166,7 @@ export function approvalGate(ask: AskTool | undefined, secrets: readonly string[
   };
 }
 
-export interface SdkWorkerOptions {
+interface SdkWorkerOptions {
   readonly folder: string;
   readonly prompt: string;
   readonly mode: PermissionMode;
@@ -179,7 +179,7 @@ export interface SdkWorkerOptions {
   readonly onUsage?: (usage: SdkUsage, model: string | null) => void;
 }
 
-export type SdkWorker = AcpWorker & { readonly session: () => string };
+type SdkWorker = AcpWorker & { readonly session: () => string };
 
 class InputQueue implements AsyncIterable<SdkUserInput> {
   private readonly items: SdkUserInput[] = [];

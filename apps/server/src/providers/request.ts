@@ -5,7 +5,7 @@ import type { Wire } from "./reduce.js";
 import { newTurnFrom } from "./turn-input.js";
 import { ProviderError, type ModelContent, type ModelRequest, type ModelTool } from "./types.js";
 
-export const DEFAULT_MAX_TOKENS = 4096;
+const DEFAULT_MAX_TOKENS = 4096;
 
 export const WIRE_PATH: Record<Wire, string> = {
   messages: "/messages",

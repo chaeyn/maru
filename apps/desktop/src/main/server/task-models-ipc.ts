@@ -11,7 +11,7 @@ import type { TaskModelsService } from './task-models'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type TaskModelsIpcDeps = {
+type TaskModelsIpcDeps = {
   ipc: IpcMainLike
   service: TaskModelsService
   getWindow: () => BrowserWindow | null

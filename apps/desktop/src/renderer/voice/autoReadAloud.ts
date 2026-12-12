@@ -3,9 +3,9 @@ import type { ThreadItem } from '../assistant/Thread'
 import type { ReadAloud } from './readAloud'
 import { useReadRepliesAloud } from './voicePrefs'
 
-export type ReadableReply = { readonly id: string; readonly text: string }
+type ReadableReply = { readonly id: string; readonly text: string }
 
-export function readableReplies(items: readonly ThreadItem[]): ReadableReply[] {
+function readableReplies(items: readonly ThreadItem[]): ReadableReply[] {
   const replies: ReadableReply[] = []
   for (const item of items) {
     if (

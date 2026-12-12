@@ -1,8 +1,8 @@
 import type { Agent, MessageSearchInput } from '../../shared/assistant'
 
-export const MIN_SEARCH_CHARS = 2
+const MIN_SEARCH_CHARS = 2
 
-export type MessageSearchQuery = {
+type MessageSearchQuery = {
   readonly text: string
   readonly bot: string | null
   readonly from: string | null
@@ -58,7 +58,7 @@ export function messageSearchInput(
   }
 }
 
-export type SnippetPart = { readonly text: string; readonly marked: boolean }
+type SnippetPart = { readonly text: string; readonly marked: boolean }
 
 export function snippetParts(snippet: string): SnippetPart[] {
   const parts: SnippetPart[] = []

@@ -15,7 +15,7 @@ export function readLegacyTeams(): BotTeam[] {
   }
 }
 
-export function dropLegacyTeams(): void {
+function dropLegacyTeams(): void {
   try {
     window.localStorage.removeItem(LEGACY_TEAMS_KEY)
   } catch {} // oxlint-disable-line no-empty

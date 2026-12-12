@@ -15,7 +15,7 @@ export function escapeArtifactText(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char)
 }
 
-export function artifactSourceTitle(html: string): string {
+function artifactSourceTitle(html: string): string {
   const raw = TITLE.exec(html)?.[1]?.replace(/\s+/g, ' ').trim() ?? ''
   return nfc(raw).slice(0, TITLE_MAX)
 }

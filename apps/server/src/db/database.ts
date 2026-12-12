@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
   applied_at TEXT NOT NULL
 )`;
 
-export interface OpenDatabaseOptions {
+interface OpenDatabaseOptions {
   readonly timeoutMs?: number;
 }
 

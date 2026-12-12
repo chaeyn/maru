@@ -24,7 +24,7 @@ import { nextRun } from "./schedule.js";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const KEY_LIMIT = 256;
-export const PAUSE_AFTER_FAILURES = 5;
+const PAUSE_AFTER_FAILURES = 5;
 
 interface Timer {
   unref(): void;

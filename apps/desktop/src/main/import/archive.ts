@@ -8,7 +8,7 @@ import { allowFor, listAllowlisted } from './allow.js'
 const EXPORT_NAME = /^grok-bot-export-.*\.json$/
 const TAR_TIMEOUT_MS = 10 * 60 * 1000
 
-export type BuiltTar = {
+type BuiltTar = {
   ok: true
   tarPath: string
   bundle: boolean
@@ -16,7 +16,7 @@ export type BuiltTar = {
   cleanup: () => Promise<void>
 }
 
-export type TarFailure = { ok: false; error: string }
+type TarFailure = { ok: false; error: string }
 
 export async function buildImportTar(input: {
   source: ImportSourceId

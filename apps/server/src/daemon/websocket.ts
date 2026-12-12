@@ -9,7 +9,7 @@ import type { Logger } from "./log.js";
 
 const MAX_FRAME_BYTES = 1_000_000;
 
-export const PING_INTERVAL_MS = 25_000;
+const PING_INTERVAL_MS = 25_000;
 
 export const CLOSE_GOING_AWAY = 1001;
 

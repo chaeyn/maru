@@ -2,7 +2,7 @@ import { maruServerUrlError, sshHostError } from './connection'
 import { t } from './i18n'
 import type { GetStartedOutcome, GetStartedPrefs } from './get-started'
 import type { LocationId } from './runs'
-import type { PackageManager, SetupProbeResult, SetupToolRow, ToolId } from './required-tools'
+import type { SetupProbeResult, SetupToolRow, ToolId } from './required-tools'
 
 export const SETUP_CHANNELS = {
   snapshot: 'setup:snapshot',
@@ -150,4 +150,4 @@ export function toSetupToolRowView(row: SetupToolRow): SetupToolRowView {
   }
 }
 
-export type { PackageManager, SetupProbeResult }
+export type { SetupProbeResult }

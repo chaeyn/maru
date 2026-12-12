@@ -100,7 +100,7 @@ import {
   type CallResult,
 } from "./fallback.js";
 
-export { MODEL_TOOLS };
+;
 
 export const STEP_LIMIT = 50;
 
@@ -258,7 +258,7 @@ export function onRouteGate(next: RouteGate): void {
   routeGate = next;
 }
 
-export interface PartialNotice {
+interface PartialNotice {
   text(host: LoopHost, turnId: string, full: string, piece: string, saved: boolean): void;
   clear(host: LoopHost, turnId: string): void;
   end(db: DatabaseSync, turnId: string): void;
@@ -301,7 +301,7 @@ export interface TeamSendDecision {
   readonly roles: readonly TeamAssignment[];
 }
 
-export type ConversationSend = Params<"conversation.send"> & { readonly runResult?: string };
+type ConversationSend = Params<"conversation.send"> & { readonly runResult?: string };
 
 export function sendConversation(
   host: LoopHost,

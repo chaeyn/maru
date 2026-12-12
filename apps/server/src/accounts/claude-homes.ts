@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { errorCode } from "../daemon/errors.js";
 import { DIRECTORY_MODE, FILE_MODE } from "../daemon/paths.js";
 
-export const CLAUDE_HOMES_DIRNAME = "claude-accounts";
+const CLAUDE_HOMES_DIRNAME = "claude-accounts";
 
 let root: string | null = null;
 
@@ -35,8 +35,8 @@ export async function createClaudeHome(accountId: string): Promise<void> {
   await mkdir(path, { recursive: true, mode: DIRECTORY_MODE });
 }
 
-export const CLAUDE_SETTINGS_FILENAME = "settings.json";
-export const CLAUDE_STATE_FILENAME = ".claude.json";
+const CLAUDE_SETTINGS_FILENAME = "settings.json";
+const CLAUDE_STATE_FILENAME = ".claude.json";
 
 type JsonObject = Record<string, unknown>;
 
@@ -119,7 +119,7 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export const CLAUDE_CREDENTIALS_FILENAME = ".credentials.json";
+const CLAUDE_CREDENTIALS_FILENAME = ".credentials.json";
 
 export async function signOutClaudeHome(accountId: string, logOut: (folder: string) => Promise<void>): Promise<void> {
   const path = claudeHomePath(accountId);

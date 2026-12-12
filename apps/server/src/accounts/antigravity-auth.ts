@@ -11,12 +11,12 @@ const TOKEN_BYTES = 16_384;
 const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const EXPIRY = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?Z$/;
 
-export interface AntigravityAuth {
+interface AntigravityAuth {
   readonly state: "signed-in" | "signed-out";
   readonly identity: string | null;
 }
 
-export interface AntigravityAuthReading {
+interface AntigravityAuthReading {
   readonly state: "signed-in" | "signed-out" | "unknown";
   readonly identity: string | null;
 }

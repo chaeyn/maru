@@ -91,7 +91,7 @@ export interface ServerInstallDeps {
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-export interface PairCodeDeps {
+interface PairCodeDeps {
   readonly exec: ShellExec
   readonly deviceName: string
   readonly signal: AbortSignal

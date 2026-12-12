@@ -28,10 +28,10 @@ import { FINISHED_WORKER_STATUSES, readWorker, settleWorker, type WorkerPatch } 
 const PROGRESS_MAX = 2000;
 const RUN_PREFIX = "sdk-";
 const FORCE_CLI_ENGINE = "claude-code";
-export const SDK_RESUME_PROMPT = "Continue the task where you left off.";
+const SDK_RESUME_PROMPT = "Continue the task where you left off.";
 const ENDED_CAPABILITIES: Worker["capabilities"] = ["rerun"];
 
-export type ApiKeyAccount = Extract<Account, { kind: "api-key" }>;
+type ApiKeyAccount = Extract<Account, { kind: "api-key" }>;
 
 let sdkOverride: SdkApi | null = null;
 
@@ -39,7 +39,7 @@ export function setWorkerSdk(next: SdkApi | null): void {
   sdkOverride = next;
 }
 
-export type SdkRoute = { readonly engine: typeof CLAUDE_SDK_ENGINE; readonly account: string } | null;
+type SdkRoute = { readonly engine: typeof CLAUDE_SDK_ENGINE; readonly account: string } | null;
 
 export function routeClaudeWorker(
   db: DatabaseSync,
@@ -75,7 +75,7 @@ export function sdkApiKeyAccount(db: DatabaseSync, id: string): ApiKeyAccount {
   return account;
 }
 
-export function lastSdkSession(db: DatabaseSync, worker: Pick<Worker, "transcript">): string | null {
+function lastSdkSession(db: DatabaseSync, worker: Pick<Worker, "transcript">): string | null {
   if (worker.transcript === null) return null;
   const row = db
     .prepare(
@@ -89,7 +89,7 @@ export function lastSdkSession(db: DatabaseSync, worker: Pick<Worker, "transcrip
   return run.startsWith(RUN_PREFIX) ? run.slice(RUN_PREFIX.length) : null;
 }
 
-export type LaunchCli = (host: WorkerHost, id: string, place: WorkerPlace) => Promise<Worker>;
+type LaunchCli = (host: WorkerHost, id: string, place: WorkerPlace) => Promise<Worker>;
 
 export async function launchSdkWorker(host: WorkerHost, worker: Worker, place: WorkerPlace, launchCli: LaunchCli): Promise<Worker> {
   const device = requireWorkerDevice(host.db, place.device);
@@ -178,7 +178,7 @@ function approvalAsker(host: WorkerHost, worker: Worker): AskTool {
     });
 }
 
-export function cliFallbackReason(device: string, why: string): string {
+function cliFallbackReason(device: string, why: string): string {
   return `The Claude Agent SDK ${why} (${device}), so this Worker runs Claude Code in a terminal instead. Maru never puts the API key on a command line, so Claude Code uses the sign-in of ${device}.`;
 }
 

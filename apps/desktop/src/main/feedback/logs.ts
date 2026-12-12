@@ -2,14 +2,14 @@ import { open, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { FeedbackLog } from '../../shared/feedback'
 
-export const FEEDBACK_LOG_MINUTES = 30
-export const FEEDBACK_LOG_LINES = 400
-export const DAEMON_LOG_LINES = 200
+const FEEDBACK_LOG_MINUTES = 30
+const FEEDBACK_LOG_LINES = 400
+const DAEMON_LOG_LINES = 200
 
 const DAEMON_TAIL_BYTES = 256 * 1024
 const STAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\s/
 
-export type FeedbackLogFiles = {
+type FeedbackLogFiles = {
   readonly mainDir: string
   readonly daemonFile: string
   readonly now: Date

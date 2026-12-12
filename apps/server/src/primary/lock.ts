@@ -33,7 +33,7 @@ const HOLDING: ReadonlySet<MovePhase> = new Set(["locked", "carried"]);
 
 const REFUSING: ReadonlySet<MovePhase> = new Set([...HOLDING, "handed-over"]);
 
-export interface MoveLockOptions {
+interface MoveLockOptions {
   readonly file: string;
   readonly arrivalFile?: string;
   readonly now: () => Date;
@@ -41,7 +41,7 @@ export interface MoveLockOptions {
   readonly unlocked: () => void;
 }
 
-export interface LockRequest {
+interface LockRequest {
   readonly id: string;
   readonly target: { readonly device: string; readonly name: string };
   readonly reach: Reach;

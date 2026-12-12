@@ -134,7 +134,7 @@ const SEEDS: readonly Seed[] = [
   },
 ]
 
-export function previewTokenUsage(since: string, now: number): TokenUsage {
+function previewTokenUsage(since: string, now: number): TokenUsage {
   const days = Math.max(1, Math.round((now - Date.parse(since)) / DAY))
   const scale = (value: number) => Math.round(value * days)
   const scaleNull = (value: number | null) => (value === null ? null : scale(value))

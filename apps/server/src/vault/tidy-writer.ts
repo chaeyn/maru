@@ -13,11 +13,11 @@ export interface Proposal {
   readonly body: string;
 }
 
-export const PROPOSALS_PER_RUN = 20;
+const PROPOSALS_PER_RUN = 20;
 const TITLE_MAX = 60;
 const UNSAFE_NAME = /[\\/:*?"<>|#^[\]]+/gu;
 
-export function proposalKey(kind: string, targets: readonly string[]): string {
+function proposalKey(kind: string, targets: readonly string[]): string {
   return [kind, ...[...targets].sort()].join("\n");
 }
 

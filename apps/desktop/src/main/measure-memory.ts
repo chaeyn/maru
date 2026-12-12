@@ -8,9 +8,9 @@ import { registerPaneWindowsIpc, type PaneWindowManager } from './pane-windows'
 import { registerWorkspaceLayoutIpc } from './workspace-layout/ipc'
 import type { WorkspaceLayoutStore } from './workspace-layout/store'
 
-export type MemoryBucket = { count: number; workingSetKb: number }
+type MemoryBucket = { count: number; workingSetKb: number }
 
-export function summarizeAppMemory(electronApp: App = app): {
+function summarizeAppMemory(electronApp: App = app): {
   totalWorkingSetMb: number
   byType: Record<string, MemoryBucket>
   cpuPercent: number
@@ -34,7 +34,7 @@ export function summarizeAppMemory(electronApp: App = app): {
   }
 }
 
-export type MeasureMemoryOptions = {
+type MeasureMemoryOptions = {
   readonly ipc: IpcMain
   readonly active: boolean
   readonly panes: boolean

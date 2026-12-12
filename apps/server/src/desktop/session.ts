@@ -70,7 +70,7 @@ export function isHostless(record: Pick<DesktopRecord, "backend">): boolean {
   return record.backend === "mac" || record.backend === "remote";
 }
 
-export function sessionsPath(dataDir: string): string {
+function sessionsPath(dataDir: string): string {
   return join(dataDir, "desktop", "sessions.json");
 }
 

@@ -173,7 +173,7 @@ export function readTurnSources(dataDir: string, botId: string, person: string |
   };
 }
 
-export type MemoryFileName = "facts.md" | "superseded.md";
+type MemoryFileName = "facts.md" | "superseded.md";
 
 export function readMemoryText(dataDir: string, botId: string, name: MemoryFileName): string {
   const root = botFolder(dataDir, botId);

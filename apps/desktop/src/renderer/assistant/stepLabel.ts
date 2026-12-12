@@ -3,7 +3,7 @@ import type { RunStep } from '../../shared/assistant'
 import { t, type MessageKey, type T } from '../i18n'
 import { toolDisplayName } from '../../shared/tool-name-words'
 
-export type StepFace = {
+type StepFace = {
   icon: IconName
   label: string
 }

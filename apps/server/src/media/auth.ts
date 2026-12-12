@@ -5,7 +5,7 @@ import { textOrNull } from "../db/rows.js";
 import { parsePublicKey } from "../devices/devices.js";
 import { MethodError } from "../protocol/errors.js";
 
-export type MediaAuth =
+type MediaAuth =
   | { readonly ok: true; readonly deviceId: string }
   | { readonly ok: false; readonly code: "unauthorized" | "revoked"; readonly message: string };
 

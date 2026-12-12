@@ -4,7 +4,7 @@ import { shownFacts } from "../loop/context.js";
 import { sessionSources } from "../loop/facts-snapshot.js";
 import { recallNote } from "./recall.js";
 
-export interface RecallTurn {
+interface RecallTurn {
   readonly id: string;
   readonly conversationId: string;
   readonly botId: string;

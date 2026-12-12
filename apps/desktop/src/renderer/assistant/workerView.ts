@@ -54,7 +54,7 @@ export function workerKindLabel(kind: WorkerView['kind']): string {
   return t(KIND_LABELS[kind])
 }
 
-export const FINISHED_WORKER_TTL_MS = 3 * 24 * 60 * 60 * 1000
+const FINISHED_WORKER_TTL_MS = 3 * 24 * 60 * 60 * 1000
 export const TEAM_FINISHED_WORKER_TTL_MS = 24 * 60 * 60 * 1000
 
 export type TeamWorkerScope = {

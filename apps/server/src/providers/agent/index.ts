@@ -23,12 +23,12 @@ import { AgentError, STEP_LIMIT_FAILURE, fromEngine } from "./error.js";
 import { MAX_LIVE, closeAgentConversations as closeLiveConversations, listAgentModels, readAgentSignIn, runAgentSession, type AgentCommand, type AgentSession } from "./pool.js";
 import { forgetSdkSessions } from "./sdk-sessions.js";
 
-export { classifyAgent };
-export { CHAT_ENGINES, chatEngineName, type ChatEngine } from "./engines.js";
+;
+export { CHAT_ENGINES, chatEngineName,  } from "./engines.js";
 export { closeAgentProcess, closeAgentProcesses, permissionChoice, setAgentLog } from "./pool.js";
 export { removeStaleSdkSessions } from "./sdk-sessions.js";
 
-export type AgentProviderOptions = {
+type AgentProviderOptions = {
   readonly command?: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
   readonly idleMs?: number;
@@ -46,9 +46,9 @@ type AgentRuntime = {
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1";
 
-export const MAX_LIVE_ENV = "MARU_CLAUDE_MAX_PROCESSES";
+const MAX_LIVE_ENV = "MARU_CLAUDE_MAX_PROCESSES";
 
-export function maxLiveFrom(env: NodeJS.ProcessEnv): number {
+function maxLiveFrom(env: NodeJS.ProcessEnv): number {
   const raw = env[MAX_LIVE_ENV];
   if (raw === undefined || !/^\d+$/.test(raw.trim())) return MAX_LIVE;
   const parsed = Number(raw.trim());

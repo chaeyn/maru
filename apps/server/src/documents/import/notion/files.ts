@@ -1,6 +1,6 @@
 import { asString, notionId, recordOf, type NotionBlock } from "./client.js";
 
-export interface ExternalFileLink {
+interface ExternalFileLink {
   readonly kind: "external";
   readonly url: string;
   readonly caption: readonly unknown[];
@@ -14,13 +14,13 @@ export interface HostedFileLink {
   readonly caption: readonly unknown[];
 }
 
-export type FileLink = ExternalFileLink | HostedFileLink;
+type FileLink = ExternalFileLink | HostedFileLink;
 
-export type DownloadResult =
+type DownloadResult =
   | { readonly ok: true; readonly bytes: Uint8Array; readonly type: string }
   | { readonly ok: false; readonly status: number };
 
-export type LoadedFile =
+type LoadedFile =
   | { readonly kind: "file"; readonly name: string; readonly bytes: Uint8Array; readonly type: string }
   | { readonly kind: "failed"; readonly name: string; readonly reason: string };
 

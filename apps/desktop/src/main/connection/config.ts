@@ -8,7 +8,7 @@ export type SecretBox = {
   decryptStringAsync(encrypted: Buffer): Promise<{ result: string }>
 }
 
-export const SECURE_STORAGE_DEADLINE_MS = 10_000
+const SECURE_STORAGE_DEADLINE_MS = 10_000
 
 function withDeadline<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -83,7 +83,7 @@ function pair(
   return id && secret ? { clientId: id, clientSecret: secret } : undefined
 }
 
-export type CloudflareAccessDeps = {
+type CloudflareAccessDeps = {
   file: SettingsFile
   secrets: SecretBox
   env: Record<string, string | undefined>

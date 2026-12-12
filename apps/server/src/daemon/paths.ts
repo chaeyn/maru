@@ -10,7 +10,7 @@ export const CONFIG_FILENAME = "config.json";
 export const DATABASE_FILENAME = "maru.db";
 export const SOCKET_FILENAME = "server.sock";
 export const LOG_DIRNAME = "logs";
-export const LOG_FILENAME = "daemon.log";
+const LOG_FILENAME = "daemon.log";
 
 export const SOCKET_MODE = 0o600;
 export const FILE_MODE = 0o600;

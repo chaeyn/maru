@@ -2,7 +2,7 @@ import { driveCallAsks } from "../connectors/drive-sharing.js";
 import { notesCallAsks } from "../vault/effects.js";
 import { isPublishShareInvite } from "./effect.js";
 
-export const EFFECTS = ["read", "write", "command", "send", "irreversible"] as const;
+const EFFECTS = ["read", "write", "command", "send", "irreversible"] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 export type Decision = "allow" | "deny" | "ask";

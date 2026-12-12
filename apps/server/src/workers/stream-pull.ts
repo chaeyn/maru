@@ -4,9 +4,9 @@ import type { LoopHost } from "../loop/engine.js";
 import { pullWorkerEvents } from "./joined-events.js";
 import { WORKER_DELTA_MS } from "./stream.js";
 
-export const JOINED_STREAM_PULL_MS = WORKER_DELTA_MS;
+const JOINED_STREAM_PULL_MS = WORKER_DELTA_MS;
 
-export function startJoinedStreamPull(host: LoopHost): () => void {
+function startJoinedStreamPull(host: LoopHost): () => void {
   let pulling: Promise<void> | null = null;
   const tick = (): void => {
     if (pulling !== null) return;

@@ -46,7 +46,7 @@ type TitleMatch =
   | { readonly status: 'many'; readonly ids: readonly string[] }
   | { readonly status: 'none' }
 
-export function aliasesOf(props: unknown): readonly string[] {
+function aliasesOf(props: unknown): readonly string[] {
   if (typeof props !== 'object' || props === null || Array.isArray(props)) return []
   const value = (props as { aliases?: unknown }).aliases
   if (typeof value === 'string') return value.length > 0 ? [nfc(value)] : []
@@ -155,7 +155,7 @@ export function findDocumentLinks(body: string): DrawnLink[] {
   return links
 }
 
-export function documentPath(
+function documentPath(
   documents: readonly {
     readonly id: string
     readonly title: string
@@ -259,7 +259,7 @@ export function backlinksIn(
   return { links, mentions }
 }
 
-export function snippetAround(body: string, needle: string): string {
+function snippetAround(body: string, needle: string): string {
   const at = body.indexOf(needle)
   if (at < 0) return ''
   const start = body.lastIndexOf('\n', at) + 1

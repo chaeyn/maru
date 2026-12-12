@@ -41,7 +41,7 @@ function useTabStripSlot(groupId: string | null): HTMLElement | null {
   )
 }
 
-export type PaneChrome = {
+type PaneChrome = {
   readonly inTabs: boolean
   readonly slot: HTMLElement | null
   readonly moveActions: readonly PaneMoveAction[]

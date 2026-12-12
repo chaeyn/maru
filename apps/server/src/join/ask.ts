@@ -58,7 +58,7 @@ export function deviceAsks(db: DatabaseSync): DeviceAsks {
   return created;
 }
 
-export function createDeviceAsks(db: DatabaseSync): DeviceAsks {
+function createDeviceAsks(db: DatabaseSync): DeviceAsks {
   const live = new Map<string, DeviceConnection>();
   const open = new Map<number, OpenAsk>();
   const listeners = new Set<(device: string) => void>();

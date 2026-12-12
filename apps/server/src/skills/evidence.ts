@@ -4,13 +4,13 @@ import type { Params, SkillEvidence } from "@chaeyn/maru-protocol";
 import { text, textOrNull, type Row } from "../db/rows.js";
 import { redactStoredText } from "../tools/redact.js";
 
-export type EvidenceKind = SkillEvidence["kind"];
+type EvidenceKind = SkillEvidence["kind"];
 
 const DETAIL_LIMIT = 500;
 const LIST_LIMIT = 200;
 const SKILL_PATH = /^skill:([a-z0-9-]{1,32})$/;
 
-export const CORRECTION_PHRASES: readonly string[] = [
+const CORRECTION_PHRASES: readonly string[] = [
   "no,",
   "no.",
   "no ",
@@ -39,7 +39,7 @@ export const CORRECTION_PHRASES: readonly string[] = [
 
 const NOT_CORRECTIONS: readonly string[] = ["no problem", "no worries", "no thanks", "no rush"];
 
-export interface ToolEvidence {
+interface ToolEvidence {
   readonly turnId: string;
   readonly conversationId: string;
   readonly botId: string;

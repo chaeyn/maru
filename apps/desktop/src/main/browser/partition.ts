@@ -17,7 +17,7 @@ import {
   chromeUserAgent,
 } from './user-agent'
 
-export type BrowserPartitionDeps = {
+type BrowserPartitionDeps = {
   session: Pick<typeof import('electron').session, 'fromPartition'>
   app: {
     getPath(name: 'downloads' | 'userData'): string
@@ -30,7 +30,7 @@ export type BrowserPartitionDeps = {
   sendToHost: (host: WebContents, channel: string, payload: unknown) => void
 }
 
-export type BrowserPartitionController = {
+type BrowserPartitionController = {
   session: Session
   chromeCompatPreloadPath: string
   onWebContentsCreated: (event: Event, contents: WebContents) => void

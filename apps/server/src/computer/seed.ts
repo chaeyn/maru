@@ -7,7 +7,7 @@ import { MethodError } from "../protocol/errors.js";
 import type { SecretStore } from "../secrets/store.js";
 import { MAC_CONNECTOR, MAC_FIELD, MAC_PLUGIN } from "./route.js";
 
-export interface SeedHost {
+interface SeedHost {
   readonly db: DatabaseSync;
   readonly dataDir: string;
   readonly secrets: SecretStore;

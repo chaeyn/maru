@@ -2,9 +2,9 @@ import type { WebSearchProviderName } from "@chaeyn/maru-protocol";
 import type { FetchLike } from "../providers/types.js";
 import { PROVIDERS, type FailureKind, type SearchAnswer, type SearchCredential, type SearchQuery } from "./providers.js";
 
-export const SEARCH_TIMEOUT_MS = 20_000;
+const SEARCH_TIMEOUT_MS = 20_000;
 
-export type ProviderReply =
+type ProviderReply =
   | { readonly ok: true; readonly answer: SearchAnswer }
   | { readonly ok: false; readonly failure: FailureKind | "unreachable" | "cancelled"; readonly message: string };
 

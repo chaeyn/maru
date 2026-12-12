@@ -1,7 +1,5 @@
 import {
-  createDefaultTree,
   createDefaultWorkspaceLayout,
-  isLayoutNode,
   isPane as sharedIsPane,
   isSplit as sharedIsSplit,
   isTabs as sharedIsTabs,
@@ -13,20 +11,9 @@ import {
   type SplitNode,
   type TabsNode,
   type WorkspaceLayoutDocument,
-  type WorkspaceLayoutDocumentV1,
 } from '../../shared/workspace-layout'
 
-export type {
-  LayoutNode,
-  PaneKind,
-  PaneNode,
-  PaneRef,
-  SplitNode,
-  TabsNode,
-  WorkspaceLayoutDocumentV1,
-}
-
-export type LayoutDocumentV1 = WorkspaceLayoutDocumentV1
+export type { LayoutNode, PaneKind, PaneNode, SplitNode, TabsNode }
 
 export const isPane = sharedIsPane
 export const isSplit = sharedIsSplit
@@ -46,7 +33,7 @@ export function resetPaneIds(start = 0): void {
   nextId = start
 }
 
-export function newPaneId(prefix = 'pane'): string {
+function newPaneId(prefix = 'pane'): string {
   nextId += 1
   return `${prefix}-${nextId}`
 }
@@ -79,7 +66,7 @@ export function findTabGroup(node: LayoutNode, paneId: string): TabsNode | null 
   return listTabGroups(node).find((group) => group.tabs.some((tab) => tab.id === paneId)) ?? null
 }
 
-export function leafIdOf(root: LayoutNode, id: string): string | null {
+function leafIdOf(root: LayoutNode, id: string): string | null {
   const node = findNode(root, id)
   if (!node || isSplit(node)) return null
   if (isTabs(node)) return node.id
@@ -228,11 +215,6 @@ export function closePane(root: LayoutNode, paneId: string): LayoutNode {
   if (isPane(root) && root.id === paneId) return createDefaultLayout()
   const next = replaceNode(root, paneId, null)
   return next ?? createDefaultLayout()
-}
-
-export function removePane(root: LayoutNode, paneId: string): LayoutNode | null {
-  if (!findPane(root, paneId)) return root
-  return replaceNode(root, paneId, null)
 }
 
 export function createTabGroup(
@@ -500,5 +482,3 @@ export function parseLayoutDocument(raw: unknown): WorkspaceLayoutDocument | nul
   if ('error' in parsed) return null
   return parsed
 }
-
-export { createDefaultTree, isLayoutNode, createDefaultWorkspaceLayout }

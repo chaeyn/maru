@@ -9,9 +9,9 @@ export type PdfViewerHandle = {
   destroy(): void
 }
 
-export const PDF_PRINT_DPI = 150
+const PDF_PRINT_DPI = 150
 
-export type PdfOpenOptions = {
+type PdfOpenOptions = {
   container: HTMLDivElement
   viewer: HTMLDivElement
   data: Uint8Array

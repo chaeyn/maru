@@ -13,12 +13,12 @@ import {
 } from '../../shared/memory'
 import { MaruServerCallError } from './client'
 
-export type ServerMemoryDeps = {
+type ServerMemoryDeps = {
   call<M extends MethodName>(method: M, params: Params<M>): Promise<Result<M>>
   newId?: () => string
 }
 
-export const SERVER_PROFILE_NAME = 'profile.md'
+const SERVER_PROFILE_NAME = 'profile.md'
 
 const JOURNAL_LIMIT = 7
 

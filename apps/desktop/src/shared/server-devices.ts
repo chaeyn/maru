@@ -3,7 +3,7 @@ import { isLoopbackUrl, parseMaruServerReach, type MaruServerReach } from './con
 import { isSshHost } from './runs'
 import { t, type MessageKey } from './i18n'
 
-export const SERVER_DEVICE_KINDS = ['primary', 'joined', 'client', 'ssh'] as const
+const SERVER_DEVICE_KINDS = ['primary', 'joined', 'client', 'ssh'] as const
 
 export type ServerDeviceKind = (typeof SERVER_DEVICE_KINDS)[number]
 
@@ -131,7 +131,7 @@ export const OLD_MAIN_COMMANDS = {
 
 export type OldMainAction = keyof typeof OLD_MAIN_COMMANDS
 
-export const KEEP_DAYS = 7
+const KEEP_DAYS = 7
 
 export function handoverOf(
   move: Pick<Move, 'handedOverAt' | 'keepUntil'> | null,
@@ -156,7 +156,7 @@ export function parseHandover(raw: unknown): MainDeviceHandover | null {
     : null
 }
 
-export const SSH_PROBE_PROBLEMS = [
+const SSH_PROBE_PROBLEMS = [
   'no-ssh',
   'unknown-host',
   'host-key-unknown',

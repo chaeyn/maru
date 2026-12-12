@@ -42,7 +42,7 @@ function variantOf(value: string | null): FakeVariant {
   return value === 'empty' || value === 'outdated' ? value : 'ready'
 }
 
-export function createFakeWebSearch(variant: FakeVariant): WebSearchApi {
+function createFakeWebSearch(variant: FakeVariant): WebSearchApi {
   if (variant === 'outdated') {
     const missing = { side: 'server', feature: 'websearch.get' } as const
     const outdated = async (): Promise<WebSearchResult<never>> => ({

@@ -45,9 +45,9 @@ const BLOCKING_STATUS = new Set([
 
 const READY_STATUS = new Set(['signed-in', 'ok', 'usage-limit-reached'])
 
-export type ProviderKind = 'subscription' | 'api-key'
+type ProviderKind = 'subscription' | 'api-key'
 
-export type ProviderRowName = {
+type ProviderRowName = {
   readonly providerKey: string
   readonly title: string
   readonly qualifier: string | null

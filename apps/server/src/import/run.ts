@@ -38,7 +38,7 @@ import { applyImportedConnectors, connectorsPending, knownConnectorFromRow } fro
 import { readOpenClawState } from "./read.js";
 import { compareMessages } from "./transcripts.js";
 
-export interface RunImportInput {
+interface RunImportInput {
   readonly stateDir: string;
   readonly dataDir: string;
   readonly now: string;

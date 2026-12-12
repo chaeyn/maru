@@ -13,7 +13,7 @@ import {
 import { t } from '../../shared/i18n'
 import type { ServerMedia } from './media'
 
-export const PROGRESS_INTERVAL_MS = 100
+const PROGRESS_INTERVAL_MS = 100
 
 const NAME_MAX = 200
 const TYPE_MAX = 200
@@ -23,7 +23,7 @@ type Sender = Pick<
   'send' | 'isDestroyed' | 'getType' | 'once' | 'off'
 >
 
-export type MediaUploadIpcDeps = {
+type MediaUploadIpcDeps = {
   ipc: Pick<IpcMain, 'handle' | 'removeHandler'>
   media: Pick<ServerMedia, 'upload' | 'cancel'>
   now?: () => number

@@ -15,7 +15,7 @@ const SCHEDULER_SOURCE_TOOLS = new Set([
 const PREVIEW_MAX_CHARS = 160
 const PREVIEW_MAX_LINES = 2
 
-export function isInternalSystemProvenance(provenance: MessageProvenance | undefined): boolean {
+function isInternalSystemProvenance(provenance: MessageProvenance | undefined): boolean {
   return provenance?.kind === 'internal_system'
 }
 
@@ -31,7 +31,7 @@ export function hasInternalWakeTextMarker(text: string): boolean {
   return CRON_TAG_RE.test(trimmed)
 }
 
-export function isInternalUserTurn(
+function isInternalUserTurn(
   message: Pick<Message, 'role' | 'text' | 'display' | 'provenance'>,
 ): boolean {
   if (message.role !== 'user') return false
@@ -42,20 +42,7 @@ export function isInternalUserTurn(
   return hasInternalWakeTextMarker(message.text)
 }
 
-const INTER_SESSION_PREFIX = '[Inter-session message]'
-const ASYNC_COMMAND_PREFIX = 'An async command you ran earlier has completed'
-
-export function isSilentNoticeTrigger(
-  message: Pick<Message, 'role' | 'text' | 'display' | 'provenance'>,
-): boolean {
-  if (message.role === 'system') return true
-  if (message.role !== 'user') return false
-  if (isInternalUserTurn(message)) return true
-  const text = message.text.trimStart()
-  return text.startsWith(INTER_SESSION_PREFIX) || text.startsWith(ASYNC_COMMAND_PREFIX)
-}
-
-export function isInternalPreviewText(text: string): boolean {
+function isInternalPreviewText(text: string): boolean {
   const trimmed = text.trim()
   if (!trimmed) return false
   if (isSilentAssistantText(trimmed)) return true

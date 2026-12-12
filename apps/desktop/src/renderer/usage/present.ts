@@ -220,7 +220,7 @@ export function offlineLabel(seat: UsageAgentView, now: number): string | null {
   return left ? `Device offline · read ${left} ago` : 'Device offline'
 }
 
-export type UsageGroup = {
+type UsageGroup = {
   readonly agent: UsageAgentName
   readonly seats: readonly UsageAgentView[]
 }

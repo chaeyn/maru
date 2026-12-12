@@ -5,7 +5,7 @@ import type { CleanupApplyResult, CleanupItem, CleanupPlan } from '../../shared/
 
 const execFileAsync = promisify(execFile)
 
-export interface ApplyDeps {
+interface ApplyDeps {
   readonly killTmuxWindow?: (session: string, window: string) => Promise<boolean>
   readonly tmuxSession?: string
 }

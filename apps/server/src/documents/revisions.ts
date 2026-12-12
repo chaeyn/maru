@@ -10,7 +10,7 @@ export const DOCUMENT_WRITE_AUTHOR = "local";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CONTEXT = 48;
 
-export interface StoredRevision {
+interface StoredRevision {
   readonly id: string;
   readonly author: string;
   readonly created: string;
@@ -93,7 +93,7 @@ export function keptUpdateSeq(db: DatabaseSync, documentId: string): number | nu
   return oldest;
 }
 
-export function revisionWriteSeq(id: string): number | null {
+function revisionWriteSeq(id: string): number | null {
   const match = /^rev-(\d+)$/.exec(id);
   if (match === null) return null;
   const seq = Number(match[1]);

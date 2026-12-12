@@ -8,14 +8,14 @@ import type { WorkerHost } from "./launch.js";
 import { readWorker, settleWorker } from "./workers.js";
 
 export const PR_POLL_MS = 60_000;
-export const PR_TRACK_MS = 24 * 60 * 60_000;
+const PR_TRACK_MS = 24 * 60 * 60_000;
 const READ_TIMEOUT_MS = 30_000;
 const KEY_PREFIX = "worker-pr:";
 const PR_URL = /https:\/\/github\.com\/([A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+)\/pull\/(\d+)/g;
 const LIVE = ["running", "stale", "needs-input", "waiting", "queued", "blocked", "done"];
 
 export type PrChecks = "none" | "pending" | "passed" | "failed";
-export type PrWake = "checks-passed" | "checks-failed" | "merged" | "closed";
+type PrWake = "checks-passed" | "checks-failed" | "merged" | "closed";
 
 export interface PrState {
   readonly state: "open" | "merged" | "closed";
@@ -24,9 +24,9 @@ export interface PrState {
   readonly createdAt: string;
 }
 
-export type PrReader = (host: WorkerHost, repo: string, number: number) => Promise<PrState | null>;
+type PrReader = (host: WorkerHost, repo: string, number: number) => Promise<PrState | null>;
 
-export interface PrWatchHost extends WorkerHost {
+interface PrWatchHost extends WorkerHost {
   readonly readPr?: PrReader;
 }
 

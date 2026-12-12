@@ -18,7 +18,7 @@ import type { ServerAccountsService } from './accounts'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type SubscriptionsIpcDeps = {
+type SubscriptionsIpcDeps = {
   ipc: IpcMainLike
   service: ServerAccountsService
   getWindow: () => BrowserWindow | null

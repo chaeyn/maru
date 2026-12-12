@@ -362,7 +362,7 @@ class ChatReduce {
   }
 }
 
-export interface LiveReduce {
+interface LiveReduce {
   readonly turn: Turn;
   push(frame: SseFrame): ModelEvent[];
   end(): ModelEvent[];

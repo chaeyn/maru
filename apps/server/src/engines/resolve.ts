@@ -10,7 +10,7 @@ export interface EngineBinary {
   readonly installDirs?: readonly string[];
 }
 
-export type EngineLocation =
+type EngineLocation =
   | { readonly found: true; readonly path: string; readonly checked: readonly string[] }
   | { readonly found: false; readonly checked: readonly string[] };
 

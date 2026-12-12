@@ -43,7 +43,7 @@ export function requestFeedback(): void {
   feedbackListener?.()
 }
 
-export type HelpTarget = 'shortcuts' | 'whats-new'
+type HelpTarget = 'shortcuts' | 'whats-new'
 
 let helpListener: ((target: HelpTarget) => void) | null = null
 

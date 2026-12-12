@@ -29,7 +29,7 @@ export type ServerApprovalsService = {
   stop(): void
 }
 
-export type ServerApprovalsServiceDeps = {
+type ServerApprovalsServiceDeps = {
   source: ServerApprovalsSource
   sessionKeyOf?: (conversationId: string) => string | null
   notify?: (request: ApprovalRequest) => void

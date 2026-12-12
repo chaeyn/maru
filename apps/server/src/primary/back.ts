@@ -30,7 +30,7 @@ function keptMove(dataDir: string): MoveRecord {
   return record;
 }
 
-export function notToldText(record: MoveRecord): string {
+function notToldText(record: MoveRecord): string {
   return `${record.target.name} could not be told to stop. If it still runs, it keeps acting as a main device. Stop Maru there first.`;
 }
 
@@ -93,7 +93,7 @@ async function tellTargetToStop(
   }
 }
 
-export interface SealingKey {
+interface SealingKey {
   readonly platform: NodeJS.Platform;
   readonly home: string;
   readonly env: NodeJS.ProcessEnv;
@@ -119,7 +119,7 @@ export async function forgetCopy(input: {
   return forgotten;
 }
 
-export function copyExpired(record: MoveRecord, now: Date): boolean {
+function copyExpired(record: MoveRecord, now: Date): boolean {
   return (
     record.phase === "handed-over" &&
     record.copyDeletedAt === null &&

@@ -9,8 +9,8 @@ import { readBot } from "./bots.js";
 import { readTurnSources } from "./files.js";
 import { parseSoul, proposeSoul, readSoul, type SoulHost } from "./soul.js";
 
-export const SOUL_FAST_TIMEOUT_MS = 8000;
-export const PROPOSAL_LIMIT = 3;
+const SOUL_FAST_TIMEOUT_MS = 8000;
+const PROPOSAL_LIMIT = 3;
 const MAX_TOKENS = 700;
 const INSTRUCTIONS_CAP = 6_000;
 const HISTORY_CAP = 12_000;
@@ -18,7 +18,7 @@ const DRAFT_SECTIONS: readonly SoulSection[] = ["role", "in-scope", "out-of-scop
 
 export type FastHost = LoopHost;
 
-export interface Proposal {
+interface Proposal {
   readonly section: SoulSection;
   readonly text: string;
 }

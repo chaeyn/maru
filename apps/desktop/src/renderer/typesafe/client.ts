@@ -11,7 +11,7 @@ function variantOf(value: string | null): FakeVariant {
   return value === 'set' || value === 'invalid' || value === 'outdated' ? value : 'none'
 }
 
-export function createFakeTypesafe(variant: FakeVariant): TypesafeApi {
+function createFakeTypesafe(variant: FakeVariant): TypesafeApi {
   if (variant === 'outdated') {
     const missing = { side: 'server', feature: 'typesafe.get' } as const
     const outdated = async (): Promise<TypesafeResult> => ({

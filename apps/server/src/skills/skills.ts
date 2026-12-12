@@ -26,7 +26,7 @@ const SKILL_NAME = /^[a-z0-9-]+$/;
 const FRONT_BYTES = 8192;
 const DESCRIPTION_MAX = 1000;
 
-export interface SkillInfo {
+interface SkillInfo {
   readonly name: string;
   readonly description: string;
 }
@@ -183,19 +183,19 @@ export interface OwnedVersion {
   readonly hash: string;
 }
 
-export interface SkillExtraFile {
+interface SkillExtraFile {
   readonly path: string;
   readonly bytes: Buffer;
 }
 
-export type SkillChange =
+type SkillChange =
   | { readonly kind: "create"; readonly name: string; readonly content: string; readonly files?: readonly SkillExtraFile[] }
   | { readonly kind: "update"; readonly name: string; readonly content: string; readonly baseHash: string }
   | { readonly kind: "retire"; readonly name: string; readonly baseHash: string };
 
-export type SkillWriteRefusal = "name" | "link" | "not-owned" | "changed" | "exists" | "missing";
+type SkillWriteRefusal = "name" | "link" | "not-owned" | "changed" | "exists" | "missing";
 
-export type SkillWriteResult =
+type SkillWriteResult =
   | { readonly ok: true; readonly hash: string; readonly version: number }
   | { readonly ok: false; readonly reason: SkillWriteRefusal };
 

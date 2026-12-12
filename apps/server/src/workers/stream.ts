@@ -9,7 +9,7 @@ import { readWorker } from "./workers.js";
 
 export const WORKER_DELTA_MS = 50;
 
-export interface StreamHost {
+interface StreamHost {
   readonly db: DatabaseSync;
   readonly hub: Hub;
   readonly now: () => Date;

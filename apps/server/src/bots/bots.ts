@@ -41,7 +41,7 @@ const CONVERSATION_COLUMNS = `id, bot_id, kind, title, model_override, effort, p
   (SELECT created_at ${NEWEST_SHOWN}) AS last_at,
   (SELECT substr(coalesce(nullif(text, ''), json_extract(data, '$.attachments[0].name'), ''), 1, 1000) ${NEWEST_SHOWN}) AS preview`;
 
-export const PREVIEW_LIMIT = 200;
+const PREVIEW_LIMIT = 200;
 
 export function listBots(db: DatabaseSync): { bots: Bot[]; conversations: Conversation[] } {
   const bots = db

@@ -131,7 +131,7 @@ function oldHistory(db: DatabaseSync, conversationId: string, query: string): st
   }
 }
 
-export interface Totals {
+interface Totals {
   readonly inContext: string;
   readonly found: string;
   readonly stale: string;

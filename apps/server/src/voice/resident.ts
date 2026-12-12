@@ -7,7 +7,7 @@ const IDLE_MS = 5 * 60_000;
 const POLL_MS = 500;
 const STDERR_KEEP = 2_000;
 
-export interface ResidentOptions {
+interface ResidentOptions {
   readonly script: string;
   readonly args: readonly string[];
   readonly memoryCapBytes: number;
@@ -16,7 +16,7 @@ export interface ResidentOptions {
   readonly rss?: (pid: number) => Promise<number | null>;
 }
 
-export interface Resident<Request extends object, Reply extends object> {
+interface Resident<Request extends object, Reply extends object> {
   ask(request: Request, timeoutMs: number, signal: AbortSignal): Promise<Reply>;
   pid(): number | null;
   stop(): void;
@@ -41,7 +41,7 @@ export function workerScript(name: string): string {
   return join(dirname(here), `${name}${here.endsWith(".ts") ? ".ts" : ".js"}`);
 }
 
-export async function processRss(pid: number): Promise<number | null> {
+async function processRss(pid: number): Promise<number | null> {
   if (process.platform === "linux") {
     try {
       const line = (await readFile(`/proc/${String(pid)}/status`, "utf8")).split("\n").find((entry) => entry.startsWith("VmRSS:"));

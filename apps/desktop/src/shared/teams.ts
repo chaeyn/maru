@@ -9,7 +9,7 @@ export type ServerTeam = BotTeam & {
   seatKeys?: Record<string, string>
 }
 
-export type TeamRosterMember = { id: string; name: string }
+type TeamRosterMember = { id: string; name: string }
 
 export type SaveTeamInput = {
   id: string
@@ -24,16 +24,8 @@ export function isServerTeam(group: BotTeam | null | undefined): group is Server
   return group?.backend === SERVER_TEAM
 }
 
-const SEAT_KEY_RE = /^agent:([^:]+):seat-(.+)$/
-
 export function seatSessionKey(agentId: string, team: string): string {
   return `agent:${agentId}:seat-${team}`
-}
-
-export function parseSeatSessionKey(sessionKey: string): { agentId: string; team: string } | null {
-  const match = SEAT_KEY_RE.exec(sessionKey)
-  if (!match?.[1] || !match[2]) return null
-  return { agentId: match[1], team: match[2] }
 }
 
 export function hasSeats(

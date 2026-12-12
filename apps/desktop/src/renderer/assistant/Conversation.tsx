@@ -192,7 +192,7 @@ function emptyCopy(
   }
 }
 
-export function ServerEmptyState({
+function ServerEmptyState({
   status,
   hasBots,
   onOpenConnection,

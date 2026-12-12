@@ -147,7 +147,7 @@ export function clearTurnRead(db: DatabaseSync, conversationId: string): void {
   readThrough.get(db)?.delete(conversationId);
 }
 
-export function wasRead(db: DatabaseSync, conversationId: string, messageSeq: number): boolean {
+function wasRead(db: DatabaseSync, conversationId: string, messageSeq: number): boolean {
   const through = readThrough.get(db)?.get(conversationId);
   return through !== undefined && through >= messageSeq;
 }

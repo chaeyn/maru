@@ -1,4 +1,4 @@
-export interface PaneReply {
+interface PaneReply {
   readonly head: string;
   readonly text: string;
 }

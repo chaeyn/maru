@@ -69,7 +69,7 @@ export interface GetStartedAccount {
   readonly tone: 'ok' | 'warn' | 'muted'
 }
 
-export interface GetStartedInput {
+interface GetStartedInput {
   readonly server: MaruServerStatus
   readonly accounts: readonly GetStartedAccount[]
   readonly bots: number

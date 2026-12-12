@@ -8,7 +8,7 @@ import type { ChatGptSignIn } from './accounts'
 
 export const SIGN_IN_HOST_ID_FILE = 'signin-host-id'
 
-export type DesktopChatGptSignInDeps = {
+type DesktopChatGptSignInDeps = {
   hostIdPath: string
   open: (url: string) => Promise<boolean>
   fetch?: typeof fetch

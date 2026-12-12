@@ -12,9 +12,9 @@ import { loadNotionReader } from "./reader.js";
 
 const DOCUMENT_IMPORT_TIMEOUT_MS = 30_000;
 
-export const NOTION_USAGE = "usage: maru import notion --label <label> [--inventory <export.zip>] [--dry-run] [--forget]";
+const NOTION_USAGE = "usage: maru import notion --label <label> [--inventory <export.zip>] [--dry-run] [--forget]";
 
-export interface NotionImportOptions {
+interface NotionImportOptions {
   readonly label: string;
   readonly dataDir: string;
   readonly env: NodeJS.ProcessEnv;
@@ -99,7 +99,7 @@ function readInventoryFile(path: string | undefined): Uint8Array | undefined {
   return new Uint8Array(readFileSync(path));
 }
 
-export function validLabel(label: string): boolean {
+function validLabel(label: string): boolean {
   return label.length >= 1 && label.length <= 200 && !label.includes("\0") && !label.includes("\n") && !label.includes("\r");
 }
 

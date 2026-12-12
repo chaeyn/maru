@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const MANIFEST_TTL_MS = 60 * 60 * 1000;
-export const MODEL_NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const MANIFEST_TTL_MS = 60 * 60 * 1000;
+const MODEL_NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 10_000;
 const MANIFEST_URL =
   "https://raw.githubusercontent.com/chaeyn/maru/main/catalog/models.json";
@@ -32,7 +32,7 @@ export type AccountModel = {
   readonly contextWindow: number | null;
 };
 
-export type ResolvedModel = {
+type ResolvedModel = {
   readonly id: string;
   readonly sourceIds: readonly string[];
   readonly label: string | null;
@@ -43,7 +43,7 @@ export type ResolvedModel = {
   readonly isNew: boolean;
 };
 
-export type ManifestSource = "remote" | "cache" | "bundle";
+type ManifestSource = "remote" | "cache" | "bundle";
 
 export type ManifestFetch = (
   input: string,
@@ -85,7 +85,7 @@ export function currentManifest(): ModelManifest {
   return installed ?? bundledManifest();
 }
 
-export function installManifest(manifest: ModelManifest): void {
+function installManifest(manifest: ModelManifest): void {
   installed = manifest;
 }
 
@@ -212,7 +212,7 @@ export function startManifestRefresh(options: {
   };
 }
 
-export function normalizeKey(id: string): string {
+function normalizeKey(id: string): string {
   let key = id
     .trim()
     .toLowerCase()

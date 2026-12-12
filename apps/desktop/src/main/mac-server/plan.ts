@@ -32,7 +32,7 @@ export type InstallStep =
 
 export type RoleStep = 'connect' | 'join' | 'main' | 'joined'
 
-export type MacServerPlan =
+type MacServerPlan =
   | { readonly kind: 'unsupported' }
   | { readonly kind: 'off' }
   | { readonly kind: 'recover' }

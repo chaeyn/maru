@@ -7,7 +7,7 @@ const MAX_CACHED = 50
 
 const lastSnapshots = new Map<string, WorkersSnapshot>()
 
-export type JobsTeamScope = {
+type JobsTeamScope = {
   readonly teamId: string
   readonly memberIds: readonly string[]
 }

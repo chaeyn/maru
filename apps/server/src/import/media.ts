@@ -28,12 +28,12 @@ const TYPES: Readonly<Record<string, string>> = {
   mov: "video/quicktime",
 };
 
-export type MediaRef =
+type MediaRef =
   | { readonly kind: "inbound"; readonly id: string }
   | { readonly kind: "outgoing"; readonly session: string; readonly id: string }
   | { readonly kind: "path"; readonly path: string };
 
-export interface MediaLocation {
+interface MediaLocation {
   readonly stateDir: string;
   readonly workspace: string;
 }

@@ -9,7 +9,7 @@ import {
 } from '@chaeyn/maru-protocol'
 import type { ImportSourceId } from '../../shared/import.js'
 
-export { CLAUDE_CODE_ALLOW, CODEX_ALLOW, GROK_BOT_ALLOW, matchesAllowlist, type AllowRule }
+export { CLAUDE_CODE_ALLOW, CODEX_ALLOW, GROK_BOT_ALLOW, matchesAllowlist }
 
 export function allowFor(source: ImportSourceId): readonly AllowRule[] {
   if (source === 'claude-code') return CLAUDE_CODE_ALLOW

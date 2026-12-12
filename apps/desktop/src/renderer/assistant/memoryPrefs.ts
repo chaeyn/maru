@@ -60,7 +60,7 @@ export function loadMemoryPrefs(agentId: string): MemoryAgentPrefs {
   return parsePrefs(map[agentId])
 }
 
-export function saveMemoryPrefs(agentId: string, prefs: MemoryAgentPrefs): MemoryAgentPrefs {
+function saveMemoryPrefs(agentId: string, prefs: MemoryAgentPrefs): MemoryAgentPrefs {
   const map = readJson<PrefsMap>(PREFS_KEY, {})
   const next = parsePrefs(prefs)
   map[agentId] = next

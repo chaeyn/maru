@@ -22,13 +22,13 @@ function isTextField(node: EventTarget | null): boolean {
   return node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement
 }
 
-export function isSelectAllChord(event: SelectAllKey): boolean {
+function isSelectAllChord(event: SelectAllKey): boolean {
   if (event.isComposing || event.altKey || event.shiftKey) return false
   if (event.metaKey === event.ctrlKey) return false
   return event.key === 'a' || event.key === 'A' || event.code === 'KeyA'
 }
 
-export function codeBlockForSelectAll(
+function codeBlockForSelectAll(
   target: EventTarget | null,
   active: Element | null,
 ): HTMLPreElement | null {
@@ -42,7 +42,7 @@ export function codeBlockForSelectAll(
   return anchor && anchor === focus ? anchor : null
 }
 
-export function selectCodeText(block: HTMLPreElement): void {
+function selectCodeText(block: HTMLPreElement): void {
   const code = block.querySelector('code') ?? block
   const selection = document.getSelection()
   if (!selection) return

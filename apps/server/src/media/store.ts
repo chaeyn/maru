@@ -9,7 +9,7 @@ import { MethodError } from "../protocol/errors.js";
 
 const SHA256_ID = /^[0-9a-f]{64}$/;
 
-export interface MediaRow {
+interface MediaRow {
   readonly id: string;
   readonly name: string;
   readonly type: string;

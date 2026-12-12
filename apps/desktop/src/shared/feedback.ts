@@ -3,7 +3,7 @@ export const FEEDBACK_CHANNELS = {
   send: 'feedback:send',
 } as const
 
-export const FEEDBACK_ISSUE_URL = 'https://github.com/chaeyn/maru/issues/new'
+const FEEDBACK_ISSUE_URL = 'https://github.com/chaeyn/maru/issues/new'
 export const FEEDBACK_TEXT_MAX = 5000
 
 const ISSUE_URL_MAX = 6000
@@ -45,7 +45,7 @@ export interface FeedbackApi {
   send(choice: FeedbackChoice): Promise<FeedbackResult>
 }
 
-export type FeedbackIssue = {
+type FeedbackIssue = {
   readonly text: string
   readonly versions: FeedbackVersions
   readonly files: readonly string[]

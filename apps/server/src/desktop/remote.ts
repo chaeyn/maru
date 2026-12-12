@@ -47,7 +47,7 @@ export function remoteDesktop(db: DatabaseSync): RemoteDesktop {
   };
 }
 
-export function remoteLabel(botId: string): string {
+function remoteLabel(botId: string): string {
   return `remote-desktop-${safeBotToken(botId)}`;
 }
 

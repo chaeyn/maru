@@ -1214,7 +1214,7 @@ function afterNewestUser(
   return index > newest.index
 }
 
-export function buildGroupTimeline(input: {
+function buildGroupTimeline(input: {
   entries: TimelineEntry[]
   firstUnreadId: string | null
   runs: Run[]

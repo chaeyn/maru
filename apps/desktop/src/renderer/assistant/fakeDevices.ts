@@ -9,7 +9,7 @@ import type {
   ServerMachinePart,
 } from '../../shared/server-devices'
 
-export type FakeDevicesMode =
+type FakeDevicesMode =
   | 'ready'
   | 'blocked'
   | 'moving'

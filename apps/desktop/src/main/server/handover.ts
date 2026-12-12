@@ -10,7 +10,7 @@ import type { ServerRoster } from './client'
 import type { ServerPrefsSource } from './prefs'
 import type { MaruServerService } from './service'
 
-export type ServerHandoverSource = ServerPrefsSource & {
+type ServerHandoverSource = ServerPrefsSource & {
   roster(): ServerRoster
   onRoster(listener: (roster: ServerRoster) => void): () => void
 }
@@ -24,7 +24,7 @@ export type ServerHandover = {
   stop(): void
 }
 
-export type ServerHandoverDeps = {
+type ServerHandoverDeps = {
   source: ServerHandoverSource
   records: SettingsFile
   appearance: () => Promise<BotAppearanceMap>
@@ -89,7 +89,7 @@ function validId(value: string): boolean {
   return parse(protocolId, value).ok
 }
 
-export function teamItem(group: BotTeam, roster: ServerRoster): Item | null {
+function teamItem(group: BotTeam, roster: ServerRoster): Item | null {
   if (!validId(group.sessionKey)) return null
   const onServer = new Set(roster.bots.map((bot) => bot.id))
   if (!onServer.has(group.coordinatorId)) return null
@@ -116,7 +116,7 @@ export function teamItem(group: BotTeam, roster: ServerRoster): Item | null {
   }
 }
 
-export function appearanceItem(bot: Bot, override: BotAppearanceMap[string]): Item | 'same' | null {
+function appearanceItem(bot: Bot, override: BotAppearanceMap[string]): Item | 'same' | null {
   const appearance = {
     ...(override.avatarId === undefined ? {} : { avatar: override.avatarId }),
     ...(override.colorSlot === undefined ? {} : { color: avatarColor(override.colorSlot).body }),

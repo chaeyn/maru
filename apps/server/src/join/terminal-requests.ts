@@ -5,7 +5,7 @@ import { MethodError } from "../protocol/errors.js";
 import { killViewer, loadNodePty, localSource, openViewer, type Source } from "../terminal/attach.js";
 import type { DeviceRequestContext, DeviceRequestHandlers } from "./requests.js";
 
-export interface TerminalRequestDeps {
+interface TerminalRequestDeps {
   readonly dataDir: string;
   readonly runEnv: NodeJS.ProcessEnv;
   readonly loadPty?: () => Promise<SpawnPty>;

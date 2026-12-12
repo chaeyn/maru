@@ -12,7 +12,7 @@ import { READ_TIMEOUT_MS, readAgent, readClaudeIdentity, readFailure, systemUsag
 import { sshUsageDeps } from "./remote.js";
 import { usageTarget, type UsageDevice, type UsageInstall, type UsageSeat } from "./place.js";
 
-export const JOINED_READ_MS = READ_TIMEOUT_MS + 10_000;
+const JOINED_READ_MS = READ_TIMEOUT_MS + 10_000;
 const CANNOT_READ = "that device cannot run a usage read";
 
 export type UsageServices = {

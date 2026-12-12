@@ -18,7 +18,7 @@ export function setCatchUpApi(
   awayOverride = awayMinutes
 }
 
-export function fakeCatchUpKind(): FakeCatchUpKind | null {
+function fakeCatchUpKind(): FakeCatchUpKind | null {
   if (typeof window === 'undefined') return null
   const query = new URLSearchParams(window.location.search)
   if (!isFake(query.get('fake'))) return null

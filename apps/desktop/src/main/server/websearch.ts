@@ -2,7 +2,7 @@ import { FeatureMissingError } from '@chaeyn/maru-protocol'
 import type { WebSearchApi, WebSearchResult } from '../../shared/websearch'
 import type { ServerSettingsSource } from './settings'
 
-export type WebSearchSource = Pick<ServerSettingsSource, 'isConnected' | 'call'>
+type WebSearchSource = Pick<ServerSettingsSource, 'isConnected' | 'call'>
 
 const OFFLINE = { ok: false, code: 'offline', error: 'Maru Server is not connected.' } as const
 

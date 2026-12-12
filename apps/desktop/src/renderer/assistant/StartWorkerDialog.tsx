@@ -21,7 +21,7 @@ type LoadState =
   | { kind: 'failed'; error: string }
   | { kind: 'ready'; options: WorkerStartOptions }
 
-export type StartWorkerMember = {
+type StartWorkerMember = {
   readonly id: string
   readonly name: string
 }

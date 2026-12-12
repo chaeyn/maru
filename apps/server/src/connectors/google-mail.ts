@@ -303,7 +303,7 @@ function collapseText(text: string): string {
     .trim();
 }
 
-export function htmlToText(html: string): string {
+function htmlToText(html: string): string {
   const text = html
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<\s*(head|style|script|title|noscript)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")

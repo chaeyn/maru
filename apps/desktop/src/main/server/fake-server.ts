@@ -303,7 +303,7 @@ export function testConnector(id: string, change: Partial<Connector> = {}): Conn
   }
 }
 
-export type FakeCatalogEntry = { plugin: CatalogPlugin; connectors: readonly Connector[] }
+type FakeCatalogEntry = { plugin: CatalogPlugin; connectors: readonly Connector[] }
 
 type Live = { socket: WebSocket; device: string; sent: number[] }
 

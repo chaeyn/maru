@@ -3,7 +3,7 @@ import { APP_MENU_CHANNELS, GUIDES_URL, type AppMenuAction } from '../shared/app
 import { t } from '../shared/i18n'
 import { APP_NAME } from './identity'
 
-export type AppMenuDeps = {
+type AppMenuDeps = {
   readonly platform: NodeJS.Platform
   readonly getMainWindow: () => BrowserWindow | null
 }
@@ -20,11 +20,11 @@ export function reopenClosedTabAccelerator(): string {
   return 'CmdOrCtrl+Shift+T'
 }
 
-export function nextTabAccelerator(platform: NodeJS.Platform): string {
+function nextTabAccelerator(platform: NodeJS.Platform): string {
   return platform === 'darwin' ? 'Cmd+Shift+]' : 'Ctrl+Tab'
 }
 
-export function previousTabAccelerator(platform: NodeJS.Platform): string {
+function previousTabAccelerator(platform: NodeJS.Platform): string {
   return platform === 'darwin' ? 'Cmd+Shift+[' : 'Ctrl+Shift+Tab'
 }
 

@@ -11,14 +11,14 @@ import { applyWorkerDeltas } from "./stream.js";
 import { relayTranscriptRows } from "./transcript.js";
 import { readWorker, settleWorker } from "./workers.js";
 
-export const EVENT_BATCH = 200;
+const EVENT_BATCH = 200;
 const PROGRESS_MAX = 2000;
 
 const pulls = new WeakMap<DatabaseSync, Map<string, Promise<void>>>();
 
-export type WorkerEvent = DeviceResult<"worker.events">["events"][number];
+type WorkerEvent = DeviceResult<"worker.events">["events"][number];
 
-export function applyWorkerEvent(host: LoopHost, event: WorkerEvent): void {
+function applyWorkerEvent(host: LoopHost, event: WorkerEvent): void {
   const worker = readWorker(host.db, event.worker);
   if (worker === null || worker.tmux !== event.tmux) return;
   const run = runFactOf(event.run);
@@ -65,7 +65,7 @@ export function readWorkerCursor(db: DatabaseSync, device: string): number | nul
   return Number(row["worker_event"]);
 }
 
-export function storeWorkerCursor(db: DatabaseSync, device: string, workerEvent: number): void {
+function storeWorkerCursor(db: DatabaseSync, device: string, workerEvent: number): void {
   db.prepare(
     "INSERT INTO device_cursors (device, worker_event) VALUES (?, ?) ON CONFLICT (device) DO UPDATE SET worker_event = excluded.worker_event",
   ).run(device, workerEvent);

@@ -77,7 +77,7 @@ export function productFromPath(pathname: string): Product | null {
   return product;
 }
 
-export function productFromResource(issuer: string, resource: string): Product | null {
+function productFromResource(issuer: string, resource: string): Product | null {
   let url: URL;
   try {
     url = new URL(resource);

@@ -15,14 +15,14 @@ export type IphoneAccess = DeviceResult<"iphone.access">;
 export type IphoneCheck = IphoneAccess["checks"][number];
 export type IphoneCallResult = DeviceResult<"iphone.call">;
 export type IphoneWaiting = (check: string) => void;
-export type IphoneLog = (level: "info" | "error", event: string, fields: Readonly<Record<string, string | number>>) => void;
+type IphoneLog = (level: "info" | "error", event: string, fields: Readonly<Record<string, string | number>>) => void;
 
 export interface IphoneDevice {
   access(waiting?: IphoneWaiting): Promise<IphoneAccess>;
   call(tool: string, args: unknown, chunk?: (data: string) => void): Promise<IphoneCallResult>;
 }
 
-export interface IphoneDeviceOptions {
+interface IphoneDeviceOptions {
   readonly dataDir: string;
   readonly run?: CommandRunner;
   readonly fetch?: FetchLike;
@@ -36,7 +36,7 @@ export interface IphoneDeviceOptions {
 
 export const IPH_VERSION = "v0.1.10";
 
-export interface IphRelease {
+interface IphRelease {
   readonly asset: string;
   readonly sha256: string;
   readonly binary: string;

@@ -7,7 +7,7 @@ import type { FetchLike } from "../providers/index.js";
 /** Same period as the desktop updater, so both sides learn of a release together. */
 export const RELEASE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
-export const RELEASE_FEED_BASE = "https://releases.maru.chaeyn.com/desktop/0";
+const RELEASE_FEED_BASE = "https://releases.maru.chaeyn.com/desktop/0";
 
 /** The desktop feed the server reads: `beta` when `MARU_CHANNEL` says so, otherwise stable. */
 export function releaseFeedUrl(env: NodeJS.ProcessEnv): string {
@@ -16,7 +16,7 @@ export function releaseFeedUrl(env: NodeJS.ProcessEnv): string {
     : `${RELEASE_FEED_BASE}/latest`;
 }
 
-export type ReleaseCheckDeps = {
+type ReleaseCheckDeps = {
   readonly fetch: FetchLike;
   readonly feedUrl: string;
   readonly current: () => string;
@@ -26,7 +26,7 @@ export type ReleaseCheckDeps = {
   readonly clearIntervalFn?: typeof clearInterval;
 };
 
-export type ReleaseCheck = {
+type ReleaseCheck = {
   /** The newest release the feed reported, or null before a good read. */
   latest(): string | null;
   check(): Promise<string | null>;

@@ -39,7 +39,7 @@ const SEARCH_LIMIT = 10;
 const ADDRESS = /^[a-z0-9-]{1,32}(?:\/[a-z0-9-]{1,32})?$/;
 const TRUNCATED = "\n[truncated]";
 
-export interface ConnectorToolEnv {
+interface ConnectorToolEnv {
   readonly db: DatabaseSync;
   readonly secrets?: SecretStore;
   readonly mcp?: McpClient;
@@ -114,7 +114,7 @@ export function wrapConnectorData(address: string, content: string, id: string):
   return `${first}\n${marker}\n${clipped}\n${marker}`;
 }
 
-export interface ConnectorCaller {
+interface ConnectorCaller {
   readonly botId: string;
   readonly name: string | undefined;
 }

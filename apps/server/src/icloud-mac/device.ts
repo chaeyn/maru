@@ -11,14 +11,14 @@ export type ICloudCallResult = DeviceResult<"icloud.call">;
 
 export type ICloudWaiting = (service: ICloudService) => void;
 
-export type ICloudLog = (level: "info" | "error", event: string, fields: Readonly<Record<string, string | number>>) => void;
+type ICloudLog = (level: "info" | "error", event: string, fields: Readonly<Record<string, string | number>>) => void;
 
 export interface MacICloud {
   access(prompt: boolean, waiting?: ICloudWaiting): Promise<ICloudAccess>;
   call(tool: string, args: unknown): Promise<ICloudCallResult>;
 }
 
-export interface MacICloudOptions {
+interface MacICloudOptions {
   readonly run?: CommandRunner;
   readonly platform?: NodeJS.Platform;
   readonly now?: () => Date;
@@ -50,7 +50,7 @@ export function deniedText(service: ICloudService, state: string): string {
   return `${title} is not allowed for Maru on this Mac. To change it, open ${settingsPath(service)}.`;
 }
 
-export function missingText(service: ICloudService): string {
+function missingText(service: ICloudService): string {
   if (service === "mail") return "Mail on this Mac has no iCloud account. Add it in Mail → Settings → Accounts.";
   const what = service === "calendar" ? "Calendars" : SERVICE_TITLE[service];
   return `This Mac has no iCloud ${SERVICE_TITLE[service]}. Turn on ${what} under System Settings → your Apple Account → iCloud.`;

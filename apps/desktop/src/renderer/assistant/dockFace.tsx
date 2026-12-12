@@ -64,7 +64,7 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
   return image
 }
 
-export async function drawDockFace(icon: AppIcon, face: Face): Promise<string> {
+async function drawDockFace(icon: AppIcon, face: Face): Promise<string> {
   const svg = dockFaceSvg(avatarMarkup(face))
   const [base, overlay] = await Promise.all([
     loadImage(ICON_URLS[icon]),

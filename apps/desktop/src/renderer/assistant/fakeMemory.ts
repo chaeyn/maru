@@ -38,7 +38,7 @@ function file(name: string, kind: MemoryFile['kind'], content: string, hash: str
   }
 }
 
-export type FakeMemoryVariant = 'few' | 'empty' | 'many' | 'korean'
+type FakeMemoryVariant = 'few' | 'empty' | 'many' | 'korean'
 
 export function fakeMemoryVariantOf(value: string | null): FakeMemoryVariant {
   return value === 'empty' || value === 'many' || value === 'korean' ? value : 'few'

@@ -12,9 +12,9 @@ export interface ForegroundProbe {
 
 export type ReadForeground = (source: RunsSource, shellPid: number) => Promise<string[] | null>
 
-export type RemoteListener = (key: SessionKey, remote: RemoteShell | null) => void
+type RemoteListener = (key: SessionKey, remote: RemoteShell | null) => void
 
-export const REMOTE_PROBE_DELAY_MS = 500
+const REMOTE_PROBE_DELAY_MS = 500
 
 const REMOTE_COMMANDS = new Set(['ssh', 'mosh', 'mosh-client', 'perl'])
 const PANE_FORMAT = '#{pane_current_command}\t#{pane_pid}\t#{pane_path}\t#{pane_title}'
@@ -183,5 +183,3 @@ export function createRemoteShellWatch(deps: {
     },
   }
 }
-
-export type RemoteShellWatch = ReturnType<typeof createRemoteShellWatch>

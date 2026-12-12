@@ -3,7 +3,6 @@ import { ENGINES } from "../engines/worker.js";
 import { claudeAccountEnv } from "./claude-homes.js";
 import { MethodError } from "../protocol/errors.js";
 import {
-  SIGN_IN_SESSION_MS,
   cleanOutput,
   closeSignIn,
   closeSignIns,
@@ -19,9 +18,8 @@ import {
   type SignInProgress,
 } from "./sign-in.js";
 
-export const LOGIN_URL_TIMEOUT_MS = 30_000;
-export const LOGIN_CODE_TIMEOUT_MS = 60_000;
-export const LOGIN_SESSION_MS = SIGN_IN_SESSION_MS;
+const LOGIN_URL_TIMEOUT_MS = 30_000;
+const LOGIN_CODE_TIMEOUT_MS = 60_000;
 
 const URL_PATTERN = /https:\/\/claude\.(?:ai|com)\/[A-Za-z0-9/._~%-]*oauth\/authorize\?[A-Za-z0-9._~%&=+#-]+/g;
 const SUCCESS_LINE = "Login successful";
@@ -37,8 +35,8 @@ export function setClaudeLoginCommand(command: readonly string[] | null, env: Re
 let logoutCommand: readonly string[] | null = null;
 let statusCommand: readonly string[] | null = null;
 
-export const LOGOUT_TIMEOUT_MS = 20_000;
-export const STATUS_TIMEOUT_MS = 5_000;
+const LOGOUT_TIMEOUT_MS = 20_000;
+const STATUS_TIMEOUT_MS = 5_000;
 
 export function setClaudeLogoutCommand(command: readonly string[] | null): void {
   logoutCommand = command;

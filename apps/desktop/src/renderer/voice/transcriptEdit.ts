@@ -1,4 +1,4 @@
-export type TranscriptEdit = { readonly start: number; readonly end: number; readonly text: string }
+type TranscriptEdit = { readonly start: number; readonly end: number; readonly text: string }
 
 export function transcriptEdit(
   value: string,

@@ -7,13 +7,13 @@ export type TeamMemberName = {
   displayName: string
 }
 
-export type TeamMention = {
+type TeamMention = {
   agentId: string
   index: number
   via: 'id' | 'name' | 'leading-name'
 }
 
-export type TeamRoute =
+type TeamRoute =
   | { kind: 'coordinator'; sessionKey: string }
   | { kind: 'direct'; targets: { agentId: string; sessionKey: string }[] }
 

@@ -10,7 +10,7 @@ const KEY_LIMIT = 256;
 
 const seenKeys = new WeakMap<DatabaseSync, Set<string>>();
 
-export interface StoredReaction {
+interface StoredReaction {
   readonly id: string;
   readonly messageId: string;
   readonly conversationId: string;

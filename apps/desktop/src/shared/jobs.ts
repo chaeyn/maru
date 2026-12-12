@@ -2,19 +2,9 @@ import type { WorkerAttach, WorkerView as BaseWorkerView, WorkerWhere } from '@c
 import type { DeviceChoice } from './server-devices'
 
 export type {
-  JobKind,
-  JobLinks,
-  JobRecord,
-  JobSource,
   JobStatus,
-  JobWhere,
   WorkerAttach,
   WorkerCapability,
-  WorkerControlChannel,
-  WorkerKind,
-  WorkerLinks,
-  WorkerRecord,
-  WorkerSource,
   WorkerStatus,
   WorkerWhere,
 } from '@chaeyn/maru-jobs'

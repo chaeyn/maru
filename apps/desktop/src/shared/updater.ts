@@ -38,9 +38,9 @@ export const UPDATER_DEFAULTS: UpdaterSettings = {
   channel: 'stable',
 }
 
-export const UPDATE_FEED_BASE = 'https://releases.maru.chaeyn.com/desktop'
+const UPDATE_FEED_BASE = 'https://releases.maru.chaeyn.com/desktop'
 
-export const UPDATE_FEED_URLS: Record<UpdateChannel, string> = {
+const UPDATE_FEED_URLS: Record<UpdateChannel, string> = {
   stable: `${UPDATE_FEED_BASE}/0/latest`,
   beta: `${UPDATE_FEED_BASE}/0/beta`,
 }
@@ -117,7 +117,7 @@ export function disableReason(env: UpdateEligibility): UpdaterDisableReason | nu
   return 'unsupported'
 }
 
-export type ActiveWorkProbe = {
+type ActiveWorkProbe = {
   readonly assistantRunsRunning: boolean
   readonly workspaceRunsRunning: boolean
 }
@@ -164,7 +164,7 @@ export function parseUpdaterSettings(raw: unknown): UpdaterSettings | string {
   return { autoCheck, channel: normalized }
 }
 
-export function describeDisabledReason(reason: UpdaterDisableReason): string {
+function describeDisabledReason(reason: UpdaterDisableReason): string {
   switch (reason) {
     case 'dev':
       return t('system.updates.disabled.dev')
@@ -202,7 +202,7 @@ export function restartWithActiveWorkMessage(): string {
   return t('system.updates.restartActive')
 }
 
-export type VersionMismatch = {
+type VersionMismatch = {
   readonly behind: 'server' | 'app'
   readonly app: string
   readonly server: string

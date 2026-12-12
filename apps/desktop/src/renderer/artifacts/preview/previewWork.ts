@@ -1,4 +1,4 @@
-export type PreviewWork = {
+type PreviewWork = {
   block: number
   inline: number
   line: number

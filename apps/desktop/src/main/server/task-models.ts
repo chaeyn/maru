@@ -26,7 +26,7 @@ export type TaskModelsService = {
   stop(): void
 }
 
-export type TaskModelsServiceDeps = {
+type TaskModelsServiceDeps = {
   source: ServerSettingsSource
   newId?: () => string
   log?: (message: string) => void

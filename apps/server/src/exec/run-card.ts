@@ -10,9 +10,9 @@ import { requireExecDevice, runInPane, type ExecServices } from "./device-exec.j
 
 const CARD_TIMEOUT_MS = 600_000;
 
-export type DeviceRunHost = LoopHost & ExecServices;
+type DeviceRunHost = LoopHost & ExecServices;
 
-export interface DeviceRunCard {
+interface DeviceRunCard {
   readonly id: string;
   readonly conversation: string;
   readonly command: string;

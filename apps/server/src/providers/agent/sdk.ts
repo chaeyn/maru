@@ -22,7 +22,7 @@ const CALLS_AFTER_LIMIT = 2;
 const MISSING_SESSION = "No conversation found with session ID";
 const INTERRUPT_WAIT_MS = 2_000;
 
-export type SdkChatRuntime = { readonly sdk?: SdkApi; readonly env?: NodeJS.ProcessEnv };
+type SdkChatRuntime = { readonly sdk?: SdkApi; readonly env?: NodeJS.ProcessEnv };
 
 export type SdkTurnAccount = AgentAccount & { readonly sdk: { readonly apiKey: string; readonly baseUrl?: string } };
 
@@ -30,7 +30,7 @@ export function isSdkAccount(account: AgentAccount): account is SdkTurnAccount {
   return account.sdk !== undefined;
 }
 
-export function sdkTurnEnv(account: SdkTurnAccount, base: NodeJS.ProcessEnv, ttl: CacheTtl = "5m"): Record<string, string> {
+function sdkTurnEnv(account: SdkTurnAccount, base: NodeJS.ProcessEnv, ttl: CacheTtl = "5m"): Record<string, string> {
   const config = sdkConfigDir(account.id);
   const extra: Record<string, string> = { ...CLAUDE_ENGINE.env, CLAUDE_CODE_PROMPT_CACHE_TTL: ttl, ...(config === null ? {} : { CLAUDE_CONFIG_DIR: config }) };
   if (account.sdk.baseUrl !== undefined) extra["ANTHROPIC_BASE_URL"] = account.sdk.baseUrl.replace(/\/v1\/?$/, "");

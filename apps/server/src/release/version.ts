@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseReleaseVersion } from "@chaeyn/maru-protocol";
 
 /** Written by `install.sh --server` and the Beta build: the release this tree was built as. */
-export const RELEASE_STAMP_FILE = "release-version";
+const RELEASE_STAMP_FILE = "release-version";
 
 let cached: string | null = null;
 

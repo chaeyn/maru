@@ -4,7 +4,7 @@ import { parseServerMediaRef } from '../../shared/local-files'
 import type { MediaResult } from './ipc'
 import { resolveLocalFile } from './paths'
 
-export type LocalImageBytes = { ok: true; bytes: Buffer } | { ok: false; error: string }
+type LocalImageBytes = { ok: true; bytes: Buffer } | { ok: false; error: string }
 
 export async function readLocalImageBytes(
   raw: string,

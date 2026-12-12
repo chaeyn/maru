@@ -3,7 +3,7 @@ import type { BrowserHistoryEntry } from '../../shared/browser'
 import { useT } from '../i18n'
 import { asideLabelFor } from '../links/useAsideLabel'
 
-export type BrowserChromeSnapshot = {
+type BrowserChromeSnapshot = {
   readonly history: readonly BrowserHistoryEntry[]
   readonly asideLabel: string
 }

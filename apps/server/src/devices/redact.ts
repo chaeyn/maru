@@ -1,6 +1,6 @@
 import { redactStoredText } from "../tools/redact.js";
 
-export const REDACTED = "[redacted]";
+const REDACTED = "[redacted]";
 
 const PEM_BLOCK = /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?(?:-----END [A-Z0-9 ]+-----|$)/g;
 const TOKENS: readonly RegExp[] = [

@@ -6,11 +6,6 @@ export interface FindMatch {
   readonly length: number
 }
 
-export interface FindSnapshot {
-  readonly matches: readonly FindMatch[]
-  readonly activeIndex: number
-}
-
 export function findMatches(lines: readonly string[], query: string): FindMatch[] {
   const needle = query.trim()
   if (!needle) return []

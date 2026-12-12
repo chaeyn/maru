@@ -8,7 +8,7 @@ import { parseTeamMentions, type TeamMemberName } from '../../shared/teamRouting
 
 const NAME_CHAR = /[\p{L}\p{N}_-]/u
 
-export type MentionTrigger = {
+type MentionTrigger = {
   start: number
   end: number
   query: string
@@ -235,9 +235,9 @@ export function tokenizeTeamMentions(
   return segments
 }
 
-export type MentionRange = { start: number; end: number }
+type MentionRange = { start: number; end: number }
 
-export type MentionEdit = { start: number; end: number; text: '' }
+type MentionEdit = { start: number; end: number; text: '' }
 
 export function mentionRanges(segments: readonly MentionSegment[]): MentionRange[] {
   const ranges: MentionRange[] = []
@@ -305,7 +305,7 @@ export function snapCaretOutOfMention(ranges: readonly MentionRange[], caret: nu
   return caret - hit.start < hit.end - caret ? hit.start : hit.end
 }
 
-export type WordDirection = 'backward' | 'forward'
+type WordDirection = 'backward' | 'forward'
 
 function mentionAtWord(
   text: string,

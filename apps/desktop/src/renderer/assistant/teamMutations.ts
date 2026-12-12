@@ -10,7 +10,7 @@ import { runOptimisticMutation } from './optimisticMutation'
 import type { AssistantStore } from './store'
 import { t } from '../i18n'
 
-export type CreateBotTeamInput = {
+type CreateBotTeamInput = {
   name: string
   coordinatorId: string
   memberIds: readonly string[]

@@ -26,11 +26,11 @@ export function isReservedSource(sourceId: string): boolean {
   return sourceId.startsWith("maru:root:") || sourceId.startsWith("maru:report:");
 }
 
-export function aliasRowId(documentId: string, sourceId: string): string {
+function aliasRowId(documentId: string, sourceId: string): string {
   return `${ALIAS}${documentId}/${sourceId}`;
 }
 
-export function documentIdFromRow(rowId: string): string {
+function documentIdFromRow(rowId: string): string {
   if (!rowId.startsWith(ALIAS)) return rowId;
   const rest = rowId.slice(ALIAS.length);
   const slash = rest.indexOf("/");

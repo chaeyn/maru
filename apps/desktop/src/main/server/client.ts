@@ -32,9 +32,9 @@ export type ServerRoster = {
 
 export const EMPTY_ROSTER: ServerRoster = { bots: [], conversations: [] }
 
-export const CLOSE_REVOKED = 4403
+const CLOSE_REVOKED = 4403
 
-export const SILENCE_MS = 60_000
+const SILENCE_MS = 60_000
 
 export class MaruServerCallError extends Error {
   readonly code: ErrorCode

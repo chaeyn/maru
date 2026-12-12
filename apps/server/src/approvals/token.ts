@@ -4,9 +4,9 @@ import { readBot } from "../bots/bots.js";
 import { MethodError } from "../protocol/errors.js";
 import type { Caller } from "../protocol/dispatch.js";
 
-export { APPROVAL_TTL_MS, APPROVAL_WAIT_MS, TURN_TOKEN_ENV, TURN_TOKEN_HEADER } from "./constants.js";
+export {   TURN_TOKEN_ENV, TURN_TOKEN_HEADER } from "./constants.js";
 
-export interface TurnGrant {
+interface TurnGrant {
   readonly token: string;
   readonly turnId: string;
   readonly botId: string;
@@ -52,7 +52,7 @@ export function tokenForTurn(turnId: string): string | null {
   return byTurn.get(turnId) ?? null;
 }
 
-export function grantForToken(token: string): TurnGrant | null {
+function grantForToken(token: string): TurnGrant | null {
   return byToken.get(token) ?? null;
 }
 

@@ -1,32 +1,14 @@
 import type { MemoryType, TurnLoadingAssessment, MemoryGap } from './memory-layout'
 
 export {
-  MEMORY_TURN_BUDGET_CHARS,
-  MEMORY_PROFILE_SOFT_CAP_CHARS,
-  MEMORY_FACTS_SOFT_CAP_CHARS,
-  MEMORY_RECALL_ROOM_CHARS,
-  MEMORY_BUDGET_WARN_RATIO,
-  MEMORY_CANONICAL,
   MEMORY_TARGET,
   assessTurnLoading,
-  classifyMemoryPath,
   memoryTypeOfPath,
-  canonicalPathForType,
-  targetPathForType,
   planMemoryMigration,
-  typeReachableViaAgentsFiles,
-  gapForUnreachableType,
   type MemoryType,
-  type MemoryPathKind,
-  type TurnLoadingPart,
   type TurnLoadingAssessment,
-  type MigrationPlanItem,
   type MemoryGap,
 } from './memory-layout'
-
-export const MEMORY_PROFILE_NAME = 'USER.md'
-export const MEMORY_NOTES_NAME = 'MEMORY.md'
-export const MEMORY_JOURNAL_PREFIX = 'memory/'
 
 export type MemoryFileKind = 'profile' | 'notes' | 'journal'
 
@@ -155,10 +137,3 @@ export const MEMORY_CHANNELS = {
   migrate: 'memory:migrate',
   assessLoading: 'memory:assess-loading',
 } as const
-
-export function memoryFileKind(name: string): MemoryFileKind | null {
-  if (name === MEMORY_PROFILE_NAME) return 'profile'
-  if (name === MEMORY_NOTES_NAME) return 'notes'
-  if (/^memory\/\d{4}-\d{2}-\d{2}(?:-[^.]+)?\.md$/.test(name)) return 'journal'
-  return null
-}

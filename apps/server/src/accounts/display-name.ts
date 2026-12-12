@@ -20,7 +20,7 @@ export function derivedAccountLabel(provider: string): string {
   return SHORT_NAMES[provider] ?? "Account";
 }
 
-export type UnsignedSignIn =
+type UnsignedSignIn =
   | { readonly kind: "chatgpt"; readonly label: string }
   | { readonly kind: "claude" }
   | { readonly kind: "api-key" };

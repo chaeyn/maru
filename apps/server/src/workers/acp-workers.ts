@@ -29,7 +29,7 @@ import { storeTranscriptRows, transcriptOffset } from "./transcript.js";
 import { FINISHED_WORKER_STATUSES, ownedWorker, readWorker, remember, requireCapability, settleWorker, stopWorker, type WorkerPatch } from "./workers.js";
 import { resolveWorkerRun } from "../models/tasks.js";
 
-export const ACP_LIVE_CAPABILITIES: Worker["capabilities"] = ["steer", "stop", "rerun"];
+const ACP_LIVE_CAPABILITIES: Worker["capabilities"] = ["steer", "stop", "rerun"];
 
 const ENDED_CAPABILITIES: Worker["capabilities"] = ["rerun"];
 const PROGRESS_MAX = 2000;

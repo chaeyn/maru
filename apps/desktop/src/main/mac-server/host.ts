@@ -18,9 +18,9 @@ const APP_REQUIREMENT = [
   'certificate leaf[field.1.2.840.113635.100.6.1.13]',
 ].join(' and ')
 
-export const HELPER_EXECUTABLE = join('Maru Server.app', 'Contents', 'MacOS', 'Maru Server')
+const HELPER_EXECUTABLE = join('Maru Server.app', 'Contents', 'MacOS', 'Maru Server')
 
-export function serverInstallDir(env: NodeJS.ProcessEnv, home: string): string {
+function serverInstallDir(env: NodeJS.ProcessEnv, home: string): string {
   const custom = env['MARU_SERVER_DIR']?.trim()
   if (custom) return custom.replace(/\/+$/, '')
   const data = env['XDG_DATA_HOME']?.trim() || join(home, '.local', 'share')
@@ -44,7 +44,7 @@ export function serverPort(env: NodeJS.ProcessEnv, home: string): number {
   }
 }
 
-export function runFile(
+function runFile(
   env: NodeJS.ProcessEnv,
   command: string,
   args: readonly string[],
@@ -64,7 +64,7 @@ export function runFile(
   })
 }
 
-export type MacServerHostInput = {
+type MacServerHostInput = {
   readonly env: NodeJS.ProcessEnv
   readonly home: string
   readonly uid: number

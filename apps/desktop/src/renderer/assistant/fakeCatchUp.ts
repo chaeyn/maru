@@ -47,7 +47,7 @@ export function catchUpThread(startedAt: number): Message[] {
   }))
 }
 
-export function fakeCatchUpView(kind: FakeCatchUpKind): CatchUp {
+function fakeCatchUpView(kind: FakeCatchUpKind): CatchUp {
   const base = { after: FAKE_CATCH_UP_READ_SEQ, through: ROWS.length, count: ROWS.length - 1 }
   if (kind === 'structure') {
     return {

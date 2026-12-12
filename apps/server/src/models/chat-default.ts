@@ -6,13 +6,11 @@ import {
   type ModelManifest,
 } from "./manifest.js";
 
-export type ChatDefault = {
+type ChatDefault = {
   readonly slug: string;
   readonly name: string;
   readonly efforts: readonly string[];
 };
-
-export const DEFAULT_CHAT_EFFORT = "medium";
 
 type BundleDefaults = {
   readonly slug: string | null;

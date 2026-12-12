@@ -14,10 +14,10 @@ export type { UsageServices };
 
 export const READ_EVERY_MS = 60_000;
 export const CLI_FALLBACK_MS = 5 * 60_000;
-export const MAX_BACKOFF_MS = 15 * 60_000;
-export const TICK_MS = 2_000;
-export const TURN_QUIET_MS = 2_000;
-export const TURN_BATCH_MS = 10_000;
+const MAX_BACKOFF_MS = 15 * 60_000;
+const TICK_MS = 2_000;
+const TURN_QUIET_MS = 2_000;
+const TURN_BATCH_MS = 10_000;
 
 const ENDED = new Set(["done", "error", "stopped", "interrupted"]);
 

@@ -1,9 +1,6 @@
-import { DEMO_ACCOUNT_NAME } from './demoMode'
 import type { Agent, DraftCard, Message } from '../../shared/assistant'
 import { buildTeamSessionKey } from '../../shared/teamModel'
 import type { WorkerView } from '../../shared/jobs'
-
-export const DEMO_USER = { name: DEMO_ACCOUNT_NAME, email: 'alex@example.com' }
 
 export const demoAgents: Agent[] = [
   ['chief', 'Chief of Staff', '🧭', 'Coordinator', true, 'working'],
@@ -161,8 +158,8 @@ function handoff(to: string, message: string, timestamp: number): Message {
   })
 }
 
-export const DEMO_TEAM_ID = 'launch-week'
-export const DEMO_TEAM_SESSION = buildTeamSessionKey('chief', DEMO_TEAM_ID)
+const DEMO_TEAM_ID = 'launch-week'
+const DEMO_TEAM_SESSION = buildTeamSessionKey('chief', DEMO_TEAM_ID)
 
 export const demoTeams = (now: number) => [
   {

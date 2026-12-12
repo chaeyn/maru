@@ -2,7 +2,7 @@ import type { ExportFile, GrokRoutine, Text } from "./export.js";
 import { cronToSchedule, type MaruSchedule } from "./cron.js";
 import { findSecrets, stringLeaves, type SecretKind } from "./secrets.js";
 
-export type IsoDate = `${number}-${number}-${number}`;
+type IsoDate = `${number}-${number}-${number}`;
 
 export type Source = { bot: string; file: string; field: string };
 
@@ -82,7 +82,7 @@ const REPHRASE: readonly (readonly [RegExp, (m: RegExpMatchArray) => string])[] 
   [/^(?:(?:the )?user )?communicates in (.+?)\.?$/i, (m) => `Communicate with the user in ${m[1] ?? ""}.`],
 ];
 
-export function observedDate(text: string): IsoDate | null {
+function observedDate(text: string): IsoDate | null {
   const m = LEADING_DATE.exec(text) ?? DATE.exec(text);
   return (m?.[1] as IsoDate | undefined) ?? null;
 }
@@ -100,7 +100,7 @@ export function toDirective(fact: string): string {
   return PREFERENCE.test(body) ? `Honor this preference: ${body}.` : `Remember this about the user: ${body}.`;
 }
 
-export function dedupeKey(text: string): string {
+function dedupeKey(text: string): string {
   return stripMarkers(text)
     .toLowerCase()
     .replace(/^(?:the )?user(?:'s)?\s+/, "")
@@ -198,7 +198,7 @@ function proposeAutomation(r: GrokRoutine, show: Reveal): Automation {
   return AUTOMATION[r.trigger.value]?.(r, show) ?? { kind: "manual", trigger: show(r.trigger), disabled: r.paused };
 }
 
-export function summarizePrompt(instruction: string, max = 240): string {
+function summarizePrompt(instruction: string, max = 240): string {
   const flat = instruction.replace(/\s+/g, " ").trim();
   const sentence = /^(.+?[.!?。])(?:\s|$)/u.exec(flat)?.[1] ?? flat;
   return sentence.length > max ? `${sentence.slice(0, max - 1).trimEnd()}…` : sentence;

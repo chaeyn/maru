@@ -3,9 +3,9 @@ import { versionMismatch, type UpdateDevice, type UpdaterSnapshot } from '../../
 import { formatDateTime, type T } from '../i18n'
 import { isFake } from './demoMode'
 
-export const FAKE_SIDEBAR_UPDATE_VERSION = '0.2.0'
-export const FAKE_SIDEBAR_UPDATE_INSTALLED = '0.1.0'
-export const FAKE_SIDEBAR_UPDATE_SEEN = '2026-03-04T09:30:00.000Z'
+const FAKE_SIDEBAR_UPDATE_VERSION = '0.2.0'
+const FAKE_SIDEBAR_UPDATE_INSTALLED = '0.1.0'
+const FAKE_SIDEBAR_UPDATE_SEEN = '2026-03-04T09:30:00.000Z'
 
 export type SidebarUpdateState =
   'ready' | 'downloading' | 'updating' | 'offline' | 'queued' | 'busy' | 'old' | 'failed'
@@ -27,7 +27,7 @@ export type SidebarUpdateRow = {
 
 export type SidebarUpdate = readonly SidebarUpdateRow[]
 
-export type SidebarUpdateTarget = 'app' | 'server' | 'devices'
+type SidebarUpdateTarget = 'app' | 'server' | 'devices'
 
 type UpdateView = Pick<UpdaterSnapshot, 'status' | 'gate' | 'currentVersion' | 'server' | 'devices'>
 
@@ -191,7 +191,7 @@ function rowState(row: SidebarUpdateRow, translate: T): string {
   }
 }
 
-export type SidebarUpdateLine = {
+type SidebarUpdateLine = {
   readonly key: string
   readonly name: string
   readonly versions: string
@@ -221,7 +221,7 @@ export function sidebarUpdateLabel(update: SidebarUpdate, translate: T): string 
     .join('. ')
 }
 
-export type FakeSidebarUpdate = {
+type FakeSidebarUpdate = {
   readonly update: SidebarUpdate
   readonly percent: number | null
 }

@@ -38,7 +38,7 @@ export function freshFileTargets(
   return targets
 }
 
-export function freshFilesBetween(
+function freshFilesBetween(
   before: AssistantState,
   after: AssistantState,
   now: number,

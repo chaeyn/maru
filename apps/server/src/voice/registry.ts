@@ -49,7 +49,7 @@ export interface TtsEngine extends Engine {
   stream(text: AsyncIterable<string>, options: TtsOptions): AsyncIterable<TtsChunk>;
 }
 
-export interface Surveyed<E extends Engine = SttEngine> {
+interface Surveyed<E extends Engine = SttEngine> {
   readonly engine: E;
   readonly check: EngineCheck;
 }
@@ -73,7 +73,7 @@ const REASON_TEXT: Readonly<Record<VoiceUnreadyReason, string>> = {
   unreachable: "unreachable",
 };
 
-export interface VoiceEngineConfig {
+interface VoiceEngineConfig {
   readonly dataDir: string;
   readonly installer: Installer;
   readonly external: () => Promise<ExternalEndpoint | null>;

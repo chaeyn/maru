@@ -4,7 +4,7 @@ import { createBrowserHistoryStore } from './history'
 import { registerBrowserIpc } from './ipc'
 import { configureBrowserPartition } from './partition'
 
-export type RegisterBrowserDeps = {
+type RegisterBrowserDeps = {
   userData: string
   getWindow: () => BrowserWindow | null
   chromeVersion?: string
@@ -39,8 +39,3 @@ export function registerBrowser(deps: RegisterBrowserDeps): () => void {
     stopIpc()
   }
 }
-
-export { createBrowserHistoryStore } from './history'
-export { configureBrowserPartition, hardenWillAttach } from './partition'
-export { matchBrowserAppShortcut } from './shortcuts'
-export { chromeClientHintHeaders, chromeCompatProfile, chromeUserAgent } from './user-agent'

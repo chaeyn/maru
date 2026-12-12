@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 
-export type DocumentMarkdown = {
+type DocumentMarkdown = {
   readonly title: string
   readonly markdown: string
   readonly fileName: string
@@ -19,7 +19,7 @@ export function documentMarkdown(bytes: Uint8Array): DocumentMarkdown {
   }
 }
 
-export function markdownFileName(title: string): string {
+function markdownFileName(title: string): string {
   const base =
     title
       .split(/[/\\]/)

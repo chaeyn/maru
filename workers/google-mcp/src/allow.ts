@@ -5,7 +5,7 @@ export type AllowKv = {
 };
 
 export const ALLOW_PREFIX = "allow:";
-export const ACCOUNT_PREFIX = "account:";
+const ACCOUNT_PREFIX = "account:";
 export const INDEX_MAX = 100;
 export const INVITE_ONLY = "This gateway is invite-only. Ask its owner to add your account.";
 
@@ -25,7 +25,7 @@ export function normalizeEntry(text: unknown): string | null {
   return value;
 }
 
-export function normalizeEmail(text: unknown): string | null {
+function normalizeEmail(text: unknown): string | null {
   const entry = normalizeEntry(text);
   return entry === null || entry.startsWith("@") ? null : entry;
 }

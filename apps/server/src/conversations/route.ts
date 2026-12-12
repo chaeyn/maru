@@ -30,8 +30,6 @@ const CHOICE_EXAMPLES = 20;
 const SETTING_KEY = "handoff.default";
 const SECONDS_KEY = "handoff.afterSeconds";
 
-type Checker = (host: LoopHost, input: Parameters<typeof checkRoute>[1]) => Promise<Route>;
-
 interface Held {
   readonly conversationId: string;
   readonly messageId: string;
@@ -48,7 +46,6 @@ interface Loaded {
 }
 
 let registered = false;
-let checker: Checker = checkRoute;
 const pending = new Set<Promise<void>>();
 const counting = new WeakMap<DatabaseSync, Map<string, number>>();
 
@@ -56,10 +53,6 @@ export function registerRouting(): void {
   if (registered) return;
   registered = true;
   onRouteGate((host, post) => holdForRoute(host, post));
-}
-
-export function setRouteChecker(next: Checker | null): void {
-  checker = next ?? checkRoute;
 }
 
 export async function settleRouting(): Promise<void> {
@@ -98,11 +91,11 @@ export function writeHandoffSeconds(db: DatabaseSync, seconds: number): boolean 
   return true;
 }
 
-export function effectiveHandoff(db: DatabaseSync, botId: string): HandoffMode {
+function effectiveHandoff(db: DatabaseSync, botId: string): HandoffMode {
   return readBot(db, botId)?.handoff ?? handoffDefaultMode(db);
 }
 
-export function holdForRoute(host: LoopHost, post: DirectPost): boolean {
+function holdForRoute(host: LoopHost, post: DirectPost): boolean {
   const held = routable(host, post);
   if (held === null) return false;
   const work = decide(host, held).catch(() => {
@@ -156,7 +149,7 @@ export function routeExpiryJob(host: LoopHost): SchedulerJob {
   };
 }
 
-export function expireRoutes(host: LoopHost): void {
+function expireRoutes(host: LoopHost): void {
   const now = host.now().getTime();
   const due = [...(counting.get(host.db)?.entries() ?? [])].filter(([, at]) => at <= now).map(([id]) => id);
   for (const messageId of due) {
@@ -270,7 +263,7 @@ async function decide(host: LoopHost, held: Held): Promise<void> {
     .slice(0, 30)
     .map((bot) => rosterBot(host, bot.id))
     .filter((bot): bot is RosterBot => bot !== null);
-  const route = await checker(host, { conversation: held.conversationId, text: held.text, current, others, choices: pastChoices(host.db, held.botId), target });
+  const route = await checkRoute(host, { conversation: held.conversationId, text: held.text, current, others, choices: pastChoices(host.db, held.botId), target });
   if (route.kind === "keep" || !stillHeld(host.db, held.turnId)) {
     launchHeld(host, held.turnId);
     return;

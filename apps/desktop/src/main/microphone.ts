@@ -7,7 +7,7 @@ export function askMicrophone(
   return platform === 'darwin' ? preferences.askForMediaAccess('microphone') : Promise.resolve(true)
 }
 
-export type RendererPage = { readonly file: string; readonly devServer: string | null }
+type RendererPage = { readonly file: string; readonly devServer: string | null }
 
 function isRendererPage(url: string, page: RendererPage): boolean {
   let parsed: URL

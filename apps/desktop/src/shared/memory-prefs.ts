@@ -28,7 +28,7 @@ export type MemoryHistoryEntry = {
   readonly previousHash?: string | null
 }
 
-export const MEMORY_CLEANUP_DEFAULTS: MemoryCleanupThresholds = {
+const MEMORY_CLEANUP_DEFAULTS: MemoryCleanupThresholds = {
   cacheMaxBytes: 500 * 1024 * 1024,
   cacheUnusedDays: 7,
   logsMaxBytes: 200 * 1024 * 1024,

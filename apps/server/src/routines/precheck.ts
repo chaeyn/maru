@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { PRECHECK_SKIP_EXIT } from "@chaeyn/maru-protocol";
 import { botFolder } from "../permissions/paths.js";
 
-export const PRECHECK_TIMEOUT_MS = 30_000;
+const PRECHECK_TIMEOUT_MS = 30_000;
 
 export type PrecheckVerdict = "run" | "skip";
 

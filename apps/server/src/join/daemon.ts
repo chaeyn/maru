@@ -72,7 +72,7 @@ import { createJoinWriter, type JoinWriter } from "./join-write.js";
 import { systemSelfUpdate, type SelfUpdate } from "../release/update.js";
 import { serverVersion } from "../release/version.js";
 
-export const SEQ_WRITE_MS = 1_000;
+const SEQ_WRITE_MS = 1_000;
 
 export interface JoinOptions {
   readonly dataDir: string;

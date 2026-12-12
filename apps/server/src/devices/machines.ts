@@ -8,7 +8,7 @@ import { statusOf } from "./capacity.js";
 
 const MACHINE_COLUMNS = "id, name, kind, machine_id, ssh_alias, paired_at, last_seen_at, capacity, version";
 
-export type Connected = (device: string) => boolean;
+type Connected = (device: string) => boolean;
 
 export function recordMachineId(db: DatabaseSync, id: string, machineId: string, version: string | undefined, now: string): boolean {
   return withTransaction(db, () => {

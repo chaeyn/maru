@@ -56,7 +56,7 @@ import {
   type TabsNode,
 } from './splitTree'
 
-export type WorkspaceState = {
+type WorkspaceState = {
   readonly tree: LayoutNode
   readonly focusedPaneId: string
   readonly maximizedPaneId: string | null
@@ -270,7 +270,7 @@ export function usePaneZoom(paneId: string): number {
   )
 }
 
-export function subscribeWorkspace(listener: Listener): () => void {
+function subscribeWorkspace(listener: Listener): () => void {
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
@@ -318,26 +318,6 @@ export function hydrateWorkspace(
     loadNotice: notice,
   }
   emit()
-}
-
-export function setSidePaneCollapsed(collapsed: boolean): void {
-  if (!hasSidePanes(state.tree)) return
-  if (state.sidePaneCollapsed === collapsed) return
-  if (collapsed) {
-    const chat = chatPaneOf(state.tree)
-    if (!chat) return
-    setState({
-      ...state,
-      focusedPaneId: chat.id,
-      maximizedPaneId: null,
-      sidePaneCollapsed: true,
-    })
-    return
-  }
-  setState({
-    ...state,
-    sidePaneCollapsed: false,
-  })
 }
 
 export function dismissWorkspaceLoadNotice(): void {
@@ -625,13 +605,6 @@ export function fillNewPaneAsChat(paneId: string): void {
   if (chat) focusPane(chat.id)
 }
 
-export function fillNewPaneAsDesktop(paneId: string): void {
-  const pane = findPane(state.tree, paneId)
-  if (!pane || pane.kind !== 'new') return
-  const tree = updatePane(state.tree, paneId, { kind: 'browser', ref: 'desktop:' })
-  setState({ ...state, tree, focusedPaneId: paneId, maximizedPaneId: null })
-}
-
 export function setDesktopPaneBot(paneId: string, bot: string): void {
   const pane = findPane(state.tree, paneId)
   if (!pane || pane.kind !== 'browser') return
@@ -854,7 +827,7 @@ export function moveTab(paneId: string, toIndex: number, groupId?: string): void
   setState({ ...state, tree, focusedPaneId: paneId, maximizedPaneId: null })
 }
 
-export type TabDetachTarget =
+type TabDetachTarget =
   | {
       readonly kind: 'pane'
       readonly direction?: 'row' | 'column'
@@ -953,7 +926,7 @@ function newPopoutWindowId(paneId: string): string {
   return `popout-${paneId}`
 }
 
-export function suggestPopOutBounds(paneEl: HTMLElement | null): WindowBounds {
+function suggestPopOutBounds(paneEl: HTMLElement | null): WindowBounds {
   const fallback: WindowBounds = { x: 80, y: 80, width: 480, height: 360 }
   if (!paneEl || typeof window === 'undefined') return fallback
   const rect = paneEl.getBoundingClientRect()
@@ -1122,5 +1095,3 @@ export function consumeCloseRequest(paneId: string): boolean {
   closeRequestId = null
   return true
 }
-
-export type { PaneDockTarget, WorkspaceLayoutLoadNotice }

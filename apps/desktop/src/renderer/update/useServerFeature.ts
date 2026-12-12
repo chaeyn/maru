@@ -1,7 +1,7 @@
 import type { FeatureMissing, MethodName } from '@chaeyn/maru-protocol'
 import { useMaruServerView } from '../assistant/connection'
 
-export type ServerFeature =
+type ServerFeature =
   | { readonly kind: 'checking' }
   | { readonly kind: 'ready' }
   | { readonly kind: 'missing'; readonly missing: FeatureMissing }

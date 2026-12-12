@@ -7,7 +7,7 @@ const FLAG_UTF8 = 0x0800
 const VERSION = 20
 const DOS_DATE = 0x0021
 
-export type ZipEntry = {
+type ZipEntry = {
   readonly path: string
   readonly bytes: Uint8Array
 }

@@ -1,6 +1,6 @@
 export const STICK_THRESHOLD_PX = 96
 
-export const BOTTOM_SLOP_PX = 4
+const BOTTOM_SLOP_PX = 4
 
 export const JUMP_DISTANCE_PX = 320
 

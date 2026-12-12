@@ -41,7 +41,7 @@ export function initialDraft(routine: Routine, editor: RoutineEditor): ScheduleD
   }
 }
 
-export type BuiltSchedule =
+type BuiltSchedule =
   { ok: true; input: RoutineScheduleInput; schedule: string } | { ok: false; error: string }
 
 export function buildScheduleInput(

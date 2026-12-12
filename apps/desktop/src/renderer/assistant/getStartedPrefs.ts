@@ -7,7 +7,7 @@ import {
 } from '../../shared/get-started'
 import { isFake } from './demoMode'
 
-export interface GetStartedApi {
+interface GetStartedApi {
   get(): Promise<GetStartedPrefs>
   close(outcome: GetStartedOutcome): Promise<GetStartedPrefs>
   reopen(): Promise<GetStartedPrefs>

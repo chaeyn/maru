@@ -335,7 +335,7 @@ function chunk(text: string): { words: string; mark: string }[] {
   return out;
 }
 
-export function phonemizeNormalized(text: string): string {
+function phonemizeNormalized(text: string): string {
   const pieces: string[] = [];
   for (const { words, mark } of chunk(text)) {
     const spoken = splitWords(words).filter((word) => decompose(word).length > 0);

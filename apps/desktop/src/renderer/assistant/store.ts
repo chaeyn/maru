@@ -134,21 +134,21 @@ import {
 import { clearPinnedBot, isPinned, pinBot } from './pinnedBots'
 import { lastChatSelect, restoreReadiness, type LastChat, type LastChatStore } from './lastChat'
 
-export type UnreadMark =
+type UnreadMark =
   | { kind: 'none' }
   | { kind: 'pending'; lastReadAt: number | null; readSeq?: number }
   | { kind: 'at'; messageId: string; readSeq?: number }
 
-export type OpenSession =
+type OpenSession =
   { kind: 'existing'; key: string; unread: UnreadMark } | { kind: 'draft'; key: string }
 
 export type View =
   | { kind: 'agent'; agentId: string; session: OpenSession | null }
   | { kind: 'group'; groupId: string; coordinatorId: string; session: OpenSession }
 
-export type RailTab = 'workers' | 'jobs' | 'memory' | 'activity' | 'runs'
+type RailTab = 'workers' | 'jobs' | 'memory' | 'activity' | 'runs'
 
-export function normalizeRailTab(tab: string): RailTab {
+function normalizeRailTab(tab: string): RailTab {
   if (tab === 'activity' || tab === 'runs' || tab === 'jobs' || tab === 'workers') return 'workers'
   if (tab === 'memory') return 'memory'
   return 'workers'
@@ -746,7 +746,7 @@ function mapViewSession(
   return session === view.session ? view : { ...view, session }
 }
 
-export function selectIndex(state: SteadyAssistantState): AssistantIndex {
+function selectIndex(state: SteadyAssistantState): AssistantIndex {
   return projectIndex(state.index, state.optimistic ?? emptyOptimistic)
 }
 

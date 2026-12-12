@@ -18,11 +18,11 @@ import {
 
 export { WIRE_PATH };
 
-export const ANTHROPIC_VERSION = "2026-10-21";
+const ANTHROPIC_VERSION = "2026-10-21";
 
 const MODEL_CAP = 2000;
 
-export function credentialHeaders(wire: Wire, apiKey: string): Record<string, string> {
+function credentialHeaders(wire: Wire, apiKey: string): Record<string, string> {
   return wire === "messages"
     ? { "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION }
     : { authorization: `Bearer ${apiKey}` };

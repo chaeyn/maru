@@ -18,7 +18,7 @@ import { VaultSearch, type SearchHit } from "./search.js";
 import { VaultVectors } from "./vectors.js";
 
 export const MEMORY_FOLDER = "Maru";
-export const TRASH_FOLDER = ".trash";
+const TRASH_FOLDER = ".trash";
 export const HOME_NOTE = "Home.md";
 export const INDEX_NOTE = "Index.md";
 
@@ -26,14 +26,14 @@ const NOTE_READ_LIMIT = 8 * 1024 * 1024;
 const WATCH_DELAY_MS = 150;
 const MEMORY_COMMIT_DELAY_MS = 1000;
 
-export interface MoveResult {
+interface MoveResult {
   readonly note: Note;
   readonly plan: MovePlan;
 }
 
 export type Expect = { readonly kind: "new" } | { readonly kind: "version"; readonly version: string } | { readonly kind: "any" };
 
-export interface VaultOptions {
+interface VaultOptions {
   readonly root: string;
   readonly db: DatabaseSync;
   readonly git: RunGit | null;
@@ -59,7 +59,7 @@ export function notePath(input: string): string {
   return segments.join("/");
 }
 
-export function hasControl(text: string): boolean {
+function hasControl(text: string): boolean {
   for (let index = 0; index < text.length; index += 1) {
     const code = text.charCodeAt(index);
     if (code < 0x20 || code === 0x7f) return true;

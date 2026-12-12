@@ -6,7 +6,7 @@ const SNIPPET_TOKENS = 14;
 const MARK_BEFORE = "«";
 const MARK_AFTER = "»";
 
-export interface MessageHit {
+interface MessageHit {
   readonly message: string;
   readonly conversation: string;
   readonly bot: string;
@@ -15,7 +15,7 @@ export interface MessageHit {
   readonly snippet: string;
 }
 
-export interface MessageSearchParams {
+interface MessageSearchParams {
   readonly query: string;
   readonly bot?: string;
   readonly from?: string;

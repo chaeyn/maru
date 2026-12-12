@@ -68,7 +68,7 @@ export interface TeamPostFacts {
   readonly author: { readonly botId: string; readonly inSeat: boolean } | null;
 }
 
-export interface TeamDelivery {
+interface TeamDelivery {
   readonly bot: string;
   readonly conversationId: string;
   readonly text: string;
@@ -77,7 +77,7 @@ export interface TeamDelivery {
   readonly turn: boolean;
 }
 
-export interface TeamPlan {
+interface TeamPlan {
   readonly leaderInTeam: boolean;
   readonly deliveries: readonly TeamDelivery[];
 }
@@ -181,7 +181,7 @@ function quoteLines(quoted: QuotedRow): string {
   return `${lines.join("\n")}\n\n`;
 }
 
-export function teamRoster(db: DatabaseSync, conversationId: string): TeamRosterMember[] {
+function teamRoster(db: DatabaseSync, conversationId: string): TeamRosterMember[] {
   return db
     .prepare(
       `SELECT bots.id AS id, bots.name AS name

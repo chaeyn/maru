@@ -5,7 +5,7 @@ import { botAppearanceStore } from './botAppearance'
 import { tokenizeTeamMentions, type MentionSegment } from './teamMentions'
 import { ThreadContext } from './thread-context'
 
-export type MentionVariant = 'chip' | 'ink'
+type MentionVariant = 'chip' | 'ink'
 
 const EMPTY_TEAMS: readonly TeamMemberName[] = []
 

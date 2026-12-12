@@ -1,6 +1,6 @@
 import { isPlainObject } from "@chaeyn/maru-protocol";
 
-export interface ArgumentCheck {
+interface ArgumentCheck {
   readonly problem: string | null;
   readonly unknown: readonly string[];
 }

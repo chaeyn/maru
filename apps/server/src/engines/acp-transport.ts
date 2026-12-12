@@ -37,14 +37,14 @@ export interface AcpTransport {
   stop(): Promise<void>;
 }
 
-export interface LocalAcpSpawn {
+interface LocalAcpSpawn {
   readonly command: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly env: NodeJS.ProcessEnv;
 }
 
-export interface SshAcpTarget {
+interface SshAcpTarget {
   readonly host: string;
   readonly deviceName: string;
   readonly socketDir: string;
@@ -57,7 +57,7 @@ export interface SshAcpTarget {
   readonly onLink?: (progress: string | null) => void;
 }
 
-export interface ReconnectTiming {
+interface ReconnectTiming {
   readonly minMs: number;
   readonly maxMs: number;
   readonly limitMs: number;
@@ -81,7 +81,7 @@ export function acpRelayWindow(workerId: string): string {
   return `acp-${body}`.slice(0, WINDOW_MAX);
 }
 
-export function reconnectingProgress(deviceName: string): string {
+function reconnectingProgress(deviceName: string): string {
   return `${RECONNECTING_PREFIX}${deviceName}…`;
 }
 

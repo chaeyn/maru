@@ -8,7 +8,7 @@ import { yToJson } from './yjson'
 import { useT } from '../../i18n'
 import './collections.css'
 
-export function PropertyControl({
+function PropertyControl({
   property,
   label,
   value,

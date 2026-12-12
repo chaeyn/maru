@@ -67,7 +67,7 @@ export type ServerConnectorsService = {
   stop(): void
 }
 
-export type ServerConnectorsServiceDeps = {
+type ServerConnectorsServiceDeps = {
   source: ServerSettingsSource
   signIn: ConnectorSignIn
   newId?: () => string

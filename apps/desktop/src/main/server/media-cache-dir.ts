@@ -5,7 +5,7 @@ const BUNDLE_ID = 'com.chaeyn.maru'
 const LEGACY_DIR = 'server-media-cache'
 const SUBDIR = 'server-media'
 
-export type CacheDirInput = {
+type CacheDirInput = {
   platform: NodeJS.Platform
   home: string
   env: Readonly<Record<string, string | undefined>>

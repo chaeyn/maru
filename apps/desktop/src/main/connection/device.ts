@@ -9,7 +9,7 @@ export type DeviceRegistry = {
   sign(text: string): string
 }
 
-export type DeviceRegistryDeps = {
+type DeviceRegistryDeps = {
   file: SettingsFile
   secrets: SecretBox
   log?: (message: string) => void

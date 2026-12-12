@@ -10,7 +10,7 @@ import type { BrowserHistoryStore } from './history'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type BrowserIpcDeps = {
+type BrowserIpcDeps = {
   ipc: IpcMainLike
   store: BrowserHistoryStore
   getWindow: () => BrowserWindow | null

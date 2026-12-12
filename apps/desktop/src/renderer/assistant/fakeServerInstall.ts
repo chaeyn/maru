@@ -1,6 +1,6 @@
 import type { ServerInstallOutcome, SetupServerApi } from '../../shared/setup'
 
-export type FakeServerInstallMode = 'paired' | 'running' | 'fail'
+type FakeServerInstallMode = 'paired' | 'running' | 'fail'
 
 const LINES = [
   'maru install: target=server os=Darwin arch=arm64 source=release v0.9.0',

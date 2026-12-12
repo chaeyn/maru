@@ -28,7 +28,7 @@ const EXCLUDED = [
   DATABASE_FILENAME,
 ] as const;
 
-export interface BackupInput {
+interface BackupInput {
   readonly dataDir: string;
   readonly file: string;
   readonly extra?: readonly ArchiveMember[];
@@ -59,7 +59,7 @@ export async function backupData(input: BackupInput): Promise<number> {
   }
 }
 
-export interface RestoreInput {
+interface RestoreInput {
   readonly dataDir: string;
   readonly file: string;
   readonly beforePublish?: (stage: string) => Promise<void>;

@@ -2,7 +2,7 @@ import { ARTIFACT_SCHEME } from './artifacts'
 import { t } from './i18n'
 import { BROWSER_INPUT_MAX } from './browser'
 
-export type NormalizeAddressResult =
+type NormalizeAddressResult =
   | { readonly kind: 'url'; readonly url: string }
   | { readonly kind: 'search'; readonly url: string; readonly query: string }
   | { readonly kind: 'refuse'; readonly reason: string }

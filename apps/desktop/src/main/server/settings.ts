@@ -27,7 +27,7 @@ export type ServerSettingsService = {
   stop(): void
 }
 
-export type ServerSettingsServiceDeps = {
+type ServerSettingsServiceDeps = {
   source: ServerSettingsSource
   newId?: () => string
   log?: (message: string) => void

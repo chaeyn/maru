@@ -28,7 +28,7 @@ import {
 import { engineTokenId } from "./engine-token.js";
 import { requireEngineCommand, signInProgress, type SignInEvent, type SignInOutcome, type SignInProgress } from "./sign-in.js";
 
-export interface SignInServices extends DetectHost {
+interface SignInServices extends DetectHost {
   readonly secrets: SecretStore;
   readonly hub: Hub;
   readonly fetch: FetchLike;

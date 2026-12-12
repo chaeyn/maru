@@ -5,7 +5,7 @@ import { formatCombinedArtifactLines, selectArtifactDocuments } from "./artifact
 import { callMethod } from "./client.js";
 import type { CliResult, RunOptions } from "./run.js";
 
-export const DOCUMENT_USAGE = `  artifact new [--title <text>] [--body <text>] [--parent <id>] [--kind page|collection]
+const DOCUMENT_USAGE = `  artifact new [--title <text>] [--body <text>] [--parent <id>] [--kind page|collection]
        [--props <json>] [--schema <json>] [--views <json>]
                                        create a document
   artifact cat <id>                        print a document body
@@ -187,7 +187,7 @@ export function parseDocumentArgs(argv: readonly string[]): DocumentArgs {
   throw new UsageError(COMMANDS);
 }
 
-export async function runDocument(args: DocumentArgs, socketPath: string, env?: NodeJS.ProcessEnv): Promise<string> {
+async function runDocument(args: DocumentArgs, socketPath: string, env?: NodeJS.ProcessEnv): Promise<string> {
   if (args.action === "new") {
     const listed = await callMethod(socketPath, "document.list", {}, undefined, env);
     const placed = place(listed.documents, args.parent);

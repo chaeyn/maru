@@ -25,7 +25,7 @@ import type { DaemonStatus } from "../daemon/status.js";
 import { runSshScript, type SshScriptResult } from "../devices/ssh.js";
 import { fetchStatus } from "./client.js";
 
-export interface DoctorCheck {
+interface DoctorCheck {
   readonly name: string;
   readonly ok: boolean;
   readonly detail: string;
@@ -44,15 +44,15 @@ export async function runDoctor(dataDir: string, env: NodeJS.ProcessEnv = proces
   return [directory, config, socket, daemon.check, health, claude, ...engines, ...hosts];
 }
 
-export const PROCESS_LIMIT = 100_000;
+const PROCESS_LIMIT = 100_000;
 export const PROCESS_SCRIPT = "cut -d' ' -f4 /proc/loadavg 2>/dev/null | cut -d/ -f2\n";
 
-export interface SshHost {
+interface SshHost {
   readonly name: string;
   readonly alias: string;
 }
 
-export type SshScript = (host: string, script: string) => Promise<SshScriptResult>;
+type SshScript = (host: string, script: string) => Promise<SshScriptResult>;
 
 export async function checkSshHosts(hosts: readonly SshHost[], script: SshScript): Promise<DoctorCheck[]> {
   return Promise.all(
@@ -87,7 +87,7 @@ function sshHostsOf(databasePath: string): SshHost[] {
   }
 }
 
-export interface EngineFacts {
+interface EngineFacts {
   readonly installed: boolean;
   readonly version: string | null;
   readonly checked?: readonly string[];

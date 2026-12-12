@@ -4,7 +4,7 @@ import { MEDIA_SIZE_CHANNEL, type MediaSizeResult } from '../shared/media-size'
 
 type IpcMainLike = Pick<IpcMain, 'handle' | 'removeHandler'>
 
-export type MediaSizeIpcDeps = {
+type MediaSizeIpcDeps = {
   ipc: IpcMainLike
   getWindow: () => { isDestroyed(): boolean; webContents: unknown } | null
   call: () => Promise<Result<'media.size'>>

@@ -3,7 +3,7 @@ import { nfc, type ArtifactListEntry, type Params, type Result } from "@chaeyn/m
 import { int, text, textOrNull, type Row } from "../db/rows.js";
 import { MethodError } from "../protocol/errors.js";
 
-export const ARTIFACT_LIST_LIMIT = 50;
+const ARTIFACT_LIST_LIMIT = 50;
 
 const CURSOR =
   /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))\t([A-Za-z0-9][A-Za-z0-9._:-]{0,127})\t(\d+)$/;

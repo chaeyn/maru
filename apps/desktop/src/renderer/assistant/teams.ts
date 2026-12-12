@@ -50,15 +50,6 @@ export function loadPendingBotTeams(): ReadonlySet<string> {
   return pending
 }
 
-export function setBotTeamPending(id: string, isPending: boolean): void {
-  if (pending.has(id) === isPending) return
-  const next = new Set(pending)
-  if (isPending) next.add(id)
-  else next.delete(id)
-  pending = next
-  emit()
-}
-
 export function subscribeBotTeams(listener: Listener): () => void {
   listeners.add(listener)
   return () => {

@@ -21,12 +21,12 @@ const FAMILIES: readonly { readonly rank: number; readonly test: (id: string) =>
 
 export const EFFORT_LADDER: readonly string[] = ["min", "low", "medium", "high", "xhigh", "max"];
 
-export type RankedModel = {
+type RankedModel = {
   readonly id: string;
   readonly images: boolean;
 };
 
-export type RolePick = {
+type RolePick = {
   readonly deep: string | null;
   readonly standard: string | null;
   readonly fast: string | null;
@@ -37,7 +37,7 @@ export function familyRank(id: string): number {
   return FAMILIES.find((family) => family.test(id))?.rank ?? 0;
 }
 
-export function versionScore(id: string): number {
+function versionScore(id: string): number {
   const numbers = [...id.matchAll(/\d+/g)].map((match) => Number(match[0])).slice(0, 3);
   let score = 0;
   let place = 10_000;

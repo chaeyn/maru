@@ -35,11 +35,11 @@ export type TabsNode = {
   readonly activeId: string
 }
 
-export type SplitNodeV1 = Omit<SplitNode, 'children'> & {
+type SplitNodeV1 = Omit<SplitNode, 'children'> & {
   readonly children: readonly LayoutNodeV1[]
 }
 
-export type LayoutNodeV1 = PaneNode | SplitNodeV1
+type LayoutNodeV1 = PaneNode | SplitNodeV1
 
 export type LayoutNode = PaneNode | SplitNode | TabsNode
 
@@ -57,7 +57,7 @@ export type PoppedOutWindowV1 = {
   readonly displayId: number | null
 }
 
-export type WorkspaceLayoutDocumentV1 = {
+type WorkspaceLayoutDocumentV1 = {
   readonly version: 1
   readonly tree: LayoutNodeV1
   readonly focusedPaneId: string | null
@@ -71,18 +71,8 @@ export type WorkspaceLayoutDocumentV1 = {
   readonly paneZooms: Readonly<Record<string, number>>
 }
 
-export type WorkspaceLayoutDocumentV2 = Omit<WorkspaceLayoutDocumentV1, 'version' | 'tree'> & {
+type WorkspaceLayoutDocumentV2 = Omit<WorkspaceLayoutDocumentV1, 'version' | 'tree'> & {
   readonly version: 2
-  readonly tree: LayoutNode
-}
-
-export type WorkspaceLayoutDocumentV3 = Omit<WorkspaceLayoutDocumentV1, 'version' | 'tree'> & {
-  readonly version: 3
-  readonly tree: LayoutNode
-}
-
-export type WorkspaceLayoutDocumentV4 = Omit<WorkspaceLayoutDocumentV1, 'version' | 'tree'> & {
-  readonly version: 4
   readonly tree: LayoutNode
 }
 
@@ -191,7 +181,7 @@ function listNodeIds(node: LayoutNode): string[] {
   return [node.id, ...node.children.flatMap(listNodeIds)]
 }
 
-export function isLayoutNodeV1(value: unknown): value is LayoutNodeV1 {
+function isLayoutNodeV1(value: unknown): value is LayoutNodeV1 {
   if (isPaneNode(value)) return true
   return isSplitShape(value, isLayoutNodeV1)
 }
@@ -214,7 +204,7 @@ function isSplitShape(value: unknown, child: (value: unknown) => boolean): boole
   )
 }
 
-export function isLayoutNode(value: unknown): value is LayoutNode {
+function isLayoutNode(value: unknown): value is LayoutNode {
   if (isPaneNode(value) || isTabsNode(value)) return true
   return isSplitShape(value, isLayoutNode)
 }

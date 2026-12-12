@@ -4,7 +4,7 @@ import type { LoopHost } from "../loop/engine.js";
 import { meteredStream } from "../usage/model-usage.js";
 import { SELF } from "./route-state.js";
 
-export const ROUTE_TIMEOUT_MS = 4000;
+const ROUTE_TIMEOUT_MS = 4000;
 const ROUTE_MAX_TOKENS = 600;
 const ROSTER_LIMIT = 30;
 const REASON_LIMIT = 200;
@@ -22,7 +22,7 @@ export interface PastChoice {
   readonly choice: string;
 }
 
-export interface RouteInput {
+interface RouteInput {
   readonly conversation: string;
   readonly text: string;
   readonly current: RosterBot;
@@ -97,7 +97,7 @@ export async function checkRoute(host: LoopHost, input: RouteInput, timeoutMs = 
   }
 }
 
-export function routePrompt(input: RouteInput): string {
+function routePrompt(input: RouteInput): string {
   const others = input.others.slice(0, ROSTER_LIMIT).map((bot) => `- ${bot.name} (id ${bot.id})\n${indent(bot.scope)}`);
   const choices = input.choices.map((choice) => `- ${choice.topic} → ${choice.target}: ${choice.choice}`);
   return [

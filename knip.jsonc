@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema-jsonc.json",
+  "include": ["files", "exports", "types", "nsExports", "nsTypes"],
+  "ignore": ["**/*.d.ts"],
+  "workspaces": {
+    ".": { "entry": ["scripts/*.{mjs,cjs}"], "project": ["scripts/**"] },
+    "apps/desktop": {
+      "entry": ["src/main/index.ts", "src/preload/*.ts", "src/renderer/src/main.tsx", "src/renderer/artifacts/boot.ts", "src/main/cleanup/cli.ts", "electron.vite.config.ts", "scripts/*.{cjs,mjs}", "src/**/*.test.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "apps/server": {
+      "entry": ["src/cli/bin.ts", "src/voice/*-worker.ts", "src/providers/agent/mcp-stdio.ts", "src/**/*.test.ts", "proofs/**/*.ts", "bench/**/*.{ts,mjs}"],
+      "project": ["src/**/*.ts"]
+    },
+    "workers/google-mcp": { "entry": ["src/index.ts", "scripts/*.ts"] }
+  }
+}
