@@ -1,3 +1,4 @@
+import { FACTS_CAP } from "../bots/budget.js";
 import { readMemoryText, writeMemoryText } from "../bots/files.js";
 import { containsSecret } from "../tools/redact.js";
 import { activeItems, addItem, appendLine, itemKey, ITEM_TEXT_CAP, retireItem, type MemoryItem } from "./items.js";
@@ -65,7 +66,7 @@ export function storeMemories(
   memories: readonly CapturedMemory[],
   shown: readonly MemoryItem[],
   now: Date,
-): { readonly added: number; readonly retired: number } {
+): { readonly added: number; readonly retired: number; readonly capped?: number } {
   if (memories.length === 0) return { added: 0, retired: 0 };
   const date = now.toISOString().slice(0, 10);
   let facts = readMemoryText(dataDir, botId, "facts.md");
@@ -88,6 +89,9 @@ export function storeMemories(
     facts = next.text;
   }
   if (added === 0 && retired === 0) return { added, retired };
+  if (facts.length > FACTS_CAP && facts.length > readMemoryText(dataDir, botId, "facts.md").length) {
+    return { added: 0, retired: 0, capped: facts.length };
+  }
   if (retired > 0 && !writeMemoryText(dataDir, botId, "superseded.md", superseded)) return { added: 0, retired: 0 };
   if (!writeMemoryText(dataDir, botId, "facts.md", facts)) return { added: 0, retired: 0 };
   return { added, retired };

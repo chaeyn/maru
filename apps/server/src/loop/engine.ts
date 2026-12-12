@@ -8,7 +8,6 @@ import { denyAllPending } from "../approvals/store.js";
 import { beginTurnToken, endTurnToken } from "../approvals/token.js";
 import { approveToolCall } from "../approvals/tool.js";
 import { exchangeOnTurn } from "../bots/exchange.js";
-import { readTurnSources } from "../bots/files.js";
 import { personNameSetting } from "../settings/person.js";
 import { answerOpenChoices } from "../conversations/choice.js";
 import { editMessage } from "../conversations/edit.js";
@@ -57,6 +56,7 @@ import {
 import type { SecretStore } from "../secrets/store.js";
 import { meteredStream, recordModelUsage, turnCacheTtl, turnUsageKind } from "../usage/model-usage.js";
 import { MODEL_TOOLS } from "../tools/catalog.js";
+import { sessionSources } from "./facts-snapshot.js";
 import { isQuickConversation, QUICK_COMMANDS_TEXT, quickSystemExtra, quickTools } from "../quick/context.js";
 import { connectionLines } from "../tools/connector.js";
 import { recordCorrection, recordToolEvidence } from "../skills/evidence.js";
@@ -1014,7 +1014,7 @@ async function collect(
   }
   if (active.trigger === "user" && !quick) attachRecall(host.db, host.dataDir, active);
   const compaction = readCompaction(host.db, active.conversationId);
-  const system = withSummary(systemFor(host, active.botId, quick ? active.conversationId : undefined) ?? "", compaction.text);
+  const system = withSummary(systemFor(host, active.botId, active.conversationId, quick ? active.conversationId : undefined) ?? "", compaction.text);
   const replayPrompt =
     active.trigger === "routine" || (active.trigger === "retry" && active.prompt !== null && active.prompt.length > 0);
   const note = [
@@ -2136,7 +2136,7 @@ function compactionRequest(
     ...(host.loadProvider === undefined ? {} : { loadProvider: host.loadProvider }),
     signal,
     reason,
-    extraTokens: estimateTokens(systemFor(host, active.botId) ?? ""),
+    extraTokens: estimateTokens(systemFor(host, active.botId, active.conversationId) ?? ""),
     onFolded: (fold) => {
       inBackground(proposeFromHistory(host, active.botId, fold));
     },
@@ -2147,10 +2147,10 @@ function compactionRequest(
   };
 }
 
-function systemFor(host: LoopHost, botId: string, quickId?: string): string | undefined {
+function systemFor(host: LoopHost, botId: string, conversationId: string, quickId?: string): string | undefined {
   if (host.dataDir === undefined) return undefined;
   const composed = composeSystem({
-    ...readTurnSources(host.dataDir, botId, personNameSetting(host.db)),
+    ...sessionSources(host.db, host.dataDir, botId, conversationId, personNameSetting(host.db)),
     ...(quickId === undefined ? {} : { commands: QUICK_COMMANDS_TEXT }),
     connections: connectionLines(host.db),
   });

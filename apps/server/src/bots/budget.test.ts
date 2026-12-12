@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FACTS_SOFT_CAP, fitBudget, noteWithUnread, PROFILE_SOFT_CAP, TURN_BUDGET_CHARS } from "./budget.js";
+import { FACTS_CAP, fitBudget, noteWithUnread, PROFILE_SOFT_CAP, TURN_BUDGET_CHARS } from "./budget.js";
 
 describe("fitBudget", () => {
   it("drops oldest decisions, then the brief, then the oldest facts", () => {
@@ -18,7 +18,7 @@ describe("fitBudget", () => {
     expect(fitted.commands).toBe("c".repeat(2000));
     expect(fitted.instructions).toBe("i".repeat(3000));
     expect(fitted.note).toBe(
-      "[cut] decisions: dropped 4 oldest lines; brief: removed; facts: kept 9400 of 15000 characters",
+      "[cut] decisions: dropped 4 oldest lines; brief: removed; facts: kept 9400 of 15000 characters\nfacts.md is over its cap; consolidate it.",
     );
   });
 
@@ -65,19 +65,24 @@ describe("fitBudget", () => {
     expect(fitted.note).toBe("[budget] memory is at 80% of the 20000 character budget");
   });
 
-  it("names both soft caps and the percentage when nothing was cut", () => {
+  it("names the profile cap and the percentage, and adds the facts line, when nothing was cut", () => {
     const fitted = fitBudget({
       instructions: "",
       profile: "p".repeat(5000),
-      facts: "f".repeat(FACTS_SOFT_CAP + 1000),
+      facts: "f".repeat(FACTS_CAP + 1000),
       brief: "",
       decisions: "",
       commands: "",
     });
     expect(fitted.facts.length).toBe(13_000);
     expect(fitted.note).toBe(
-      "[budget] profile is 5000 characters, over the 4000 character soft cap; facts is 13000 characters, over the 12000 character soft cap; memory is at 90% of the 20000 character budget",
+      "[budget] profile is 5000 characters, over the 4000 character soft cap; memory is at 90% of the 20000 character budget\nfacts.md is over its cap; consolidate it.",
     );
+  });
+
+  it("adds no facts line at exactly the cap", () => {
+    const fitted = fitBudget({ instructions: "", profile: "", facts: "f".repeat(FACTS_CAP), brief: "", decisions: "", commands: "" });
+    expect(fitted.note).toBe("");
   });
 
   it("says the true length is unknown when the read stopped early", () => {

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
-import { chmod, mkdir, open, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, open, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -9,6 +9,7 @@ import { isPlainObject } from "@chaeyn/maru-protocol";
 import type { DraftSubject } from "../approvals/draft.js";
 import { TURN_TOKEN_ENV, tokenForTurn } from "../approvals/token.js";
 import { readBot } from "../bots/bots.js";
+import { FACTS_CAP, factsOverCapMessage } from "../bots/budget.js";
 import { DIRECTORY_MODE, FILE_MODE } from "../daemon/paths.js";
 import { errorCode } from "../daemon/errors.js";
 import { listStoredMessages } from "../conversations/messages.js";
@@ -786,9 +787,9 @@ async function perform(
     case "read":
       return readTool(resolve(folder, action.path), action.offset, action.limit, signal);
     case "write":
-      return writeTool(resolve(folder, action.path), action.content, action.path, [folder], signal);
+      return writeTool(resolve(folder, action.path), action.content, action.path, [folder], signal, folder);
     case "edit":
-      return editTool(resolve(folder, action.path), action.old, action.replacement, action.path, signal);
+      return editTool(resolve(folder, action.path), action.old, action.replacement, action.path, signal, folder);
     case "search":
       return searchTool(folder, resolve(folder, action.path), action.query, secrets, signal);
     case "shell":
@@ -829,14 +830,38 @@ async function readTool(target: string, offset: number, limit: number, signal: A
   return outcome("done", text, text);
 }
 
+async function factsCapRefusal(folder: string, target: string, next: string): Promise<ToolOutcome | null> {
+  if (next.length <= FACTS_CAP || !(await isFactsFile(folder, target))) return null;
+  const current = await readFile(target, "utf8").then(
+    (existing) => existing.length,
+    () => 0,
+  );
+  if (next.length <= current) return null;
+  const message = factsOverCapMessage(next.length);
+  return outcome("failed", message, message);
+}
+
+async function isFactsFile(folder: string, target: string): Promise<boolean> {
+  const facts = resolve(folder, "memory", "facts.md");
+  if (resolve(target) === facts) return true;
+  try {
+    return (await realpath(target)) === (await realpath(facts));
+  } catch {
+    return false;
+  }
+}
+
 async function writeTool(
   target: string,
   content: string,
   display: string,
   roots: readonly string[],
   signal: AbortSignal,
+  folder: string,
 ): Promise<ToolOutcome> {
   if (isAborted(signal)) return stopped();
+  const refused = await factsCapRefusal(folder, target, content);
+  if (refused !== null) return refused;
   const parent = dirname(target);
   try {
     const info = await stat(parent);
@@ -865,6 +890,7 @@ async function editTool(
   replacement: string,
   display: string,
   signal: AbortSignal,
+  folder: string,
 ): Promise<ToolOutcome> {
   if (isAborted(signal)) return stopped();
   let buffer: Buffer;
@@ -883,6 +909,8 @@ async function editTool(
   }
   if (isAborted(signal)) return stopped();
   const next = `${content.slice(0, start)}${replacement}${content.slice(start + old.length)}`;
+  const refused = await factsCapRefusal(folder, target, next);
+  if (refused !== null) return refused;
   await writeFile(target, next, { encoding: "utf8", mode: FILE_MODE });
   const summary = `Edited ${display}`;
   return outcome("done", summary, summary);
