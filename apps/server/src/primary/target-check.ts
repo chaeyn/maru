@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
+  parseReleaseVersion,
   PROTOCOL_VERSION,
   type Device,
   type MoveBlocker,
@@ -9,6 +10,7 @@ import {
 } from "@chaeyn/maru-protocol";
 import { SCHEMA_VERSION } from "../db/schema.js";
 import { listDevices, readDevice, readPrimary } from "../devices/devices.js";
+import { serverVersion } from "../release/version.js";
 import type { SecretStore } from "../secrets/store.js";
 import type { CarryTarget, CarryTargets } from "./carry.js";
 import { checkMove, type CheckSource } from "./check.js";
@@ -75,12 +77,31 @@ export async function checkWithTarget(
   const carrySecrets = facts.sealing !== "none";
   return {
     ...base,
-    blockers: [...base.blockers, ...factBlockers(device.name, facts, needed)],
+    blockers: [
+      ...base.blockers,
+      ...factBlockers(device.name, facts, needed, installCommand(serverVersion())),
+    ],
+    notes: [...base.notes, ...lingerNotes(device.name, facts)],
     secrets: { carry: carrySecrets, lost: carrySecrets ? [] : lost },
     folders,
     ssh: await sshFromTarget(source.db, device, carry),
   };
 }
+
+export function installCommand(version: string): string {
+  const channel = parseReleaseVersion(version)?.channel === "beta" ? "beta" : "stable";
+  return `curl -fsSL https://maru.chaeyn.com/install.sh | MARU_CHANNEL=${channel} sh -s -- --server --service`;
+}
+
+export function lingerNotes(name: string, facts: TargetFacts): string[] {
+  return facts.linger === false
+    ? [
+        `Maru Server on ${name} stops when you sign out of it. The move turns on lingering there; if that is refused, run on ${name}: ${LINGER_FIX}`,
+      ]
+    : [];
+}
+
+export const LINGER_FIX = "sudo loginctl enable-linger $USER";
 
 async function sshFromTarget(
   db: DatabaseSync,
@@ -127,33 +148,37 @@ export function factBlockers(
   name: string,
   facts: TargetFacts,
   neededBytes: number,
+  install = installCommand(serverVersion()),
 ): MoveBlocker[] {
-  const blockers: string[] = [];
+  const blockers: MoveBlocker[] = [];
+  const add = (text: string, fix?: string): void => {
+    blockers.push(fix === undefined ? on(text) : { ...on(text), fix });
+  };
+  const mac = facts.platform === "darwin";
   if (facts.platform !== "linux" && facts.platform !== "darwin")
-    blockers.push(
-      `${name} runs ${facts.platform}. The main device must run Linux or macOS.`,
-    );
+    add(`${name} runs ${facts.platform}. The main device must run Linux or macOS.`);
   if (major(facts.node) < 24)
-    blockers.push(
+    add(
       `${name} has Node ${facts.node}. Maru needs Node 24 or newer.`,
+      mac ? "brew install node@24" : "nvm install 24 && nvm alias default 24",
     );
   if (facts.tmux === null || older(facts.tmux, [3, 2]))
-    blockers.push(`${name} needs tmux 3.2 or newer.`);
+    add(
+      `${name} needs tmux 3.2 or newer.`,
+      mac ? "brew install tmux" : "sudo apt install tmux",
+    );
   if (facts.freeBytes < neededBytes)
-    blockers.push(
-      `${name} has ${gib(facts.freeBytes)} free. The move needs ${gib(neededBytes)}.`,
-    );
+    add(`${name} has ${gib(facts.freeBytes)} free. The move needs ${gib(neededBytes)}.`);
   if (facts.protocol !== PROTOCOL_VERSION || facts.schema < SCHEMA_VERSION)
-    blockers.push(`Maru on ${name} is another version. Update it first.`);
+    add(
+      `Maru on ${name} is another version. Install the same line there, then check again.`,
+      install,
+    );
   if (facts.holds === "primary")
-    blockers.push(
-      `${name} already holds a main device with its own data. Maru never overwrites it.`,
-    );
+    add(`${name} already holds a main device with its own data. Maru never overwrites it.`);
   if (facts.holds === "joined")
-    blockers.push(
-      `${name} runs as a joined device. Moving to a joined device is not built yet.`,
-    );
-  return blockers.map(on);
+    add(`${name} runs as a joined device. Moving to a joined device is not built yet.`);
+  return blockers;
 }
 
 export function lostSecretNames(

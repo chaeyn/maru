@@ -32,7 +32,7 @@ ssh <host> 'curl -fsSL https://maru.chaeyn.com/install.sh | sh -s -- --server --
 ssh <host> '~/.local/bin/maru status'
 ```
 
-On a Linux host, run `sudo loginctl enable-linger $USER` there once so the server keeps running after you sign out.
+`maru service install` turns on lingering on Linux so the server keeps running after you sign out. When it cannot, it prints a warning; run `sudo loginctl enable-linger $USER` there once.
 
 The installer builds the server into `~/.local/share/maru-server`, links `~/.local/bin/maru`, and with `--service` starts it as a systemd user service. The Mac app uses the same directory and link, and a launchd agent. `maru status` prints `status: running` when it works. The server listens on `127.0.0.1:8787` only. Its data is in `~/.maru`.
 

@@ -84,6 +84,9 @@ The step replaces "Connect Maru Server" in spec 0032. It shows one sentence, "Th
 
 - **The ssh host** is picked from the hosts of the ssh config (the list of spec 0025) or typed.
 - **A host that already runs Maru Server** skips the install. The dialog says "`<host>` already runs Maru. This app will pair with it." The app still gets the code over ssh, so the person types nothing.
+- **Node over ssh.** A non-interactive ssh shell does not read `~/.zshrc` or `~/.bashrc`, so a Node set up by nvm there is invisible. Every `maru` call over ssh puts `~/.local/bin` and the newest `~/.nvm/versions/node/*/bin` on `PATH`, and the Get started probe does the same. When the installer still finds no Node, the error says `node -v` must work over non-interactive ssh.
+- **Same line.** A target that runs another protocol or schema gets the blocker "Maru on `<name>` is another version" with the install command for the channel of the main device: `curl -fsSL https://maru.chaeyn.com/install.sh | MARU_CHANNEL=<stable|beta> sh -s -- --server --service`.
+- **Lingering on the target.** `maru service install` (which the end of a move runs) turns lingering on with `loginctl enable-linger <user>`. When that is refused it prints `warning: … run: sudo loginctl enable-linger <user>` and still installs; `maru primary receive` prints the same warning. `primary.check` adds a note when the target reports `Linger=no`.
 - **Lingering.** When the Linux user service would stop at sign-out, the dialog shows a warning with the command that fixes it. The warning does not block.
 - **This computer as a device.** The ssh choice does not add this computer as a joined device. That needs a second install on the laptop and doubles the ways first run can fail. Terminals on this computer work without it. Adding it is a follow-up in Settings → Devices.
 
@@ -163,7 +166,7 @@ As built in #683:
 
 - The read list is `READ_METHODS` in `packages/protocol/src/read-methods.ts`. The gate is `MoveLock` in `apps/server/src/primary/lock.ts`, checked in `dispatch` after the bot gate.
 - `Retry-After` is 60 seconds.
-- `primary.check` returns `blockers`, `notes`, and `signIns`. Each blocker is `{ on, text }`, with `on` one of `source`, `target`, or `reach`. A queued or running turn and a Worker are named by id. The sign-in table comes from the `agent` rows of the primary and of the target.
+- `primary.check` returns `blockers`, `notes`, and `signIns`. Each blocker is `{ on, text, fix? }`, with `on` one of `source`, `target`, or `reach`. `fix` is the command that settles a target blocker (install Node 24 or tmux, or install the same line as the main device); the Check step shows it under the blocker with **Copy command**. An older server sends no `fix`. A queued or running turn and a Worker are named by id. The sign-in table comes from the `agent` rows of the primary and of the target.
 - The target section has only what the source knows: the target is the primary, an app, or an offline joined device. The checks that run on the target, the reach check, and the secrets outcome come with the carry (#684).
 - `primary.move` is not a method yet, because a lock with no carry after it would only freeze the source for 30 minutes. The carry adds it on top of `MoveLock.lock`.
 

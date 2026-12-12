@@ -1680,7 +1680,10 @@ export const move = object({
 });
 export type Move = Infer<typeof move>;
 
-export const moveBlocker = object({ on: oneOf(["source", "target", "reach"] as const), text });
+export const moveBlocker = object(
+  { on: oneOf(["source", "target", "reach"] as const), text },
+  { fix: string({ min: 1, max: 600 }) },
+);
 export type MoveBlocker = Infer<typeof moveBlocker>;
 
 const agentSide = nullable(object({ version: string({ min: 1, max: 80 }), signedIn: nullable(boolean) }));

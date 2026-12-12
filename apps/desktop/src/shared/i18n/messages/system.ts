@@ -199,6 +199,7 @@ export const system = defineMessages(
     'system.move.mainNow': 'Main device now',
     'system.move.signInAfter': 'Sign in on {target} after the move',
     'system.move.blockers': 'Blockers',
+    'system.move.copyFix': 'Copy command',
     'system.move.secretsLost':
       '{target} cannot keep secrets sealed while no one is signed in, so these need their key or sign-in again after the move: {list}.',
     'system.move.confirm':
@@ -691,6 +692,7 @@ export const system = defineMessages(
     'system.move.mainNow': '현재 주 기기',
     'system.move.signInAfter': '옮긴 뒤 {target}에서 로그인하세요',
     'system.move.blockers': '막는 문제',
+    'system.move.copyFix': '명령 복사',
     'system.move.secretsLost':
       '{target}은(는) 아무도 로그인하지 않은 동안 비밀 정보를 봉인해 둘 수 없어요. 그래서 옮긴 뒤 다음 항목은 키를 다시 넣거나 다시 로그인해야 해요: {list}.',
     'system.move.confirm':

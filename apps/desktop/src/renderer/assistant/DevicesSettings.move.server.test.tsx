@@ -154,8 +154,17 @@ describe('Make this the main device', () => {
     target.addDevice(client.publicKey, device)
     source.moveCheck = {
       ...source.moveCheck,
-      blockers: [{ on: 'source', text: 'Turn t-1 is running. Wait for it or stop it.' }],
+      blockers: [
+        { on: 'source', text: 'Turn t-1 is running. Wait for it or stop it.' },
+        {
+          on: 'target',
+          text: 'Home server needs tmux 3.2 or newer.',
+          fix: 'sudo apt install tmux',
+        },
+      ],
     }
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     target.onSend = (turn) => {
       if ('trigger' in turn) setTimeout(() => target.reply(turn.id, 'Hello from Home server.'), 5)
     }
@@ -176,6 +185,10 @@ describe('Make this the main device', () => {
 
     expect(await dialog.findByText('Turn t-1 is running. Wait for it or stop it.')).toBeTruthy()
     expect(dialog.getByRole('button', { name: 'Move' })).toHaveProperty('disabled', true)
+    expect(dialog.getByText('sudo apt install tmux')).toBeTruthy()
+    await press(dialog.getByRole('button', { name: 'Copy command' }))
+    expect(writeText).toHaveBeenCalledWith('sudo apt install tmux')
+    expect(await dialog.findByRole('button', { name: 'Copied' })).toBeTruthy()
 
     source.moveCheck = {
       blockers: [],

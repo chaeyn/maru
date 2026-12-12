@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { removeTempHomes, tempHome } from "../daemon/temp-home.test-util.js";
-import { sshCarryTarget, type SshResult, type SshRun } from "./ssh-carry.js";
+import { REMOTE_PATH, sshCarryTarget, type SshResult, type SshRun } from "./ssh-carry.js";
 
 afterEach(() => {
   removeTempHomes();
@@ -51,7 +51,7 @@ describe("carrying over ssh", () => {
     expect(far).toBeDefined();
     expect(call?.args.at(-2)).toBe("test-box");
     expect(call?.args.at(-1)).toBe(
-      `PATH="$HOME/.local/bin:$PATH" maru primary receive --move move-1 --from http://127.0.0.1:${far ?? ""}/move/move-1/bundle`,
+      `${REMOTE_PATH} maru primary receive --move move-1 --from http://127.0.0.1:${far ?? ""}/move/move-1/bundle`,
     );
   });
 
@@ -108,10 +108,10 @@ describe("carrying over ssh", () => {
     ]);
     const target = sshCarryTarget({ host: "test-box", serverDir, run });
     expect(await target.probe()).toEqual({ holds: "nothing" });
-    expect(calls[1]?.args.at(-1)).toBe("MARU_VERSION=v1.2.3 sh -s -- --server");
+    expect(calls[1]?.args.at(-1)).toBe(`${REMOTE_PATH}; MARU_VERSION=v1.2.3 sh -s -- --server`);
     expect(calls[1]?.stdin).toBe("# Maru one-line installer\n");
     expect(calls[2]?.args.at(-1)).toBe(
-      'PATH="$HOME/.local/bin:$PATH" maru primary prepare --check',
+      `${REMOTE_PATH} maru primary prepare --check`,
     );
   });
 
@@ -158,5 +158,26 @@ describe("carrying over ssh", () => {
     const { run } = recorder([{ status: 127, stdout: "", stderr: "" }]);
     const target = sshCarryTarget({ host: "test-box", serverDir: home, run });
     await expect(target.probe()).rejects.toThrow("no installer copy");
+  });
+
+  it("looks for Node in the newest nvm version, which a non-interactive shell does not put on PATH", () => {
+    expect(REMOTE_PATH).toContain('"$HOME"/.nvm/versions/node/*/bin');
+    expect(REMOTE_PATH).toContain("sort -V | tail -n 1");
+    expect(REMOTE_PATH).toContain('"$HOME/.local/bin:${n:+$n:}$PATH"');
+  });
+
+  it("says node -v must work over non-interactive ssh when the installer cannot find Node", async () => {
+    const { home } = tempHome();
+    const serverDir = join(home, "maru-server");
+    mkdirSync(serverDir);
+    writeFileSync(join(serverDir, "install.sh"), "# Maru one-line installer\n");
+    const { run } = recorder([
+      { status: 127, stdout: "", stderr: "env: node: No such file or directory\n" },
+      { status: 1, stdout: "", stderr: "maru install: node is required\n" },
+    ]);
+    const target = sshCarryTarget({ host: "test-box", serverDir, run });
+    await expect(target.probe()).rejects.toThrow(
+      /node is required\. Maru needs Node 24 or newer, and `node -v` must work over non-interactive ssh/,
+    );
   });
 });

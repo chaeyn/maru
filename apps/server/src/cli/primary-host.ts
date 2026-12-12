@@ -23,7 +23,7 @@ export interface PrimaryHostOptions {
   readonly stdinText?: string;
   readonly run?: CommandRunner;
   readonly uid?: number;
-  readonly installService: () => Promise<void>;
+  readonly installService: () => Promise<readonly string[]>;
 }
 
 export async function runPrimaryHost(
@@ -100,22 +100,24 @@ export async function runPrimaryHost(
       "refused",
       "receive reads the bundle token on standard input",
     );
+  const warnings: string[] = [];
   const arrival = await receiveBundle({
     dataDir: options.dataDir,
     move: args.move,
     from: args.from,
     token,
-    service: targetService(options, run),
+    service: targetService(options, run, warnings),
   });
   return {
     exitCode: 0,
-    stdout: `Received move ${arrival.move.id}. This device holds the copy until the hand-over.\n`,
+    stdout: `Received move ${arrival.move.id}. This device holds the copy until the hand-over.\n${warnings.map((line) => `warning: ${line}\n`).join("")}`,
   };
 }
 
 function targetService(
   options: PrimaryHostOptions,
   run: CommandRunner,
+  warnings: string[] = [],
 ): TargetService {
   const socket = dataPaths(options.dataDir).socketPath;
   return {
@@ -131,7 +133,7 @@ function targetService(
       await waitUntil(async () => !(await answers(socket)));
     },
     start: async () => {
-      await options.installService();
+      warnings.push(...(await options.installService()));
       await waitUntil(() => answers(socket));
     },
   };

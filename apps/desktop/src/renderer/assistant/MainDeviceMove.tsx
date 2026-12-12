@@ -161,6 +161,28 @@ function SignInTable({ rows, target }: { rows: readonly MoveSignIn[]; target: st
   )
 }
 
+function FixCommand({ command }: { command: string }) {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  return (
+    <span className="main-move-fixcmd">
+      <code>{command}</code>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() =>
+          void navigator.clipboard?.writeText(command).then(
+            () => setCopied(true),
+            () => undefined,
+          )
+        }
+      >
+        {copied ? t('common.copied') : t('system.move.copyFix')}
+      </button>
+    </span>
+  )
+}
+
 const FOLDER_KIND: Record<MoveFolder['kind'], MessageKey> = {
   vault: 'system.move.folder.vault',
   work: 'system.move.folder.work',
@@ -190,7 +212,10 @@ function CheckResult({ check, target }: { check: MainDeviceCheck; target: string
         <Group title={t('system.move.blockers')}>
           <ul className="main-move-blockers" role="alert" aria-label={t('system.move.blockers')}>
             {check.blockers.map((blocker) => (
-              <li key={`${blocker.on}:${blocker.text}`}>{blocker.text}</li>
+              <li key={`${blocker.on}:${blocker.text}`}>
+                {blocker.text}
+                {blocker.fix !== undefined && <FixCommand command={blocker.fix} />}
+              </li>
             ))}
           </ul>
           <p className="main-move-fix">{t('system.move.blockersFix')}</p>

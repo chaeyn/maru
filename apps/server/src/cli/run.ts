@@ -395,9 +395,7 @@ export async function run(argv: readonly string[], options: RunOptions = {}): Pr
           ...(options.stdinText === undefined ? {} : { stdinText: options.stdinText }),
           ...(options.runCommand === undefined ? {} : { run: options.runCommand }),
           ...(options.uid === undefined ? {} : { uid: options.uid }),
-          installService: async () => {
-            await serviceInstallCommand(dataDir, home, env, options);
-          },
+          installService: async () => (await serviceInstallCommand(dataDir, home, env, options)).warnings,
         });
         return { ...host, stderr: "" };
       }
@@ -574,7 +572,7 @@ async function serviceInstallCommand(
   home: string,
   env: NodeJS.ProcessEnv,
   options: RunOptions,
-): Promise<CliResult> {
+): Promise<CliResult & { readonly warnings: readonly string[] }> {
   const program = options.program ?? { execPath: process.execPath, scriptPath: process.argv[1] ?? "" };
   if (program.scriptPath.length === 0) {
     throw new DaemonError("internal", "cannot find the maru program path");
@@ -594,7 +592,7 @@ async function serviceInstallCommand(
     ...(options.uid === undefined ? {} : { uid: options.uid }),
     ...(options.runCommand === undefined ? {} : { run: options.runCommand }),
   });
-  return { exitCode: 0, stdout: `${installed.summary}\n`, stderr: "" };
+  return { exitCode: 0, stdout: `${installed.summary}\n`, stderr: "", warnings: installed.warnings };
 }
 
 async function joinCommand(args: JoinArgs, dataDir: string, home: string, options: RunOptions): Promise<CliResult> {

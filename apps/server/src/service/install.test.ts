@@ -412,6 +412,7 @@ function options(
     dataDir,
     execPath: EXEC,
     scriptPath: SCRIPT,
+    user: "test-box",
     uid: extra.uid ?? 1000,
     run,
     capturePath: () => Promise.resolve(extra.path ?? LOGIN_PATH),
@@ -559,7 +560,7 @@ describe("maru service install on a joined device", () => {
 
     expect(unit).toContain(`ExecStart=${EXEC} ${SCRIPT} serve --join https://maru.example.com`);
     expect(unit).not.toContain("LoadCredentialEncrypted=");
-    expect(calls.map((call) => call.command)).toEqual(["systemctl", "systemctl"]);
+    expect(calls.map((call) => call.command)).toEqual(["systemctl", "systemctl", "loginctl", "loginctl"]);
     expect(await readdir(join(home, ".config", "systemd", "user"))).toEqual([SYSTEMD_UNIT]);
     expect(installed.summary).toContain("a joined device stores no secrets");
   });
@@ -755,7 +756,59 @@ describe("maru service install run from inside its own service", () => {
     expect(calls.map((call) => [call.command, ...call.args])).toEqual([
       ["systemctl", "--user", "daemon-reload"],
       ["systemctl", "--user", "enable", "--now", SYSTEMD_UNIT],
+      ["loginctl", "show-user", "test-box", "-p", "Linger", "--value"],
+      ["loginctl", "enable-linger", "test-box"],
     ]);
+  });
+});
+
+describe("lingering after maru service install", () => {
+  it("turns lingering on and does not warn", async () => {
+    const { home, dataDir } = tempHome();
+    const calls: Call[] = [];
+    const installed = await installService({ ...options(home, dataDir, recordingRunner(calls)), user: "test-box" });
+    expect(installed.warnings).toEqual([]);
+    expect(calls.map((call) => [call.command, ...call.args]).filter(([command]) => command === "loginctl")).toEqual([
+      ["loginctl", "show-user", "test-box", "-p", "Linger", "--value"],
+      ["loginctl", "enable-linger", "test-box"],
+    ]);
+  });
+
+  it("leaves lingering alone when it is already on", async () => {
+    const { home, dataDir } = tempHome();
+    const calls: Call[] = [];
+    const inner = recordingRunner(calls);
+    const runner: CommandRunner = async (command, args, input) => {
+      const result = await inner(command, args, input);
+      return command === "loginctl" && args[0] === "show-user" ? { ...result, stdout: Buffer.from("yes\n") } : result;
+    };
+    const installed = await installService({ ...options(home, dataDir, runner), user: "test-box" });
+    expect(installed.warnings).toEqual([]);
+    expect(calls.some((call) => call.args[0] === "enable-linger")).toBe(false);
+  });
+
+  it("warns with the command when lingering cannot be turned on, and still installs", async () => {
+    const { home, dataDir } = tempHome();
+    const calls: Call[] = [];
+    const inner = recordingRunner(calls);
+    const runner: CommandRunner = async (command, args, input) =>
+      command === "loginctl" ? { status: 1, stdout: Buffer.alloc(0), stderr: Buffer.from("denied") } : inner(command, args, input);
+    const installed = await installService({ ...options(home, dataDir, runner), user: "test-box" });
+    expect(installed.warnings).toEqual([
+      "Maru stops when you sign out of this computer. Run: sudo loginctl enable-linger test-box",
+    ]);
+    expect(installed.summary).toContain("warning: Maru stops when you sign out of this computer. Run: sudo loginctl enable-linger test-box");
+  });
+
+  it("warns when loginctl is missing", async () => {
+    const { home, dataDir } = tempHome();
+    const inner = recordingRunner([]);
+    const runner: CommandRunner = async (command, args, input) => {
+      if (command === "loginctl") throw new Error("spawn loginctl ENOENT");
+      return inner(command, args, input);
+    };
+    const installed = await installService({ ...options(home, dataDir, runner), user: "test-box" });
+    expect(installed.warnings).toHaveLength(1);
   });
 });
 

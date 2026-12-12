@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { chmod, mkdir, rm, statfs, writeFile } from "node:fs/promises";
+import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { PROTOCOL_VERSION } from "@chaeyn/maru-protocol";
@@ -28,6 +29,7 @@ export interface TargetFacts {
   readonly schema: number;
   readonly sealing: UnattendedSealing;
   readonly holds: Holding;
+  readonly linger?: boolean;
 }
 
 export interface Prepared extends TargetFacts {
@@ -52,6 +54,7 @@ export async function probeTarget(input: ProbeInput): Promise<TargetFacts> {
     schema: SCHEMA_VERSION,
     sealing: await sealing(platform, run),
     holds: holding(input.dataDir),
+    ...(await lingering(platform, run)),
   };
 }
 
@@ -108,6 +111,27 @@ async function sealing(
     return result.status === 0 ? "systemd" : "none";
   } catch {
     return "none";
+  }
+}
+
+async function lingering(
+  platform: string,
+  run: CommandRunner,
+): Promise<{ linger?: boolean }> {
+  if (platform !== "linux") return {};
+  try {
+    const result = await run("loginctl", [
+      "show-user",
+      userInfo().username,
+      "-p",
+      "Linger",
+      "--value",
+    ]);
+    if (result.status !== 0) return {};
+    const value = result.stdout.toString("utf8").trim();
+    return value === "yes" ? { linger: true } : value === "no" ? { linger: false } : {};
+  } catch {
+    return {};
   }
 }
 
