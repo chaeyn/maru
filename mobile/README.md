@@ -54,7 +54,7 @@ npx expo-doctor
 | --- | --- |
 | `src/protocol/index.ts` | Re-exports `packages/protocol/src` |
 | `src/lib/client.ts` | The WebSocket client: challenge, signed hello, replay after `lastSeq`, back-off |
-| `src/lib/identity.ts` | The Ed25519 key and the pairing, in SecureStore |
+| `src/lib/identity.ts` | The Ed25519 key and the pairing, in SecureStore. Disconnect deletes both |
 | `src/lib/store.ts` | App state, live events, and the actions that change the server |
 | `src/lib/demo.ts` | Demo fixtures |
 | `src/i18n/` | English and Korean messages |
