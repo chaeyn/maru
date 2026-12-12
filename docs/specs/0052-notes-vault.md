@@ -156,7 +156,7 @@ Bot memory moves from `bots/<id>/memory/` in the data directory into `Maru/<bot 
 - When the vault changes (§1), each link is pointed at the bot's folder in the new vault, and the files the bot used are copied there first.
 - The folder name is the bot's name with `/`, `\`, `:`, and control characters replaced by `-`. When the name is taken by another bot's folder or a folder without `.maru-bot`, the bot id in parentheses is added after the name.
 - The turn prompt keeps reading `memory/facts.md` through the link. Deleting a bot removes the link and keeps its memory in the vault.
-- `maru backup` follows the `memory` link, so a backup and the move of the main device (spec 0038) carry each bot's memory as plain files. After a restore or a move, the next start moves them into that machine's vault again.
+- `maru backup` stores the `memory` link as a link and also carries the folder it points to, so a backup and the move of the main device (spec 0038) keep each bot's memory. A restore keeps the link when its target exists on that machine. Otherwise the carried files become a plain `memory` folder, and the next start moves them into that machine's vault again (ADR 0038).
 
 ### 7. Obsidian skills
 

@@ -25,7 +25,7 @@ The design is spec [0052](../specs/0052-notes-vault.md).
 ## Consequences
 
 - Opening the vault folder in Obsidian shows every note and every bot's memory, with working links.
-- Notes are not in `maru backup` and do not move with the main device (spec 0038). The vault's git history and the person's own sync are the recovery path. Bot memory is the exception: a backup follows each bot's `memory` link.
+- Notes are not in `maru backup` and do not move with the main device (spec 0038). The vault's git history and the person's own sync are the recovery path. Bot memory is the exception: a backup keeps each bot's `memory` link and carries the folder it points to ([ADR 0038](0038-backup-archive-keeps-links-and-long-paths.md)).
 - The MCP endpoint (`/mcp` and `maru mcp`) now serves the vault, not Documents. An agent that read Documents through it reads the vault instead.
 - `git` on the server's machine is used when it is there. Without it the vault still works and changes are not committed. `vault.status` says so.
 - The index is rebuilt on every start. A large vault costs one read of every Markdown file at start.
