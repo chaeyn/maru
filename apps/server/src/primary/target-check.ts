@@ -1,17 +1,18 @@
-import { lstat, readdir } from "node:fs/promises";
-import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import {
   PROTOCOL_VERSION,
+  type Device,
   type MoveBlocker,
+  type MoveSsh,
   type Params,
   type Result,
 } from "@chaeyn/maru-protocol";
 import { SCHEMA_VERSION } from "../db/schema.js";
-import { readDevice } from "../devices/devices.js";
+import { listDevices, readDevice, readPrimary } from "../devices/devices.js";
 import type { SecretStore } from "../secrets/store.js";
-import type { CarryTargets } from "./carry.js";
+import type { CarryTarget, CarryTargets } from "./carry.js";
 import { checkMove, type CheckSource } from "./check.js";
+import { outsideFolders, walkData } from "./outside.js";
 import type { TargetFacts } from "./target.js";
 
 const GIB = 1024 ** 3;
@@ -31,10 +32,23 @@ export async function checkWithTarget(
     ? []
     : lostSecretNames(source.db, await source.secrets.ids());
   const device = readDevice(source.db, params.target);
+  const walk = await walkData(source.dataDir);
+  const folders =
+    device === null
+      ? []
+      : await outsideFolders({
+          db: source.db,
+          dataDir: source.dataDir,
+          links: walk.links,
+          primary: readPrimary(source.db),
+          to: device.kind === "ssh" ? device.sshAlias : device.name,
+        });
   const blocked = (extra: MoveBlocker[]): Result<"primary.check"> => ({
     ...base,
     blockers: [...base.blockers, ...extra],
     secrets: { carry: false, lost },
+    folders,
+    ssh: [],
   });
   if (device === null || base.blockers.some((entry) => entry.on === "target"))
     return blocked([]);
@@ -57,13 +71,56 @@ export async function checkWithTarget(
       ),
     ]);
   }
-  const needed = 2 * (await directoryBytes(source.dataDir)) + GIB;
+  const needed = 2 * walk.bytes + GIB;
   const carrySecrets = facts.sealing !== "none";
   return {
     ...base,
     blockers: [...base.blockers, ...factBlockers(device.name, facts, needed)],
     secrets: { carry: carrySecrets, lost: carrySecrets ? [] : lost },
+    folders,
+    ssh: await sshFromTarget(source.db, device, carry),
   };
+}
+
+async function sshFromTarget(
+  db: DatabaseSync,
+  target: Device,
+  carry: CarryTarget,
+): Promise<MoveSsh[]> {
+  const devices = listDevices(db).filter(
+    (device): device is Extract<Device, { kind: "ssh" }> =>
+      device.kind === "ssh" && !device.revoked && device.id !== target.id,
+  );
+  return Promise.all(
+    devices.map(async (device) => {
+      const reason = await carry
+        .trySsh(device.sshAlias)
+        .catch((error: unknown) =>
+          error instanceof Error ? error.message : "ssh did not run",
+        );
+      return {
+        device: device.id,
+        name: device.name,
+        host: device.sshAlias,
+        reached: reason === null,
+        reason,
+        fix:
+          reason === null ? null : sshFix(target.name, device.sshAlias, reason),
+      };
+    }),
+  );
+}
+
+export function sshFix(target: string, host: string, reason: string): string {
+  if (/could not resolve hostname/i.test(reason))
+    return `Add the Host ${host} entry of ~/.ssh/config on this computer to ~/.ssh/config on ${target}.`;
+  if (/host key verification failed/i.test(reason))
+    return `Run ssh ${host} once on ${target} and accept its host key.`;
+  if (/permission denied/i.test(reason))
+    return `On ${target}, run ssh-copy-id ${host}, or copy the key this computer uses for ${host} to ${target}.`;
+  if (/timed out|refused|no route|unreachable/i.test(reason))
+    return `${target} cannot reach ${host} on the network. Check its address and firewall from ${target}.`;
+  return `Run ssh ${host} on ${target} to see why it fails.`;
 }
 
 export function factBlockers(
@@ -122,16 +179,6 @@ export function lostSecretNames(
 function nameOf(db: DatabaseSync, sql: string, key: string): string | null {
   const value = db.prepare(sql).get(key)?.n;
   return typeof value === "string" ? value : null;
-}
-
-async function directoryBytes(path: string): Promise<number> {
-  let total = 0;
-  for (const entry of await readdir(path, { withFileTypes: true })) {
-    const full = join(path, entry.name);
-    if (entry.isDirectory()) total += await directoryBytes(full);
-    else if (entry.isFile()) total += (await lstat(full)).size;
-  }
-  return total;
 }
 
 function major(version: string): number {

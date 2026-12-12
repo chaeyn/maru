@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { removeTempHomes, tempHome } from "../daemon/temp-home.test-util.js";
@@ -51,6 +52,46 @@ describe("carrying over ssh", () => {
     expect(call?.args.at(-2)).toBe("test-box");
     expect(call?.args.at(-1)).toBe(
       `PATH="$HOME/.local/bin:$PATH" maru primary receive --move move-1 --from http://127.0.0.1:${far ?? ""}/move/move-1/bundle`,
+    );
+  });
+
+  it("tries each ssh device from the target without a prompt and returns ssh's last line", async () => {
+    const { home } = tempHome();
+    const bin = join(home, "bin");
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, "ssh"),
+      `#!/bin/sh\nprintf '%s\\n' "$@" > "${home}/args"\n[ "$8" = gpu ] && exit 0\necho "debug1: trying" >&2\necho "$8: Permission denied (publickey)." >&2\nexit 255\n`,
+      { mode: 0o755 },
+    );
+    const run: SshRun = (args) => {
+      const result = spawnSync("sh", ["-c", args.at(-1) ?? ""], {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}` },
+      });
+      return Promise.resolve({
+        status: result.status,
+        stdout: result.stdout,
+        stderr: result.stderr,
+      });
+    };
+    const target = sshCarryTarget({ host: "test-box", serverDir: "/unused", run });
+
+    expect(await target.trySsh("gpu")).toBeNull();
+    expect(readFileSync(join(home, "args"), "utf8").split("\n")).toEqual([
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=8",
+      "-o",
+      "StrictHostKeyChecking=yes",
+      "--",
+      "gpu",
+      "true",
+      "",
+    ]);
+    expect(await target.trySsh("it's far")).toBe(
+      "it's far: Permission denied (publickey).",
     );
   });
 

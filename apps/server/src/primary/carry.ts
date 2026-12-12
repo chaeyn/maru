@@ -16,6 +16,7 @@ import type { Prepared, TargetFacts } from "./target.js";
 export interface CarryTarget {
   readonly probe: () => Promise<TargetFacts>;
   readonly prepare: (move: string) => Promise<Prepared>;
+  readonly trySsh: (host: string) => Promise<string | null>;
   readonly receive: (request: {
     readonly move: string;
     readonly port: number;

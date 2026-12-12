@@ -93,6 +93,27 @@ describe("maru primary", () => {
     );
   });
 
+  it("prints each folder outside the data folder and each ssh device the target cannot reach, with its fix", () => {
+    const text = formatCheck({
+      blockers: [],
+      notes: [],
+      signIns: [],
+      secrets: { carry: true, lost: [] },
+      folders: [{ path: "/home/test/Maru Vault", kind: "vault", fix: "copy it" }],
+      ssh: [
+        { device: "dev-gpu", name: "gpu", host: "gpu", reached: false, reason: "Permission denied (publickey).", fix: "copy the key" },
+        { device: "dev-web", name: "web", host: "web", reached: true, reason: null, fix: null },
+      ],
+    });
+    expect(text).toContain(
+      "Folders outside the data folder (they do not move; copy each):\n  vault: /home/test/Maru Vault\n    copy it\n",
+    );
+    expect(text).toContain(
+      "ssh devices the target cannot reach:\n  gpu (gpu): Permission denied (publickey).\n    copy the key\n",
+    );
+    expect(text).not.toContain("web");
+  });
+
   it("reads a reach as a URL or an ssh host with the default port", () => {
     expect(parseReach("wss://maru.example.com")).toEqual({
       kind: "address",
