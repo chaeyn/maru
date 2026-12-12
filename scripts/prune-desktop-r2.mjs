@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { feedReferences } from './release-feed-files.mjs'
 
 const PRERELEASE = /^v(\d+)\.(\d+)\.(\d+)-([a-z]+)\.(\d+)$/
+const STABLE = /^v(\d+)\.(\d+)\.(\d+)$/
 const VERSION_FIELD = /^version:[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*$/m
 const PRERELEASE_IN_TEXT = /\d+\.\d+\.\d+-[a-z]+\.\d+/g
 const FEED_YML = /^desktop\/0\/[^/]+\/[^/]+\.yml$/
@@ -18,6 +19,8 @@ const DMG = /\.dmg(?:\.sha256|\.blockmap)?$/
 const INSTALLER_ASSET = /^\s*ASSET_NAME="([^"/]+)"/m
 
 export function parseFolder(name) {
+  const stable = STABLE.exec(name)
+  if (stable) return { name, channel: 'stable', order: [stable[1], stable[2], stable[3], 0].map(Number) }
   const match = PRERELEASE.exec(name)
   if (!match) return null
   return {
@@ -53,7 +56,7 @@ export function selectPrunable({ folders, referenced, keep = 3, channel }) {
   for (const name of folders) {
     const folder = parseFolder(name)
     if (!folder) continue
-    if (channel && folder.channel !== channel) continue
+    if (channel ? folder.channel !== channel : folder.channel === 'stable') continue
     const group = groups.get(folder.channel) ?? []
     group.push(folder)
     groups.set(folder.channel, group)
@@ -131,6 +134,23 @@ export function planLegacy({ objects, feeds, supports, installer }) {
   return { remove, held }
 }
 
+export function staleArchives({ objects, supports }) {
+  const named = new Map()
+  for (const { key, text } of supports) {
+    const archive = JSON.parse(text).serverArchive
+    named.set(key.slice(0, key.lastIndexOf('/')), typeof archive === 'string' ? archive : null)
+  }
+  const stale = []
+  for (const object of objects) {
+    const feed = FEED_OBJECT.exec(object.key)
+    if (!feed || !LIVE_FEEDS.includes(feed[1]) || !SERVER_ARCHIVE.test(feed[2])) continue
+    const folder = `desktop/0/${feed[1]}`
+    if (!named.has(folder) || named.get(folder) === null || named.get(folder) === feed[2]) continue
+    stale.push(object)
+  }
+  return stale.sort((a, b) => a.key.localeCompare(b.key))
+}
+
 export function parseArgs(argv) {
   const options = { apply: false, keep: 3, channel: undefined, legacy: false }
   for (let i = 0; i < argv.length; i++) {
@@ -192,10 +212,7 @@ export function prune(options, store, log = console.log) {
   const folders = store.folders()
   const prunable = selectPrunable({ folders, referenced, keep: options.keep, channel: options.channel })
   log(`feeds reference: ${[...referenced].sort().join(', ')}`)
-  if (prunable.length === 0) {
-    log('nothing to prune')
-    return prunable
-  }
+  if (prunable.length === 0) log('no version folder to prune')
   for (const name of prunable) {
     if (!parseFolder(name) || referenced.has(name)) throw new Error(`refusing to delete ${name}`)
     if (options.apply) {
@@ -203,6 +220,19 @@ export function prune(options, store, log = console.log) {
       log(`deleted s3://${store.bucket}/desktop/${name}/`)
     } else {
       log(`would delete s3://${store.bucket}/desktop/${name}/`)
+    }
+  }
+  const feedObjects = store.objects('desktop/0/')
+  const supports = feedObjects
+    .map(({ key }) => key)
+    .filter((key) => /^desktop\/0\/[^/]+\/support\.json$/.test(key) && LIVE_FEEDS.includes(FEED_OBJECT.exec(key)[1]))
+    .map((key) => ({ key, text: store.read(key) }))
+  for (const { key, size } of staleArchives({ objects: feedObjects, supports })) {
+    if (options.apply) {
+      store.removeKey(key)
+      log(`deleted s3://${store.bucket}/${key} ${size}`)
+    } else {
+      log(`would delete s3://${store.bucket}/${key} ${size}`)
     }
   }
   if (!options.apply) log('dry run; pass --apply to delete')
