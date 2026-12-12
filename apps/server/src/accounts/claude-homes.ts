@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { errorCode } from "../daemon/errors.js";
 import { DIRECTORY_MODE, FILE_MODE } from "../daemon/paths.js";
@@ -50,6 +50,30 @@ export async function prepareClaudeHome(accountId: string, defaultConfigDir: str
   const defaults = read === "invalid" ? {} : read;
   await mergeInto(join(path, CLAUDE_STATE_FILENAME), (state) => (state["hasCompletedOnboarding"] === true ? state : { ...state, hasCompletedOnboarding: true }));
   await mergeInto(join(path, CLAUDE_SETTINGS_FILENAME), (settings) => seedSettings(settings, defaults));
+  await clearSkillStaging(path);
+}
+
+async function clearSkillStaging(home: string): Promise<void> {
+  const synced = join(home, "skills", "synced");
+  for (const skill of await readdir(synced).catch(() => [])) {
+    const staging = join(synced, skill, ".staging");
+    const runs = await readdir(staging).catch(() => null);
+    if (runs === null) continue;
+    for (const run of runs) {
+      if (!pidAlive(Number(run))) await rm(join(staging, run), { recursive: true, force: true });
+    }
+    await rmdir(staging).catch(() => undefined);
+  }
+}
+
+function pidAlive(pid: number): boolean {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return errorCode(error) === "EPERM";
+  }
 }
 
 function seedSettings(settings: JsonObject, defaults: JsonObject): JsonObject {

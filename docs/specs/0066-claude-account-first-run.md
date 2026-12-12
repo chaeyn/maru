@@ -38,6 +38,8 @@ Before a Worker on an account starts, Maru merges into the account folder:
 
 The person's default settings are `settings.json` in the primary's own Claude config folder (`CLAUDE_CONFIG_DIR` of the server, else `~/.claude`). A key that is already set is never changed, so a choice made in the account stays. A file that is not a JSON object is left alone. Each write goes to a temporary file that is then renamed, with mode `0600`. The step runs before every start, so an account added before this change is fixed on its next Worker, and a failure only logs `claude-home-prepare` and the start goes on.
 
+The same step removes Claude Code's skill sync leftovers: each `skills/synced/<skill>/.staging/<pid>/` folder whose process no longer runs, and `.staging` itself once it is empty. A folder of a process that still runs is kept (#1736).
+
 ### Answer each known screen once
 
 `ENGINES.claude.prompts` gains:
