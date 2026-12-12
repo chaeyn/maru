@@ -123,10 +123,7 @@ const DEVICES: readonly ServerDevice[] = [
 
 const CHECK: MainDeviceCheck = {
   blockers: [],
-  notes: [
-    'The app on Laptop does not follow by itself. It asks once before it switches.',
-    'GPU box is reached from the new main device after the move.',
-  ],
+  notes: ['The app on Laptop does not follow by itself. It asks once before it switches.'],
   signIns: [
     {
       name: 'claude',
@@ -142,6 +139,36 @@ const CHECK: MainDeviceCheck = {
     },
   ],
   secrets: { carry: false, lost: ['Model account OpenAI key', 'Connection GitHub', 'Hook deploy'] },
+  folders: [
+    {
+      path: '/home/test/Maru Vault',
+      kind: 'vault',
+      fix: `tar -C /home/test -cf - 'Maru Vault' | ssh gpu-box "mkdir -p /home/test && tar -C /home/test -xf -"`,
+    },
+    {
+      path: '/home/test/code/site',
+      kind: 'work',
+      fix: 'tar -C /home/test/code -cf - site | ssh gpu-box "mkdir -p /home/test/code && tar -C /home/test/code -xf -"',
+    },
+  ],
+  ssh: [
+    {
+      device: 'dev-build',
+      name: 'Build box',
+      host: 'build-box',
+      reached: true,
+      reason: null,
+      fix: null,
+    },
+    {
+      device: 'dev-test',
+      name: 'Test box',
+      host: 'test-box',
+      reached: false,
+      reason: 'test@test-box: Permission denied (publickey).',
+      fix: 'On GPU box, run ssh-copy-id test-box, or copy the key this computer uses for test-box to GPU box.',
+    },
+  ],
 }
 
 const BLOCKED: MainDeviceCheck = {
