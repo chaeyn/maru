@@ -59,7 +59,7 @@ The background job keeps these files. A new vault gets them on the first tidy ru
 | `Review/` | Proposals the job could not apply safely (§5.4) | the job | no cap |
 | `.maru/vault.json` | Folder rules (§3) | the person | small |
 
-A note the job owns has `maru: tidy` in its front matter. The job edits such a note only while its `version` is the one the job last wrote. Once the person or a bot edits it, the job treats it like any other note and files proposals for it.
+A note the job owns has `maru: tidy` in its front matter. The job edits such a note only while its `version` is the one the job last wrote (`vault_notes.job_version`, [ADR 0041](../adr/0041-vault-job-owns-by-written-version.md)). Once the person or a bot edits it, the job treats it like any other note and files proposals for it. Reading a note never makes it the job's again.
 
 `Review` and the other folder names can be renamed in `.maru/vault.json` (`folders.review`, `folders.notes`, `folders.categories`, `folders.raw`), so a vault that already has a proposals folder keeps it.
 
@@ -129,7 +129,7 @@ Arguments and result fields stay as in spec 0052 §3, so connected agents keep w
 
 #### 4.3 Home and the read rules
 
-- The system prompt gets a **Vault** section holding `Home.md`, at most 2 000 characters. It is read when an agent session starts and kept for that session (§4.4), so a tidy run does not restart a session.
+- The system prompt gets a **Vault** section holding the body of `Home.md` (without its front matter), at most 2 000 characters. It is read when an agent session starts and kept for that session (§4.4), so a tidy run does not restart a session.
 - The commands text gets these lines, which replace nothing (about 70 tokens): "Notes live in the vault. To answer from them: read Home, then search Index.md, then open at most a few notes. Use at most 6 searches for one question. Cite the note path you used. When a fact comes from a note, say so and say it may be out of date if the note is old."
 - A bot that has no notes connector gets neither.
 
@@ -170,9 +170,11 @@ One server job per vault. It is not a routine: it has no conversation, no run ca
 
 #### 5.3 Integrate
 
-- Input: the changed notes since the last successful run (§5.1), each as a diff against the text at the last tidied version when git has it, else the note clipped to 4 000 characters; `Index.md`; `Home.md`; and the titles and paths of notes that share terms with the changed ones. At most 40 notes per run.
-- Notes in a private folder are never sent. Local-only notes are sent as title and path only. Notes with no use in 180 days and no backlinks are left out of the input, never out of the vault.
-- Output is JSON: category assignments, lines for `Index.md` and `Categories/`, a new `Home.md`, links to add, and duplicate pairs. A malformed answer applies nothing.
+- Input: the changed notes since the last successful run (§5.1), each as a diff against the text at the last tidied version when git has it (searched in the last 20 commits of the note), else the note clipped to 4 000 characters; `Index.md`; `Home.md`; and the titles and paths of notes that share terms with the changed ones (a search for each changed note's title, at most 40). At most 40 notes per run, oldest first; the rest stay work for the next run. `Home.md`, `Index.md`, and `Categories/` are not sent as changed notes, since their text is already in the input.
+- Notes in a private folder are never sent. Local-only notes are sent as title and path only. Related notes with no use and no change in 180 days and no backlinks are left out of the input, never out of the vault. All text sent is redacted like stored tool output.
+- Output is JSON: categories (a name, a one-line description, and the notes with a line each), a new `Home.md` or `null`, links to add, and duplicate pairs. A path the input did not hold is dropped. A malformed answer applies nothing and fails the run, so the work stays for the next run and counts toward the backoff (§5.1).
+- `Categories/<name>.md` keeps one line per note, `- [[path]]: line`, sorted by path; a run adds or replaces the lines of its notes and keeps the others. `Index.md` keeps one line per category, `- [[Categories/<name>]]: description`. A note the model moves to another category keeps its line in the old one until the person removes it.
+- With no fast model set, integrate makes no call and leaves the work as it is.
 - The job applies what touches its own files (`Home.md`, `Index.md`, `Categories/`, and `maru: tidy` notes whose version it wrote). Everything else, including every merge of duplicates and every edit to a note the person or a bot wrote, becomes a proposal (§5.4).
 - Each written note is checked against its `version` right before the write, as tools do (spec 0052 §3). A note that changed meanwhile turns that change into a proposal.
 - After the run every input note gets `tidied_version = version`.
@@ -194,7 +196,7 @@ No model call.
 
 - Each run that writes is one commit with author `Maru` and the message `tidy: 3 notes, 1 proposal` (spec 0052 §5).
 - `vault_runs` keeps each run: kind, start, end, items seen, notes written, proposals, input and output tokens, and the error. Rows older than 90 days are removed.
-- `maru vault` prints the last run in one line, such as "Last tidy run 2026-12-12 03:00 UTC: 12 notes seen, 1 note written, 2 proposals" (`lastRun` in `vault.status`). Each model call is metered on the account like other background calls (#1658).
+- `maru vault` prints the last run in one line, such as "Last tidy run 2026-12-12 03:00 UTC: 12 notes seen, 1 note written, 2 proposals" (`lastRun` in `vault.status`). Each model call is metered on the account like other background calls (#1658), with the usage kind `vault-tidy` (spec 0076).
 
 ### 6. Optional semantic search
 

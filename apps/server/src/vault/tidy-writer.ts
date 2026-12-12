@@ -22,7 +22,7 @@ export function proposalKey(kind: string, targets: readonly string[]): string {
 }
 
 export function jobOwns(vault: Vault, note: Note): boolean {
-  return note.props["maru"] === "tidy" && vault.fts.tidiedVersion(note.path) === note.version;
+  return vault.fts.writtenVersion(note.path) === note.version;
 }
 
 export class TidyWriter {
@@ -53,7 +53,7 @@ export class TidyWriter {
 
   async write(path: string, text: string, expect: Expect): Promise<Note> {
     const note = await this.vault.save(path, text, expect);
-    this.vault.fts.markTidied([note]);
+    this.vault.fts.markWritten([note]);
     this.notes.push(note.path);
     return note;
   }

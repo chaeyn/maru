@@ -188,8 +188,10 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
+        { version: 75, name: "vault_job_version" },
+        { version: 76, name: "model_usage_vault_tidy" },
       ]);
-      expect(SCHEMA_VERSION).toBe(74);
+      expect(SCHEMA_VERSION).toBe(76);
       expect(tableNames(db).has("summary_chunks")).toBe(true);
       expect(tableNames(db).has("vault_notes")).toBe(true);
       expect(tableNames(db).has("vault_runs")).toBe(true);
@@ -447,6 +449,8 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
+        { version: 75, name: "vault_job_version" },
+        { version: 76, name: "model_usage_vault_tidy" },
       ]);
       expect(tableNames(db).has("entry_skips")).toBe(true);
       expect(columnNames(db, "turns")).toEqual(expect.arrayContaining(["partial_text", "prompt", "routine_id"]));
@@ -509,6 +513,54 @@ describe("migrate from an empty file", () => {
         { kind: "chat", turn_id: "turn-chat", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 200, cache_read: 150, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:02.000Z" },
         { kind: "routine", turn_id: "turn-routine", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 300, cache_read: 0, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:03.000Z" },
         { kind: "check-in", turn_id: "turn-wake", bot_id: "bot-1", conversation_id: conversation, account_id: "acct-1", input: 400, cache_read: 10, cache_write: null, output: 5, cost_usd: null, created_at: "2026-03-01T00:00:04.000Z" },
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("keeps every usage row and index and accepts vault tidy calls (migration 76)", () => {
+    const db = openDatabase(tempDatabaseFile());
+    try {
+      migrate(
+        db,
+        MIGRATIONS.filter((migration) => migration.version <= 75),
+      );
+      const insert = db.prepare(
+        `INSERT INTO model_usage (kind, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at)
+         VALUES (?, 'acct-1', 'model-a', 'messages', 100, 40, NULL, 5, 0.25, '2026-03-01T00:00:01.000Z')`,
+      );
+      insert.run("soul");
+      expect(() => insert.run("vault-tidy")).toThrow();
+      migrate(db);
+      insert.run("vault-tidy");
+      expect(db.prepare("SELECT id, kind, input, cache_read, output, cost_usd FROM model_usage ORDER BY id").all()).toEqual([
+        { id: 1, kind: "soul", input: 100, cache_read: 40, output: 5, cost_usd: 0.25 },
+        { id: 2, kind: "vault-tidy", input: 100, cache_read: 40, output: 5, cost_usd: 0.25 },
+      ]);
+      const indexes = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'model_usage' AND sql IS NOT NULL ORDER BY name").all();
+      expect(indexes.map((row) => row["name"])).toEqual(["model_usage_created", "model_usage_spend", "model_usage_turn"]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("gives the job the vault notes it wrote before job_version existed (migration 75)", () => {
+    const db = openDatabase(tempDatabaseFile());
+    try {
+      migrate(
+        db,
+        MIGRATIONS.filter((migration) => migration.version <= 74),
+      );
+      const insert = db.prepare("INSERT INTO vault_notes (path, version, updated, owner_job, tidied_version) VALUES (?, ?, '2026-03-01T00:00:00.000Z', ?, ?)");
+      insert.run("Home.md", "v-home", 0, "v-home");
+      insert.run("Review/Stale tasks.md", "v-stale", 1, "v-stale");
+      insert.run("Projects/Launch.md", "v-launch", 0, "v-launch");
+      migrate(db);
+      expect(db.prepare("SELECT path, job_version FROM vault_notes ORDER BY path").all()).toEqual([
+        { path: "Home.md", job_version: "v-home" },
+        { path: "Projects/Launch.md", job_version: null },
+        { path: "Review/Stale tasks.md", job_version: "v-stale" },
       ]);
     } finally {
       db.close();
@@ -720,6 +772,8 @@ describe("migrate from an empty file", () => {
         { version: 72, name: "summary_chunks" },
         { version: 73, name: "vault_notes_and_fts" },
         { version: 74, name: "vault_runs" },
+        { version: 75, name: "vault_job_version" },
+        { version: 76, name: "model_usage_vault_tidy" },
       ]);
       db.prepare(
         `INSERT INTO entry_skips (account_id, model_id, skip_until, error)

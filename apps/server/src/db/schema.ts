@@ -1423,7 +1423,7 @@ CREATE TABLE turn_usage (
 );
 `;
 
-export const MODEL_USAGE_KINDS = [
+const FIRST_MODEL_USAGE_KINDS = [
   "chat",
   "routine",
   "check-in",
@@ -1436,10 +1436,13 @@ export const MODEL_USAGE_KINDS = [
   "skill-loop",
 ] as const;
 
-const MODEL_USAGE_SQL = `
-CREATE TABLE model_usage (
+export const MODEL_USAGE_KINDS = [...FIRST_MODEL_USAGE_KINDS, "vault-tidy"] as const;
+
+function modelUsageTable(name: string, kinds: readonly string[]): string {
+  return `
+CREATE TABLE ${name} (
   id INTEGER PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN (${sqlTextList(MODEL_USAGE_KINDS)})),
+  kind TEXT NOT NULL CHECK (kind IN (${sqlTextList(kinds)})),
   turn_id TEXT REFERENCES turns (id) ON DELETE SET NULL,
   bot_id TEXT,
   conversation_id TEXT,
@@ -1452,11 +1455,17 @@ CREATE TABLE model_usage (
   output INTEGER NOT NULL CHECK (output >= 0),
   cost_usd REAL CHECK (cost_usd IS NULL OR cost_usd >= 0),
   created_at TEXT NOT NULL
-);
+);`;
+}
+
+const MODEL_USAGE_INDEXES = `
 CREATE INDEX model_usage_turn ON model_usage (turn_id);
 CREATE INDEX model_usage_created ON model_usage (created_at);
 CREATE INDEX model_usage_spend ON model_usage (account_id) WHERE cost_usd IS NOT NULL;
+`;
 
+const MODEL_USAGE_SQL = `${modelUsageTable("model_usage", FIRST_MODEL_USAGE_KINDS)}
+${MODEL_USAGE_INDEXES}
 INSERT INTO model_usage (kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, created_at)
 SELECT
   CASE turns.trigger WHEN 'routine' THEN 'routine' WHEN 'wake' THEN 'check-in' ELSE 'chat' END,
@@ -1955,6 +1964,24 @@ CREATE TABLE vault_runs (
 CREATE UNIQUE INDEX vault_runs_lock ON vault_runs (root) WHERE ended IS NULL;
 CREATE INDEX vault_runs_root ON vault_runs (root, kind, started);
 `,
+  },
+  {
+    version: 75,
+    name: "vault_job_version",
+    sql: `
+ALTER TABLE vault_notes ADD COLUMN job_version TEXT;
+UPDATE vault_notes SET job_version = tidied_version WHERE owner_job = 1 OR path IN ('Home.md', 'Index.md');
+`,
+  },
+  {
+    version: 76,
+    name: "model_usage_vault_tidy",
+    sql: `${modelUsageTable("model_usage_v76", MODEL_USAGE_KINDS)}
+INSERT INTO model_usage_v76 (id, kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at)
+SELECT id, kind, turn_id, bot_id, conversation_id, account_id, model, wire, input, cache_read, cache_write, output, cost_usd, created_at FROM model_usage;
+DROP TABLE model_usage;
+ALTER TABLE model_usage_v76 RENAME TO model_usage;
+${MODEL_USAGE_INDEXES}`,
   },
 ];
 

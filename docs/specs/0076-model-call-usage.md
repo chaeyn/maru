@@ -45,6 +45,7 @@ Each row has one kind, from a closed list in the protocol (`USAGE_KINDS`):
 | `soul` | The fast model's first SOUL draft and the SOUL and memory proposals from folded history (`bots/soul-fast.ts`) | yes |
 | `catch-up` | The catch-up summary after being away | yes |
 | `skill-loop` | The skill reflection and its judge (`skills/loop.ts`) | yes |
+| `vault-tidy` | The tidy job's integrate call on the fast task model (`vault/integrate.ts`, spec 0074 §5.3) | yes |
 
 A Worker that runs a CLI in a terminal (Claude Code, Codex, and the others) is billed by that CLI's own plan, and Maru does not see its tokens. It has no rows.
 
