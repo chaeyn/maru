@@ -1,8 +1,10 @@
 import { isPlainObject, type VaultTool } from "@chaeyn/maru-protocol";
 import { MethodError } from "../protocol/errors.js";
 import { formatDate, parseDay } from "./moment.js";
+import { NoteIndex } from "./note-index.js";
 import { joinFrontMatter, splitFrontMatter, titleOf, type Note } from "./note.js";
 import { applyTemplate, readObsidianSettings } from "./obsidian.js";
+import { hiddenFrom, ownerRefusal } from "./rules.js";
 import { countOf, folderPath, notePath, type Vault } from "./vault.js";
 
 type Args = Readonly<Record<string, unknown>>;
@@ -21,11 +23,11 @@ const INBOX = "Inbox.md";
 export async function callVaultTool(vault: Vault, tool: VaultTool, args: Args, context: VaultCallContext): Promise<unknown> {
   switch (tool) {
     case "search_documents":
-      return search(vault, args);
+      return search(vault, args, context);
     case "read_document":
-      return readTool(vault, args);
+      return readTool(vault, args, context);
     case "list_documents":
-      return list(vault, args);
+      return list(vault, args, context);
     case "write_document":
       refuseWrite(context);
       return write(vault, args, context);
@@ -46,35 +48,36 @@ export async function callVaultTool(vault: Vault, tool: VaultTool, args: Args, c
   }
 }
 
-function search(vault: Vault, args: Args): unknown {
+function search(vault: Vault, args: Args, context: VaultCallContext): unknown {
   const query = requiredString(args, "query");
   if (query.trim().length === 0) throw new MethodError("invalid_params", "the query is empty");
   const limit = boundedInt(args, "limit", 1, 20, 20);
   const folder = optionalString(args, "folder");
-  const hits = vault.search(query, limit, folder === undefined ? undefined : folderPath(folder));
+  const hits = vault.search(query, limit, folder === undefined ? undefined : folderPath(folder), visible(vault, context));
   return { documents: hits.map((hit) => ({ id: hit.path, path: hit.path, title: hit.title, snippet: hit.snippet, updated: hit.updated })) };
 }
 
-async function readTool(vault: Vault, args: Args): Promise<unknown> {
+async function readTool(vault: Vault, args: Args, context: VaultCallContext): Promise<unknown> {
   const path = pathArg(args);
-  const note = await vault.read(path);
+  const note = await readVisible(vault, path, context);
   if (note === null) {
-    const resolved = vault.index.resolve(path.slice(0, -3));
+    const resolved = visible(vault, context).resolve(path.slice(0, -3));
     const found = resolved === null ? null : await vault.read(resolved);
     if (found === null) throw new MethodError("not_found", `no note ${path}`);
-    return view(vault, found);
+    return view(vault, found, context);
   }
-  return view(vault, note);
+  return view(vault, note, context);
 }
 
-function list(vault: Vault, args: Args): unknown {
+function list(vault: Vault, args: Args, context: VaultCallContext): unknown {
+  const index = visible(vault, context);
   const limit = boundedInt(args, "limit", 1, 10_000, 100);
   const cursor = boundedInt(args, "cursor", 0, Number.MAX_SAFE_INTEGER, 0);
   const tag = optionalString(args, "tag");
   const tasks = optionalString(args, "tasks");
   if (tasks !== undefined) {
     if (tasks !== "open" && tasks !== "done" && tasks !== "all") throw new MethodError("invalid_params", "tasks must be open, done, or all");
-    const rows = vault.index.all().flatMap((note) =>
+    const rows = index.all().flatMap((note) =>
       note.tasks
         .filter((task) => tasks === "all" || (tasks === "done") === task.done)
         .map((task) => ({ path: note.path, line: task.line, text: task.text, done: task.done })),
@@ -83,7 +86,7 @@ function list(vault: Vault, args: Args): unknown {
   }
   if (tag !== undefined) {
     const wanted = tag.replace(/^#/u, "").toLowerCase();
-    const rows = vault.index
+    const rows = index
       .all()
       .filter((note) => note.tags.some((have) => have.toLowerCase() === wanted || have.toLowerCase().startsWith(`${wanted}/`)))
       .map((note) => summary(note));
@@ -94,7 +97,7 @@ function list(vault: Vault, args: Args): unknown {
   const prefix = folder.length === 0 ? "" : `${folder}/`;
   const folders = new Set<string>();
   const notes: Note[] = [];
-  for (const note of vault.index.all()) {
+  for (const note of index.all()) {
     if (!note.path.startsWith(prefix)) continue;
     const rest = note.path.slice(prefix.length);
     const slash = rest.indexOf("/");
@@ -110,6 +113,7 @@ function list(vault: Vault, args: Args): unknown {
 
 async function write(vault: Vault, args: Args, context: VaultCallContext): Promise<unknown> {
   const path = targetPath(args);
+  refuseOwned(vault, path, context);
   const body = optionalString(args, "body");
   const props = propsOf(args["props"]);
   const version = optionalString(args, "version");
@@ -118,7 +122,7 @@ async function write(vault: Vault, args: Args, context: VaultCallContext): Promi
   if (current === null) {
     const text = template === undefined ? joinFrontMatter(props ?? {}, body ?? "") : await fromTemplate(vault, template, path, props, body, context);
     const note = await vault.write(path, text, { kind: "new" }, context.author, `write ${path}`);
-    return view(vault, note);
+    return view(vault, note, context);
   }
   if (template !== undefined) throw new MethodError("invalid_params", `a template applies only to a new note, and ${path} exists`);
   if (version === undefined) throw new MethodError("conflict", `the note ${path} exists; read the note first and pass its version`);
@@ -127,11 +131,12 @@ async function write(vault: Vault, args: Args, context: VaultCallContext): Promi
   const nextBody = body ?? parts.body;
   const text = props === undefined && parts.raw !== null ? `${current.text.slice(0, current.text.length - parts.body.length)}${nextBody}` : joinFrontMatter(nextProps, nextBody);
   const note = await vault.write(path, text, { kind: "version", version }, context.author, `write ${path}`);
-  return view(vault, note);
+  return view(vault, note, context);
 }
 
 async function edit(vault: Vault, args: Args, context: VaultCallContext): Promise<unknown> {
   const path = pathArg(args);
+  refuseOwned(vault, path, context);
   const oldText = requiredString(args, "old_text");
   const newText = requiredString(args, "new_text");
   if (oldText.length === 0) throw new MethodError("invalid_params", "old_text is empty");
@@ -146,7 +151,7 @@ async function edit(vault: Vault, args: Args, context: VaultCallContext): Promis
   if (count > 1) throw new MethodError("invalid_params", "old_text occurs more than once");
   const text = current.text.replace(oldText, () => newText);
   const note = await vault.write(path, text, { kind: "version", version: current.version }, context.author, `edit ${path}`);
-  return view(vault, note);
+  return view(vault, note, context);
 }
 
 async function inbox(vault: Vault, args: Args, context: VaultCallContext): Promise<unknown> {
@@ -159,11 +164,11 @@ async function inbox(vault: Vault, args: Args, context: VaultCallContext): Promi
   const current = await vault.read(INBOX);
   if (current === null) {
     const note = await vault.write(INBOX, `${entry}\n`, { kind: "new" }, context.author, `inbox ${INBOX}`);
-    return view(vault, note);
+    return view(vault, note, context);
   }
   const next = current.text.trim().length === 0 ? `${entry}\n` : `${current.text.replace(/\s*$/u, "")}\n\n${entry}\n`;
   const note = await vault.write(INBOX, next, { kind: "version", version: current.version }, context.author, `inbox ${INBOX}`);
-  return view(vault, note);
+  return view(vault, note, context);
 }
 
 async function daily(vault: Vault, args: Args, context: VaultCallContext): Promise<unknown> {
@@ -172,18 +177,20 @@ async function daily(vault: Vault, args: Args, context: VaultCallContext): Promi
   const name = formatDate(date, settings.daily.format);
   const folder = folderPath(settings.daily.folder);
   const path = notePath(folder.length === 0 ? name : `${folder}/${name}`);
+  refuseHidden(vault, path, context);
   const text = optionalString(args, "text");
   const current = await vault.read(path);
-  if (current !== null && text === undefined) return view(vault, current);
+  if (current !== null && text === undefined) return view(vault, current, context);
   refuseWrite(context);
+  refuseOwned(vault, path, context);
   if (current === null) {
-    const template = settings.daily.template.length === 0 ? null : await vault.read(notePath(settings.daily.template));
+    const template = settings.daily.template.length === 0 ? null : await readVisible(vault, notePath(settings.daily.template), context);
     const filled = applyTemplate(template?.text ?? "", { title: titleOf(path), date, dateFormat: settings.daily.format, timeFormat: settings.templates.timeFormat });
     const note = await vault.write(path, text === undefined ? filled : appended(filled, text), { kind: "new" }, context.author, `daily ${path}`);
-    return view(vault, note);
+    return view(vault, note, context);
   }
   const note = await vault.write(path, appended(current.text, text ?? ""), { kind: "version", version: current.version }, context.author, `daily ${path}`);
-  return view(vault, note);
+  return view(vault, note, context);
 }
 
 async function fromTemplate(
@@ -199,7 +206,7 @@ async function fromTemplate(
   const paths = [...(folder.length === 0 ? [] : [notePath(`${folder}/${name}`)]), notePath(name)];
   let template: Note | null = null;
   for (const candidate of paths) {
-    template = await vault.read(candidate);
+    template = await readVisible(vault, candidate, context);
     if (template !== null) break;
   }
   if (template === null) throw new MethodError("not_found", `no template ${name}`);
@@ -228,16 +235,20 @@ async function move(vault: Vault, args: Args, context: VaultCallContext): Promis
   const from = pathArg(args);
   const to = notePath(requiredString(args, "to"));
   if (from === to) throw new MethodError("invalid_params", "the note is already there");
+  refuseOwned(vault, from, context);
+  refuseOwned(vault, to, context);
   const { note, plan } = await vault.move(from, to, context.author);
+  const shown = (path: string): boolean => !hiddenFrom(vault.rules, path, context.bot);
   return {
-    ...view(vault, note),
-    updatedLinks: plan.changes.map((change) => ({ path: change.path, links: change.links })),
-    ambiguousLinks: plan.ambiguous,
+    ...view(vault, note, context),
+    updatedLinks: plan.changes.filter((change) => shown(change.path)).map((change) => ({ path: change.path, links: change.links })),
+    ambiguousLinks: plan.ambiguous.filter((link) => shown(link.path)),
   };
 }
 
 async function remove(vault: Vault, args: Args, context: VaultCallContext): Promise<unknown> {
   const path = pathArg(args);
+  refuseOwned(vault, path, context);
   const trashed = await vault.trash(path, optionalString(args, "version"), context.author);
   return { path, trashedTo: trashed };
 }
@@ -256,7 +267,8 @@ function dayArg(args: Args, now: Date): Date {
   return day;
 }
 
-function view(vault: Vault, note: Note): Record<string, unknown> {
+function view(vault: Vault, note: Note, context: VaultCallContext): Record<string, unknown> {
+  const index = visible(vault, context);
   return {
     id: note.path,
     path: note.path,
@@ -267,8 +279,8 @@ function view(vault: Vault, note: Note): Record<string, unknown> {
     body: note.body,
     tags: note.tags,
     tasks: note.tasks,
-    links: note.links.map((link) => ({ target: link.target, embed: link.embed, path: vault.index.resolve(link.target, note.path) })),
-    backlinks: vault.index.backlinks(note.path),
+    links: note.links.map((link) => ({ target: link.target, embed: link.embed, path: index.resolve(link.target, note.path) })),
+    backlinks: index.backlinks(note.path),
   };
 }
 
@@ -286,6 +298,28 @@ function refuseWrite(context: VaultCallContext): void {
   if (!context.canWrite) throw new MethodError("forbidden", READ_ONLY);
   const refusal = context.refusal();
   if (refusal !== null) throw new MethodError("unavailable", refusal);
+}
+
+function visible(vault: Vault, context: VaultCallContext): NoteIndex {
+  const { rules } = vault;
+  if (context.bot === null || rules.private.every((rule) => rule.botId === context.bot)) return vault.index;
+  const index = new NoteIndex();
+  for (const note of vault.index.all()) if (!hiddenFrom(rules, note.path, context.bot)) index.set(note);
+  return index;
+}
+
+function readVisible(vault: Vault, path: string, context: VaultCallContext): Promise<Note | null> {
+  return hiddenFrom(vault.rules, path, context.bot) ? Promise.resolve(null) : vault.read(path);
+}
+
+function refuseHidden(vault: Vault, path: string, context: VaultCallContext): void {
+  if (hiddenFrom(vault.rules, path, context.bot)) throw new MethodError("not_found", `no note ${path}`);
+}
+
+function refuseOwned(vault: Vault, path: string, context: VaultCallContext): void {
+  refuseHidden(vault, path, context);
+  const refusal = ownerRefusal(vault.rules, path, context.bot);
+  if (refusal !== null) throw new MethodError("forbidden", refusal);
 }
 
 function pathArg(args: Args): string {

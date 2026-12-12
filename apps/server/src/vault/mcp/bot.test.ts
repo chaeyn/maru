@@ -89,6 +89,23 @@ describe("a bot using the notes connector", () => {
     const author = execFileSync("git", ["-C", status.path, "log", "-1", "--format=%an", "--", "Plan.md"], { encoding: "utf8" });
     expect(author.trim()).toBe("Bot");
 
+    mkdirSync(join(status.path, ".maru"));
+    writeFileSync(join(status.path, ".maru", "vault.json"), JSON.stringify({ private: { School: "Tutor" } }));
+    await callMethod(daemon.socketPath, "vault.call", { tool: "write_document", arguments: { path: "School/Lesson", body: "zinnia lesson" } });
+    await callMethod(daemon.socketPath, "bot.create", { id: "bot-tutor", name: "Tutor" });
+    const tutorChat = listBots(services.db).conversations.find((item) => item.bot === "bot-tutor");
+    if (tutorChat === undefined) throw new Error("no conversation for the tutor");
+    const lesson = { connection: "documents/main", tool: "read_document", arguments: { path: "School/Lesson" } };
+    const hidden = await turn(services, conversation.id, "connector_call", lesson);
+    expect(hidden.text).toContain("no note School/Lesson.md");
+    const searchedByBot = await turn(services, conversation.id, "connector_call", { connection: "documents/main", tool: "search_documents", arguments: { query: "zinnia" } });
+    expect(toolText(searchedByBot.text)).toBe(JSON.stringify({ documents: [] }));
+    const owned = await turn(services, tutorChat.id, "connector_call", lesson, "bot-tutor");
+    expect(owned.status, owned.text).toBe("done");
+    expect(toolText(owned.text)).toContain("zinnia lesson");
+    const byPerson = await callMethod(daemon.socketPath, "vault.call", { tool: "read_document", arguments: { path: "School/Lesson" } });
+    expect(byPerson.result).toMatchObject({ path: "School/Lesson.md" });
+
     const deleted = await turn(services, conversation.id, "connector_call", {
       connection: "documents/main",
       tool: "delete_document",
@@ -106,6 +123,7 @@ async function turn(
   conversationId: string,
   name: string,
   args: Record<string, unknown>,
+  botId = "bot-1",
 ): Promise<{ readonly status: string; readonly text: string }> {
   step += 1;
   const messageId = `step-${String(step)}`;
@@ -118,16 +136,16 @@ async function turn(
   services.db
     .prepare(
       `INSERT INTO messages (id, conversation_id, seq, kind, author_bot_id, text, data, turn_id, created_at)
-       VALUES (?, ?, ?, 'step', 'bot-1', '', NULL, ?, ?)`,
+       VALUES (?, ?, ?, 'step', ?, '', NULL, ?, ?)`,
     )
-    .run(messageId, conversationId, step, `turn-${messageId}`, NOW);
+    .run(messageId, conversationId, step, botId, `turn-${messageId}`, NOW);
   return runTool(
     { db: services.db, dataDir: services.dataDir, secrets: services.secrets, mcp: services.mcp },
     {
       id: `call-${messageId}`,
       name,
       arguments: JSON.stringify(args),
-      botId: "bot-1",
+      botId,
       conversationId,
       turnId: `turn-${messageId}`,
       messageId,

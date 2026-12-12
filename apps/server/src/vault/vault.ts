@@ -12,6 +12,7 @@ import { planMove, type MovePlan } from "./links.js";
 import { NoteIndex } from "./note-index.js";
 import { parseNote, type Note } from "./note.js";
 import { readObsidianSettings } from "./obsidian.js";
+import { loadRules, NO_RULES, RULES_FILE, type VaultRules } from "./rules.js";
 import { VaultSearch, type SearchHit } from "./search.js";
 
 export const MEMORY_FOLDER = "Maru";
@@ -84,6 +85,8 @@ export class Vault {
   private writes: Promise<unknown> = Promise.resolve();
   private readonly disk = new Map<string, string>();
   private closed = false;
+  private loadedRules: VaultRules = NO_RULES;
+  private rulesLoad: Promise<void> = Promise.resolve();
 
   readonly root: string;
 
@@ -98,11 +101,23 @@ export class Vault {
     const root = await realpath(options.root);
     const vault = new Vault(root, options.db, options.git, options.log ?? (() => undefined));
     await vault.rescan();
+    await vault.reloadRules();
     return vault;
   }
 
   get git(): boolean {
     return this.committer !== null;
+  }
+
+  get rules(): VaultRules {
+    return this.loadedRules;
+  }
+
+  reloadRules(): Promise<void> {
+    this.rulesLoad = this.rulesLoad.then(async () => {
+      this.loadedRules = await loadRules(this.root, this.loadedRules, this.log);
+    });
+    return this.rulesLoad;
   }
 
   async rescan(): Promise<string[]> {
@@ -117,10 +132,11 @@ export class Vault {
     const loaded: Note[] = [];
     await this.walk(join(this.root, ...folder.split("/")), new Set<string>(), new Set<string>(), loaded);
     this.fts.sync(loaded);
+    await this.reloadRules();
   }
 
-  search(query: string, limit: number, folder?: string): SearchHit[] {
-    return this.fts.search(this.index, query, limit, folder);
+  search(query: string, limit: number, folder?: string, index: NoteIndex = this.index): SearchHit[] {
+    return this.fts.search(index, query, limit, folder, index === this.index);
   }
 
   async read(path: string): Promise<Note | null> {
@@ -245,8 +261,7 @@ export class Vault {
   }
 
   private schedule(name: string): void {
-    const segments = name.split("/");
-    if (segments.some((segment) => isSkippedSegment(segment))) return;
+    if (name !== RULES_FILE && name.split("/").some((segment) => isSkippedSegment(segment))) return;
     const existing = this.pending.get(name);
     if (existing !== undefined) clearTimeout(existing);
     this.pending.set(
@@ -262,6 +277,10 @@ export class Vault {
 
   private async changed(name: string): Promise<void> {
     if (this.closed) return;
+    if (name === RULES_FILE) {
+      await this.reloadRules();
+      return;
+    }
     if (name.length === 0 || !name.toLowerCase().endsWith(".md")) {
       await this.rescan();
       return;

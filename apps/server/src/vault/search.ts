@@ -68,7 +68,7 @@ RETURNING rowid`);
     });
   }
 
-  search(index: NoteIndex, query: string, limit: number, folder?: string): SearchHit[] {
+  search(index: NoteIndex, query: string, limit: number, folder: string | undefined, complete: boolean): SearchHit[] {
     const words = query.toLowerCase().split(/\s+/u).filter((word) => word.length > 0);
     const tags = words.filter((word) => word.startsWith("#") && word.length > 1).map((word) => word.slice(1));
     const wanted = [...new Set(terms(words.filter((word) => !word.startsWith("#") || word.length === 1).join(" ")))].slice(0, MAX_TERMS);
@@ -79,7 +79,7 @@ RETURNING rowid`);
     };
     let notes: Note[];
     if (wanted.length > 0) {
-      notes = this.match(wanted, prefix, tags.length === 0 ? limit : null)
+      notes = this.match(wanted, prefix, tags.length === 0 && complete ? limit : null)
         .map((path) => index.get(path))
         .filter((note): note is Note => note !== undefined && tagged(note));
     } else if (tags.length > 0) {
