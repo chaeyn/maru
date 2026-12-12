@@ -18,6 +18,8 @@ export interface TurnSources {
   readonly brief: string;
   readonly decisions: string;
   readonly commands?: string;
+  readonly vault?: string;
+  readonly notes?: boolean;
   readonly skills: readonly { readonly name: string; readonly description: string }[];
   readonly connections?: readonly ConnectionLine[];
   readonly reactions?: readonly string[];
@@ -59,6 +61,9 @@ export const MARU_COMMANDS_TEXT = [
   "",
   "Skills are listed by name. Read one with the read tool as skill:<name>.",
 ].join("\n");
+
+export const VAULT_READ_RULES =
+  "Notes live in the vault. To answer from them: read Home, then search Index.md, then open at most a few notes. Use at most 6 searches for one question. Cite the note path you used. When a fact comes from a note, say so and say it may be out of date if the note is old.";
 
 export const ROUTINE_DELIVERY_NOTE = [
   "This turn is a routine or hook run. The person sees one message from it.",
@@ -110,6 +115,10 @@ export function profileSection(text: string): ContextSection {
 
 export function factsSection(text: string): ContextSection {
   return headed("facts", "Facts", text);
+}
+
+export function vaultSection(text: string): ContextSection {
+  return headed("vault", "Vault", text);
 }
 
 export function briefSection(text: string): ContextSection {
@@ -203,7 +212,7 @@ function fitted(sources: TurnSources): ReturnType<typeof fitBudget> {
     facts: activeText(sources.facts),
     brief: sources.brief,
     decisions: sources.decisions,
-    commands: sources.commands ?? MARU_COMMANDS_TEXT,
+    commands: sources.commands ?? (sources.notes === true ? `${MARU_COMMANDS_TEXT}\n\n${VAULT_READ_RULES}` : MARU_COMMANDS_TEXT),
   });
 }
 
@@ -224,6 +233,7 @@ export function composeSystem(sources: TurnSources): string {
     soulSection(sources.soul ?? ""),
     profileSection(fit.profile),
     factsSection(fit.facts),
+    vaultSection(sources.notes === true ? (sources.vault ?? "") : ""),
     briefSection(fit.brief),
     decisionsSection(fit.decisions),
     commandsSection(fit.commands),

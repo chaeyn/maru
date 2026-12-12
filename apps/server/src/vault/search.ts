@@ -5,6 +5,7 @@ import type { NoteIndex } from "./note-index.js";
 import type { Note } from "./note.js";
 
 export const INDEX_ROOT_SETTING = "vault.index.root";
+const LAYOUT_SETTING = "vault.layout.root";
 
 export interface SearchHit {
   readonly path: string;
@@ -59,6 +60,21 @@ RETURNING rowid`);
         }
       }
       return indexed;
+    });
+  }
+
+  layoutSeeded(): boolean {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(LAYOUT_SETTING) as { value?: unknown } | undefined;
+    return row?.value === JSON.stringify(this.root);
+  }
+
+  markLayoutSeeded(): void {
+    this.db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(LAYOUT_SETTING, JSON.stringify(this.root));
+  }
+
+  recordUse(path: string, at: string): void {
+    withTransaction(this.db, () => {
+      if (this.live()) this.db.prepare("UPDATE vault_notes SET uses = uses + 1, last_used = ? WHERE path = ?").run(at, path);
     });
   }
 

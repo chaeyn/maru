@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { MethodError } from "../protocol/errors.js";
-import { initRepository, insideRepository, systemGit, type RunGit } from "./git.js";
+import { initRepository, insideRepository, MARU_AUTHOR, systemGit, type RunGit } from "./git.js";
 import { Vault } from "./vault.js";
 
 export const VAULT_SETTING = "vault.path";
@@ -144,6 +144,7 @@ export class VaultHost {
   private async openAt(folder: string, git: boolean): Promise<Vault> {
     if (git) await this.excludeTrash(folder);
     const vault = await Vault.open({ root: folder, db: this.options.db, git: git ? this.git : null, ...(this.options.log === undefined ? {} : { log: this.options.log }) });
+    await vault.seedLayout(MARU_AUTHOR);
     if (this.options.watch !== false) vault.watch();
     return vault;
   }

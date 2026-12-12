@@ -216,10 +216,10 @@ describe("the vault location", () => {
     const host = new VaultHost({ db: database(), dataDir: tempFolder(), home, watch: false });
     hosts.push(host);
     const status = await host.status();
-    expect(status).toEqual({ path: join(home, "Maru Vault"), git: true, notes: 1 });
+    expect(status).toEqual({ path: join(home, "Maru Vault"), git: true, notes: 3 });
     expect(readFileSync(join(home, "Maru Vault", "README.md"), "utf8")).toContain("Obsidian");
     expect(readFileSync(join(home, "Maru Vault", ".gitignore"), "utf8")).toContain(".trash/");
-    expect(execFileSync("git", ["-C", status.path, "log", "--format=%s"], { encoding: "utf8" }).trim()).toBe("Start the vault");
+    expect(execFileSync("git", ["-C", status.path, "log", "--format=%s"], { encoding: "utf8" }).trim()).toBe("add Home.md and Index.md\nStart the vault");
   });
 
   it("asks before it turns an existing vault into a git repository", async () => {
@@ -232,7 +232,7 @@ describe("the vault location", () => {
     const asked = await refused(host.use(existing, false));
     expect(asked.code).toBe("conflict");
     expect(existsSync(join(existing, ".git"))).toBe(false);
-    expect(await host.use(existing, true)).toEqual({ path: existing, git: true, notes: 1 });
+    expect(await host.use(existing, true)).toEqual({ path: existing, git: true, notes: 3 });
     const reopened = new VaultHost({ db, dataDir: tempFolder(), watch: false });
     hosts.push(reopened);
     expect((await reopened.status()).path).toBe(existing);
