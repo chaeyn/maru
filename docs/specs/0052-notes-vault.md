@@ -11,7 +11,7 @@ Notes live in a vault of plain Markdown files that Obsidian can open, and every 
 ## User stories
 
 - A person installs Maru and asks a bot to write down a plan. The bot writes `Plan.md` into `Maru Vault` in the home folder. Opening that folder in Obsidian shows the note.
-- A person who already keeps a vault runs `maru vault use <folder>`. Maru asks before it turns the folder into a git repository, then every bot reads and writes that vault.
+- A person who already keeps a vault runs `maru vault use <folder>`. Maru asks before it turns the folder into a git repository, then every bot reads and writes that vault, within the folder rules of [spec 0074 §3](0074-second-brain.md#3-folder-rules).
 - A person edits a note in Obsidian while a bot edits the same note. The bot's write is refused, the bot reads the note again, and the person's edit is kept.
 - A bot wants to delete or rename a note. The person approves it first. A deleted note goes to the vault's `.trash/` folder.
 - A person opens `Maru/<bot name>/facts.md` in Obsidian and sees what the bot remembers.
@@ -132,7 +132,7 @@ Settings come from the vault's `.obsidian` folder each time a tool runs. A missi
 
 ### 4. Approval
 
-The plugin's `maru.json` marks the read tools `read`, the write tools `write`, and `move_document` and `delete_document` `irreversible`. The server treats those two as `irreversible` for the notes connector even when an older copy of the plugin has no rule for them. `decide` asks before a bot calls `move_document` or `delete_document` on the notes connector. The approval for a move also says how many other notes will have their links changed ("Updates links in 3 notes."), from the same plan the move uses. Every other run stays Full access as in #750: create and edit run with no approval. An agent outside Maru that holds a write token is the person's own agent and is not asked.
+The plugin's `maru.json` marks the read tools `read`, the write tools `write`, and `move_document` and `delete_document` `irreversible`. The server treats those two as `irreversible` for the notes connector even when an older copy of the plugin has no rule for them. `decide` asks before a bot calls `move_document` or `delete_document` on the notes connector. The approval for a move also says how many other notes will have their links changed ("Updates links in 3 notes."), from the same plan the move uses. Every other run stays Full access as in #750: create and edit run with no approval. Folder rules in `.maru/vault.json` can hide a folder from other bots or let only one bot write it ([spec 0074 §3](0074-second-brain.md#3-folder-rules)). An agent outside Maru that holds a write token is the person's own agent and is not asked.
 
 ### 5. Git
 
@@ -144,7 +144,7 @@ Each change through a tool is one commit that touches only the files of that cha
 - A change the watcher sees under `Maru/<bot name>/` is committed with that bot as the author, so memory a bot writes with its own file tools is committed too. Other changes the watcher sees are the person's and are not committed by Maru.
 - When `git` is missing or a commit fails, the change stays on disk and the failure is logged. The tool still succeeds.
 
-How the bot's name reaches the vault: a bot's `connector_call` passes the bot's name in the MCP request `_meta` (`maru/author`). `maru mcp` forwards it to the daemon in `vault.call`.
+How the bot reaches the vault: a bot's `connector_call` passes the bot's name (`maru/author`) and id (`maru/bot`) in the MCP request `_meta`. `maru mcp` forwards both to the daemon in `vault.call`. The folder rules of spec 0074 §3 use the id.
 
 ### 6. Bot memory
 
@@ -176,6 +176,7 @@ Every bot gets the skills from [`obsidianmd/obsidian-skills`](https://github.com
 
 - Every path is resolved against the vault folder and refused when its real path is outside it.
 - Move and delete ask (§4). Every change is a commit that can be reverted.
+- Private and owned folders (spec 0074 §3) are checked in the tool layer for every path a bot passes or gets back.
 - Writes through a bearer token are audited as before (`mcp.write`), with the note's path.
 - The vault is outside the data directory, so `maru backup` does not copy it, except each bot's memory folder (§6). ADR 0021 records that.
 
