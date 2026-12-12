@@ -18,7 +18,7 @@ import {
   type Turn,
 } from '../protocol';
 import { MaruClient, RequestError, type ConnectionState } from './client';
-import { clearPairing, loadIdentity, loadPairing, savePairing, type Pairing } from './identity';
+import { clearIdentity, clearPairing, loadIdentity, loadPairing, savePairing, type Pairing } from './identity';
 import { DEMO, demoApprovals, demoBots, demoConversations, demoMessages, demoPins } from './demo';
 import { pairWithServer } from './pair';
 import { currentLanguage, t } from '../i18n';
@@ -145,6 +145,7 @@ export async function unpair(): Promise<void> {
   client?.stop();
   client = null;
   await clearPairing();
+  await clearIdentity();
   set((s) => ({ ...s, pairing: null, connection: null, bots: {}, conversations: {}, approvals: {}, pins: [], chats: {} }));
 }
 

@@ -61,3 +61,8 @@ export async function savePairing(pairing: Pairing): Promise<void> {
 export async function clearPairing(): Promise<void> {
   await SecureStore.deleteItemAsync(PAIRING);
 }
+
+export async function clearIdentity(): Promise<void> {
+  cached = null;
+  await SecureStore.deleteItemAsync(SECRET_KEY);
+}
